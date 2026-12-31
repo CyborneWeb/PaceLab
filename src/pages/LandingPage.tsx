@@ -47,16 +47,16 @@ const features = [
   },
   {
     to: '/map-art',
-    badge: 'Vector Studio',
-    title: 'GPS Map Art Generator',
+    badge: 'Route Art Engine',
+    title: 'GPS Route Art Generator',
     description:
-      'Transform favorite races and trail loops into minimalist, print-ready vector posters with custom color palettes, elevation contours, and SVG export.',
+      'Drop a shape or sketch onto any real city map — PaceLab snaps it to the closest runnable streets, scores the match, and exports a ready-to-run GPX file.',
     icon: Map,
-    cta: 'Launch Map Art Studio',
+    cta: 'Launch Route Art Studio',
     metrics: [
-      { label: 'Output', value: 'Crisp SVG' },
-      { label: 'Themes', value: '5 Palettes' },
-      { label: 'Watermarks', value: 'Zero' },
+      { label: 'Routing', value: 'Real Streets' },
+      { label: 'Input', value: 'Shapes / Draw' },
+      { label: 'Export', value: 'GPX 1.1' },
     ],
   },
 ]
@@ -76,9 +76,9 @@ const workflowSteps = [
   },
   {
     step: '03',
-    title: 'Export Minimalist Route Art',
+    title: 'Snap Shapes to Real Streets',
     description:
-      'Turn PR marathons or local mountain loops into framed-ready SVG artwork generated directly from your GPS geometry.',
+      'Place or draw a shape over any city map to generate the closest runnable street match and export a GPX route for your watch.',
   },
 ]
 
@@ -112,8 +112,8 @@ export function LandingPage() {
 
               <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
                 PaceLab turns raw running activities into structured performance analytics,
-                calibrated heart rate &amp; pace zone insights, and high-craft vector route posters
-                you can export in seconds.
+                calibrated heart rate &amp; pace zone insights, and street-snapped GPS route art
+                you can export as a runnable GPX file.
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -166,7 +166,7 @@ export function LandingPage() {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                  Instant SVG route downloads
+                  Street-matched GPX route export
                 </span>
               </div>
             </div>

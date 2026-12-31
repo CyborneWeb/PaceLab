@@ -281,7 +281,7 @@ export function Layout() {
               </Link>
               <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md leading-relaxed">
                 Athletic telemetry for everyday runners and marathoners. Analyze pace efficiency,
-                structure heart rate zone training, and transform GPS routes into minimalist art.
+                structure heart rate zone training, and snap custom GPS art shapes onto real city streets.
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-500">
                 PaceLab is an independent application designed to integrate with Strava via the

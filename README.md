@@ -10,7 +10,7 @@ Currently running in **Interactive Preview Mode** with synthetic sample datasets
 
 - **Run Performance Analytics (`/dashboard`)**: Rolling 8-week mileage progression, workout type filtering, weighted average pace, aerobic efficiency metrics, and per-kilometer split inspection.
 - **Heart Rate & Pace Zone Training (`/zones`)**: Interactive Max HR and Lactate Threshold pace calibrators that compute live 5-zone targets alongside 80/20 polarized intensity balance.
-- **GPS Map Art Studio (`/map-art`)**: Minimalist route poster generator with 5 curated palettes, line-weight & layout controls, topographic grid overlay, elevation sparkline, and client-side vector `.svg` download.
+- **GPS Route Art Studio (`/map-art`)**: Place preset shapes or freehand drawings onto any real city map (Leaflet + OpenStreetMap), automatically snap them onto the closest runnable streets via foot routing, view shape match score & distance, and export a GPX 1.1 file for your watch.
 - **API Compliance Pages (`/privacy`, `/terms`)**: Transparent data-handling, read-only OAuth scope, and revocation disclosures.
 
 ---
