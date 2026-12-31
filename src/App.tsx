@@ -1,7 +1,29 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { ThemeProvider } from './context/ThemeContext'
+import { Layout } from './components/Layout'
+import { LandingPage } from './pages/LandingPage'
+import { DashboardPage } from './pages/DashboardPage'
+import { ZonesPage } from './pages/ZonesPage'
+import { MapArtPage } from './pages/MapArtPage'
+import { PrivacyPage } from './pages/PrivacyPage'
+import { TermsPage } from './pages/TermsPage'
+
 export default function App() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
-      <h1 className="text-3xl font-bold tracking-tight">StrideLab</h1>
-    </div>
+    <ThemeProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route element={<Layout />}>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/zones" element={<ZonesPage />} />
+            <Route path="/map-art" element={<MapArtPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </ThemeProvider>
   )
 }

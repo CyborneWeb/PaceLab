@@ -1,1 +1,52 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-brand-50: #fff4f0;
+  --color-brand-100: #ffe4da;
+  --color-brand-200: #ffc5b0;
+  --color-brand-300: #ff9c7a;
+  --color-brand-400: #ff6c42;
+  --color-brand-500: #ff4d24;
+  --color-brand-600: #e5350f;
+  --color-brand-700: #be2609;
+  --color-brand-800: #99210d;
+  --color-brand-900: #7d1f11;
+
+  --color-surface-950: #090b10;
+  --color-surface-900: #0f1219;
+  --color-surface-850: #151923;
+  --color-surface-800: #1b2130;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-slate-50 text-slate-900 dark:bg-surface-950 dark:text-slate-100 transition-colors duration-200;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+}
+
+.metric-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.grid-backdrop {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
