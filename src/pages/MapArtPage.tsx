@@ -15,7 +15,6 @@ import {
   Sparkles,
   Wand2,
 } from 'lucide-react'
-import { useTheme } from '../context/ThemeContext'
 import {
   CITY_PRESETS,
   SHAPE_PRESETS,
@@ -30,14 +29,9 @@ import {
 
 type StudioMode = 'preset' | 'freehand'
 
-const TILE_URLS = {
-  dark: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-  light: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-}
+const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 
 export function MapArtPage() {
-  const { theme } = useTheme()
-
   // Map & Shape State
   const [mode, setMode] = useState<StudioMode>('preset')
   const [selectedCityName, setSelectedCityName] = useState<string>('Ljubljana')
@@ -67,7 +61,6 @@ export function MapArtPage() {
   // Leaflet refs
   const mapContainerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<L.Map | null>(null)
-  const tileLayerRef = useRef<L.TileLayer | null>(null)
   const targetLayerRef = useRef<L.Polyline | null>(null)
   const snappedGlowLayerRef = useRef<L.Polyline | null>(null)
   const snappedLayerRef = useRef<L.Polyline | null>(null)
@@ -103,27 +96,18 @@ export function MapArtPage() {
       zoomControl: true,
     })
 
-    const tiles = L.tileLayer(TILE_URLS[theme], {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
+    L.tileLayer(OSM_TILE_URL, {
+      attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19,
     }).addTo(map)
 
     mapRef.current = map
-    tileLayerRef.current = tiles
 
     return () => {
       map.remove()
       mapRef.current = null
-      tileLayerRef.current = null
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  // Sync tile theme when user switches dark/light mode
-  useEffect(() => {
-    if (!tileLayerRef.current) return
-    tileLayerRef.current.setUrl(TILE_URLS[theme])
-  }, [theme])
 
   // Handle clicking on map to move preset shape OR dragging to draw freehand
   useEffect(() => {
@@ -699,7 +683,7 @@ export function MapArtPage() {
           )}
 
           {/* Live Leaflet Map Container */}
-          <div className="relative rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xl bg-slate-950">
+          <div className="relative rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xl bg-slate-950 pacelab-map">
             <div ref={mapContainerRef} className="w-full h-[540px] z-0" />
 
             {/* Legend Overlay */}

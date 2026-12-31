@@ -50,3 +50,16 @@
     linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
   background-size: 40px 40px;
 }
+
+.dark .pacelab-map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.88) contrast(0.95) saturate(0.7);
+}
+
+.dark .pacelab-map .leaflet-control-attribution {
+  background: rgba(9, 11, 16, 0.85) !important;
+  color: #94a3b8 !important;
+}
+
+.dark .pacelab-map .leaflet-control-attribution a {
+  color: #cbd5e1 !important;
+}
