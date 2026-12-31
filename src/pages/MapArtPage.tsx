@@ -136,7 +136,7 @@ export function MapArtPage() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `stridelab-${run.id}-${theme.id}.svg`
+    link.download = `pacelab-${run.id}-${theme.id}.svg`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
@@ -424,7 +424,7 @@ export function MapArtPage() {
                 fontFamily="monospace"
                 letterSpacing="1.8"
               >
-                STRIDELAB // GPS TELEMETRY
+                PACELAB // GPS TELEMETRY
               </text>
               <text
                 x="364"

@@ -22,8 +22,8 @@ export function TermsPage() {
             1. Acceptance of Terms
           </h2>
           <p>
-            By accessing or using StrideLab, you agree to these Terms of Service. If you do not
-            agree, please do not use the application. StrideLab is provided as a personal running
+            By accessing or using PaceLab, you agree to these Terms of Service. If you do not
+            agree, please do not use the application. PaceLab is provided as a personal running
             analytics, zone training, and GPS map visualization tool.
           </p>
         </section>
@@ -33,10 +33,10 @@ export function TermsPage() {
             2. Strava Integration &amp; Third-Party Services
           </h2>
           <p>
-            StrideLab is an independent application and is not affiliated with, sponsored by, or
+            PaceLab is an independent application and is not affiliated with, sponsored by, or
             endorsed by Strava, Inc. When Strava OAuth connectivity is enabled, your use of data
             imported from Strava remains subject to Strava&apos;s Terms of Service and Privacy
-            Policy. StrideLab complies with all Strava API Brand Guidelines and Developer Agreement
+            Policy. PaceLab complies with all Strava API Brand Guidelines and Developer Agreement
             requirements.
           </p>
         </section>
@@ -46,7 +46,7 @@ export function TermsPage() {
             3. Athletic &amp; Health Disclaimer
           </h2>
           <p>
-            Training zones, aerobic efficiency metrics, and workload indicators shown in StrideLab
+            Training zones, aerobic efficiency metrics, and workload indicators shown in PaceLab
             are for informational and educational purposes only and do not constitute medical advice
             or professional coaching. Consult a qualified physician before beginning or intensifying
             any endurance training program.
@@ -60,8 +60,8 @@ export function TermsPage() {
           <p>
             You retain full ownership of your personal activity data. Custom GPS map art graphics
             generated from your own recorded routes may be downloaded and used for personal,
-            non-commercial purposes. The StrideLab interface, source code, and visual identity
-            remain the property of StrideLab.
+            non-commercial purposes. The PaceLab interface, source code, and visual identity
+            remain the property of PaceLab.
           </p>
         </section>
 
@@ -70,7 +70,7 @@ export function TermsPage() {
             5. Availability &amp; Changes
           </h2>
           <p>
-            StrideLab is provided &ldquo;as is&rdquo; without warranties of uninterrupted
+            PaceLab is provided &ldquo;as is&rdquo; without warranties of uninterrupted
             availability. Features, API rate-limit handling, and these terms may be updated as the
             application evolves from preview to general availability.
           </p>

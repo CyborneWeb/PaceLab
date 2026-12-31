@@ -60,7 +60,7 @@ export function Layout() {
               </div>
               <div className="flex flex-col leading-none">
                 <span className="font-display font-extrabold text-lg tracking-tight text-slate-900 dark:text-white">
-                  Stride<span className="text-brand-500">Lab</span>
+                  Pace<span className="text-brand-500">Lab</span>
                 </span>
                 <span className="text-[10px] font-mono uppercase tracking-widest text-slate-500 dark:text-slate-400">
                   Run Telemetry
@@ -198,7 +198,7 @@ export function Layout() {
                   <Activity className="h-4 w-4 text-brand-500" strokeWidth={2.5} />
                 </div>
                 <span className="font-display font-extrabold text-base tracking-tight text-slate-900 dark:text-white">
-                  Stride<span className="text-brand-500">Lab</span>
+                  Pace<span className="text-brand-500">Lab</span>
                 </span>
               </Link>
               <p className="text-sm text-slate-600 dark:text-slate-400 max-w-md leading-relaxed">
@@ -206,7 +206,7 @@ export function Layout() {
                 structure heart rate zone training, and transform GPS routes into minimalist art.
               </p>
               <p className="text-xs text-slate-500 dark:text-slate-500">
-                StrideLab is an independent application designed to integrate with Strava via the
+                PaceLab is an independent application designed to integrate with Strava via the
                 official Strava API. Not affiliated with or endorsed by Strava, Inc.
               </p>
             </div>
@@ -269,7 +269,7 @@ export function Layout() {
           </div>
 
           <div className="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
-            <span>&copy; {new Date().getFullYear()} StrideLab. All rights reserved.</span>
+            <span>&copy; {new Date().getFullYear()} PaceLab. All rights reserved.</span>
             <span className="font-mono">Compatible with Strava API v3</span>
           </div>
         </div>

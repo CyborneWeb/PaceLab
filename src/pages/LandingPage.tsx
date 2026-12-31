@@ -108,7 +108,7 @@ export function LandingPage() {
               </h1>
 
               <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
-                StrideLab turns raw running activities into structured performance analytics,
+                PaceLab turns raw running activities into structured performance analytics,
                 calibrated heart rate &amp; pace zone insights, and high-craft vector route posters
                 you can export in seconds.
               </p>
@@ -366,7 +366,7 @@ export function LandingPage() {
                 Designed to work seamlessly with Strava.
               </h2>
               <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                StrideLab is an independent companion web application architected around the
+                PaceLab is an independent companion web application architected around the
                 official Strava API v3. Token exchanges and secrets remain strictly server-side,
                 and athlete data is never shared or resold.
               </p>

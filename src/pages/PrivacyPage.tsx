@@ -29,7 +29,7 @@ export function PrivacyPage() {
           <KeyRound className="h-5 w-5 text-brand-500 mb-2" />
           <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Least-Privilege OAuth</h2>
           <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-            StrideLab requests read-only Strava activity permissions strictly required to render
+            PaceLab requests read-only Strava activity permissions strictly required to render
             analytics, zone distributions, and personal map art.
           </p>
         </div>
@@ -38,7 +38,7 @@ export function PrivacyPage() {
           <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Instant Revocation</h2>
           <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
             Disconnecting your Strava account immediately revokes access and purges cached activity
-            data from StrideLab servers.
+            data from PaceLab servers.
           </p>
         </div>
       </div>
@@ -49,7 +49,7 @@ export function PrivacyPage() {
             1. Overview &amp; Current Preview Status
           </h2>
           <p>
-            StrideLab is currently operating in an interactive preview mode powered exclusively by
+            PaceLab is currently operating in an interactive preview mode powered exclusively by
             synthetic mock running data. No personal accounts, OAuth tokens, or live athlete
             activities are collected in this preview release. Once Strava API integration is enabled,
             this policy governs how athlete data is accessed, processed, and protected.
@@ -61,7 +61,7 @@ export function PrivacyPage() {
             2. Information Accessed via the Strava API
           </h2>
           <p>
-            When you explicitly authorize StrideLab through Strava OAuth 2.0, we request only the
+            When you explicitly authorize PaceLab through Strava OAuth 2.0, we request only the
             minimum scopes necessary (`read`, `activity:read`, or optionally `activity:read_all` if
             you choose to analyze private runs):
           </p>
@@ -77,7 +77,7 @@ export function PrivacyPage() {
             3. How We Use Your Running Data
           </h2>
           <p>
-            Your Strava data is used solely to deliver features directly to you inside StrideLab:
+            Your Strava data is used solely to deliver features directly to you inside PaceLab:
             computing pace and aerobic efficiency trends, calculating heart rate and pace training
             zones, and rendering downloadable GPS map art posters. Your data is never displayed to
             other users, never used to train third-party AI/ML models, and never aggregated into
@@ -102,8 +102,8 @@ export function PrivacyPage() {
             5. Your Controls &amp; Data Deletion
           </h2>
           <p>
-            You may revoke StrideLab&apos;s access at any time from your Strava account settings
-            (&ldquo;My Apps&rdquo;) or within StrideLab&apos;s account controls. Upon revocation or
+            You may revoke PaceLab&apos;s access at any time from your Strava account settings
+            (&ldquo;My Apps&rdquo;) or within PaceLab&apos;s account controls. Upon revocation or
             deletion request, all stored tokens and cached activity data associated with your
             athlete ID are permanently deleted within 48 hours.
           </p>

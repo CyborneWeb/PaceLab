@@ -12,7 +12,7 @@ const ThemeContext = createContext<ThemeContextValue | undefined>(undefined)
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
     if (typeof window === 'undefined') return 'dark'
-    const stored = window.localStorage.getItem('stridelab-theme')
+    const stored = window.localStorage.getItem('pacelab-theme')
     if (stored === 'light' || stored === 'dark') return stored
     return 'dark'
   })
@@ -24,7 +24,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } else {
       root.classList.remove('dark')
     }
-    window.localStorage.setItem('stridelab-theme', theme)
+    window.localStorage.setItem('pacelab-theme', theme)
   }, [theme])
 
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))

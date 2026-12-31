@@ -1,8 +1,8 @@
-# StrideLab
+# PaceLab
 
-**StrideLab** is a running performance analytics, heart rate & pace zone training, and custom GPS map art web application built with React, Vite, TypeScript, and Tailwind CSS.
+**PaceLab** is a running performance analytics, heart rate & pace zone training, and custom GPS map art web application built with React, Vite, TypeScript, and Tailwind CSS.
 
-Currently running in **Interactive Preview Mode** with synthetic sample datasets, StrideLab is wired and ready for official Strava API v3 OAuth integration.
+Currently running in **Interactive Preview Mode** with synthetic sample datasets, PaceLab is wired and ready for official Strava API v3 OAuth integration.
 
 ---
 
@@ -20,7 +20,7 @@ Currently running in **Interactive Preview Mode** with synthetic sample datasets
 - **Frontend:** React 19, TypeScript, Vite
 - **Styling:** Tailwind CSS v4 (light/dark athletic-minimalist theme)
 - **Routing & Icons:** `react-router-dom`, `lucide-react`
-- **Hosting:** Firebase Hosting (`stridelab-a40dc`)
+- **Hosting:** Firebase Hosting (`https://pacelab.web.app`)
 
 ---
 
@@ -67,8 +67,8 @@ npm run build
 │   ├── index.css               # Tailwind v4 theme tokens & base styles
 │   └── main.tsx
 ├── .env.example                # Strava API environment variable template
-├── .firebaserc                 # Firebase project alias (stridelab-a40dc)
-└── firebase.json               # Firebase Hosting SPA config targeting dist/
+├── .firebaserc                 # Firebase project configuration
+└── firebase.json               # Firebase Hosting SPA config (site: pacelab, public: dist/)
 ```
 
 ---
@@ -80,7 +80,7 @@ Once your app is registered in the [Strava API Portal](https://www.strava.com/se
 1. **Configure client environment variables** in `.env.local` (and your CI/hosting build environment):
    ```env
    VITE_STRAVA_CLIENT_ID=<your_strava_client_id>
-   VITE_STRAVA_REDIRECT_URI=https://stridelab-a40dc.web.app/auth/strava/callback
+   VITE_STRAVA_REDIRECT_URI=https://pacelab.web.app/auth/strava/callback
    ```
 2. **Store the client secret strictly on the backend** (e.g., Firebase Cloud Functions with Secret Manager):
    ```env

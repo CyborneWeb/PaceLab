@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "pacelab",
     "public": "dist",
     "ignore": [
       "firebase.json",

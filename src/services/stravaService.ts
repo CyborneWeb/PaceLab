@@ -1,7 +1,7 @@
 import { MOCK_RUNS, type MockRun } from '../data/mockRuns'
 
 /**
- * Strava API v3 integration stub for StrideLab.
+ * Strava API v3 integration stub for PaceLab.
  *
  * Security model:
  * - Client-side code ONLY reads VITE_STRAVA_CLIENT_ID and VITE_STRAVA_REDIRECT_URI.
@@ -143,7 +143,7 @@ export async function fetchRecentRuns(): Promise<{
   runs: MockRun[]
 }> {
   // TODO: When authenticated with Strava, fetch GET /api/strava/activities?per_page=30
-  // and map StravaActivitySummary[] + streams into StrideLab run telemetry models.
+  // and map StravaActivitySummary[] + streams into PaceLab run telemetry models.
   return {
     source: 'mock',
     runs: MOCK_RUNS,
