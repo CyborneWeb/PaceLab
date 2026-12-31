@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Download, Layers, Palette, Route, Sparkles } from 'lucide-react'
-import { MOCK_RUNS, formatDuration, formatPace } from '../data/mockRuns'
+import { formatDuration, formatPace } from '../data/mockRuns'
+import { useAuth } from '../context/AuthContext'
 
 interface ArtTheme {
   id: string
@@ -82,10 +83,11 @@ const ART_THEMES: ArtTheme[] = [
 type AspectMode = 'portrait' | 'square'
 
 export function MapArtPage() {
+  const { runs, dataSource } = useAuth()
   const [searchParams] = useSearchParams()
   const initialRunId = searchParams.get('run')
   const [selectedRunId, setSelectedRunId] = useState<string>(
-    MOCK_RUNS.some((r) => r.id === initialRunId) && initialRunId ? initialRunId : MOCK_RUNS[0].id,
+    runs.some((r) => r.id === initialRunId) && initialRunId ? initialRunId : runs[0].id,
   )
   const [themeId, setThemeId] = useState<string>(ART_THEMES[0].id)
   const [strokeWidth, setStrokeWidth] = useState<number>(4.5)
@@ -98,8 +100,8 @@ export function MapArtPage() {
   const svgRef = useRef<SVGSVGElement | null>(null)
 
   const run = useMemo(
-    () => MOCK_RUNS.find((r) => r.id === selectedRunId) ?? MOCK_RUNS[0],
-    [selectedRunId],
+    () => runs.find((r) => r.id === selectedRunId) ?? runs[0],
+    [runs, selectedRunId],
   )
   const theme = useMemo(
     () => ART_THEMES.find((t) => t.id === themeId) ?? ART_THEMES[0],
@@ -149,7 +151,7 @@ export function MapArtPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <span className="text-xs font-mono uppercase tracking-widest text-brand-500 font-semibold">
-            Mock Map Art Studio Preview
+            {dataSource === 'strava' ? 'Live Strava Route Studio' : 'Mock Map Art Studio Preview'}
           </span>
           <h1 className="mt-1 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
             GPS Map Art Generator
@@ -178,10 +180,10 @@ export function MapArtPage() {
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-surface-900 p-5 space-y-3">
             <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Route className="h-4 w-4 text-brand-500" />
-              1. Select Sample Route
+              {dataSource === 'strava' ? '1. Select Strava Route' : '1. Select Sample Route'}
             </h2>
-            <div className="grid grid-cols-1 gap-2">
-              {MOCK_RUNS.slice(0, 5).map((item) => (
+            <div className="grid grid-cols-1 gap-2 max-h-64 overflow-y-auto pr-1">
+              {runs.slice(0, 10).map((item) => (
                 <button
                   key={item.id}
                   type="button"

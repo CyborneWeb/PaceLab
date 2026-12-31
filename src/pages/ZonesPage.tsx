@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Flame, Gauge, HeartPulse, SlidersHorizontal } from 'lucide-react'
-import { MOCK_RUNS, formatPace } from '../data/mockRuns'
+import { formatPace } from '../data/mockRuns'
+import { useAuth } from '../context/AuthContext'
 
 interface ZoneSpec {
   id: 'z1' | 'z2' | 'z3' | 'z4' | 'z5'
@@ -79,12 +80,13 @@ const ZONE_SPECS: ZoneSpec[] = [
 ]
 
 export function ZonesPage() {
+  const { runs, dataSource } = useAuth()
   const [maxHr, setMaxHr] = useState(192)
   const [thresholdPaceSec, setThresholdPaceSec] = useState(250) // 4:10 /km
 
   const zoneTotals = useMemo(() => {
     const totals = { z1: 0, z2: 0, z3: 0, z4: 0, z5: 0 }
-    for (const run of MOCK_RUNS) {
+    for (const run of runs) {
       totals.z1 += run.zones.z1
       totals.z2 += run.zones.z2
       totals.z3 += run.zones.z3
@@ -95,7 +97,7 @@ export function ZonesPage() {
     const easyPct = Math.round(((totals.z1 + totals.z2) / Math.max(allMins, 1)) * 100)
     const hardPct = 100 - easyPct
     return { totals, allMins, easyPct, hardPct }
-  }, [])
+  }, [runs])
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -103,7 +105,7 @@ export function ZonesPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <span className="text-xs font-mono uppercase tracking-widest text-brand-500 font-semibold">
-            Mock Zone Training Preview
+            {dataSource === 'strava' ? 'Live Strava Zone Telemetry' : 'Mock Zone Training Preview'}
           </span>
           <h1 className="mt-1 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
             Heart Rate &amp; Pace Zones
@@ -198,7 +200,8 @@ export function ZonesPage() {
               <span className="text-xs font-mono text-slate-500">{zoneTotals.allMins} min total</span>
             </div>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Aggregated across the 6 sample activities in preview mode.
+              Aggregated across {runs.length} {dataSource === 'strava' ? 'synced Strava' : 'sample'}{' '}
+              activities.
             </p>
 
             {/* Stacked Distribution Bar */}

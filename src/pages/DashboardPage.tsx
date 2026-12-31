@@ -11,12 +11,11 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import {
-  MOCK_RUNS,
-  WEEKLY_VOLUME_SERIES,
   formatDuration,
   formatPace,
   type WorkoutType,
 } from '../data/mockRuns'
+import { useAuth } from '../context/AuthContext'
 
 const WORKOUT_FILTERS: Array<'All' | WorkoutType> = [
   'All',
@@ -36,17 +35,18 @@ const TYPE_BADGE_STYLES: Record<WorkoutType, string> = {
 }
 
 export function DashboardPage() {
+  const { runs, weeklySeries, dataSource, isLoadingRuns } = useAuth()
   const [selectedFilter, setSelectedFilter] = useState<'All' | WorkoutType>('All')
-  const [selectedRunId, setSelectedRunId] = useState<string>(MOCK_RUNS[0].id)
+  const [selectedRunId, setSelectedRunId] = useState<string>(runs[0]?.id ?? '')
   const [hoveredWeek, setHoveredWeek] = useState<string | null>(null)
 
   const filteredRuns = useMemo(() => {
-    if (selectedFilter === 'All') return MOCK_RUNS
-    return MOCK_RUNS.filter((r) => r.type === selectedFilter)
-  }, [selectedFilter])
+    if (selectedFilter === 'All') return runs
+    return runs.filter((r) => r.type === selectedFilter)
+  }, [runs, selectedFilter])
 
   const selectedRun =
-    filteredRuns.find((r) => r.id === selectedRunId) ?? filteredRuns[0] ?? MOCK_RUNS[0]
+    filteredRuns.find((r) => r.id === selectedRunId) ?? filteredRuns[0] ?? runs[0]
 
   const totals = useMemo(() => {
     const distance = filteredRuns.reduce((sum, r) => sum + r.distanceKm, 0)
@@ -59,7 +59,7 @@ export function DashboardPage() {
     return { distance, timeSec, elevation, avgHr, weightedPace }
   }, [filteredRuns])
 
-  const maxWeeklyKm = Math.max(...WEEKLY_VOLUME_SERIES.map((w) => w.distanceKm))
+  const maxWeeklyKm = Math.max(...weeklySeries.map((w) => w.distanceKm), 1)
   const fastestSplit = Math.min(...selectedRun.splits.map((s) => s.paceSec))
   const slowestSplit = Math.max(...selectedRun.splits.map((s) => s.paceSec))
 
@@ -69,7 +69,11 @@ export function DashboardPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <span className="text-xs font-mono uppercase tracking-widest text-brand-500 font-semibold">
-            Mock Analytics Preview
+            {dataSource === 'strava'
+              ? isLoadingRuns
+                ? 'Syncing Live Strava Activities...'
+                : 'Live Strava Analytics'
+              : 'Mock Analytics Preview'}
           </span>
           <h1 className="mt-1 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
             Run Performance Dashboard
@@ -173,12 +177,12 @@ export function DashboardPage() {
               </p>
             </div>
             <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-surface-850 text-slate-600 dark:text-slate-300">
-              Peak: 84.9 km
+              Peak: {maxWeeklyKm.toFixed(1)} km
             </span>
           </div>
 
           <div className="grid grid-cols-8 gap-2 sm:gap-3 items-end h-52 pt-4">
-            {WEEKLY_VOLUME_SERIES.map((week) => {
+            {weeklySeries.map((week) => {
               const heightPct = Math.round((week.distanceKm / maxWeeklyKm) * 100)
               const isHovered = hoveredWeek === week.weekLabel
               const isLatest = week.weekLabel === 'W8'
@@ -222,8 +226,8 @@ export function DashboardPage() {
           <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
             {(() => {
               const active =
-                WEEKLY_VOLUME_SERIES.find((w) => w.weekLabel === hoveredWeek) ??
-                WEEKLY_VOLUME_SERIES[WEEKLY_VOLUME_SERIES.length - 1]
+                weeklySeries.find((w) => w.weekLabel === hoveredWeek) ??
+                weeklySeries[weeklySeries.length - 1]
               return (
                 <>
                   <span className="font-mono font-semibold text-slate-900 dark:text-white">
@@ -338,7 +342,7 @@ export function DashboardPage() {
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-surface-900 overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
           <h2 className="text-base font-bold text-slate-900 dark:text-white">
-            Recent Sample Activities
+            {dataSource === 'strava' ? 'Recent Strava Activities' : 'Recent Sample Activities'}
           </h2>
           <span className="text-xs text-slate-500 dark:text-slate-400">
             Select a row to inspect splits

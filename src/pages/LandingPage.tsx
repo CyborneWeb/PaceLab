@@ -7,14 +7,14 @@ import {
   Compass,
   Flame,
   HeartPulse,
+  Link2,
   Map,
   ShieldCheck,
   Sparkles,
   Zap,
 } from 'lucide-react'
-import { MOCK_RUNS, formatPace } from '../data/mockRuns'
-
-const featuredRun = MOCK_RUNS[0]
+import { formatPace } from '../data/mockRuns'
+import { useAuth } from '../context/AuthContext'
 
 const features = [
   {
@@ -83,6 +83,9 @@ const workflowSteps = [
 ]
 
 export function LandingPage() {
+  const { runs, isConnected, isConfigured, connectWithStrava } = useAuth()
+  const featuredRun = runs[0]
+
   return (
     <div>
       {/* Hero Section */}
@@ -114,20 +117,42 @@ export function LandingPage() {
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link
-                  to="/dashboard"
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm shadow-lg shadow-brand-500/25 transition-colors"
-                >
-                  Explore Interactive Dashboard
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-                <Link
-                  to="/map-art"
-                  className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-surface-900 hover:border-brand-500/50 text-slate-900 dark:text-white font-semibold text-sm transition-colors"
-                >
-                  <Map className="h-4 w-4 text-brand-500" />
-                  Try Map Art Studio
-                </Link>
+                {!isConnected && isConfigured ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={connectWithStrava}
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm shadow-lg shadow-brand-500/25 transition-colors cursor-pointer"
+                    >
+                      <Link2 className="h-4 w-4" />
+                      Connect with Strava
+                    </button>
+                    <Link
+                      to="/dashboard"
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-surface-900 hover:border-brand-500/50 text-slate-900 dark:text-white font-semibold text-sm transition-colors"
+                    >
+                      Explore Dashboard
+                      <ArrowRight className="h-4 w-4 text-brand-500" />
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to="/dashboard"
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-brand-500 hover:bg-brand-600 text-white font-semibold text-sm shadow-lg shadow-brand-500/25 transition-colors"
+                    >
+                      Open Performance Dashboard
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                    <Link
+                      to="/map-art"
+                      className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-surface-900 hover:border-brand-500/50 text-slate-900 dark:text-white font-semibold text-sm transition-colors"
+                    >
+                      <Map className="h-4 w-4 text-brand-500" />
+                      Open Map Art Studio
+                    </Link>
+                  </>
+                )}
               </div>
 
               <div className="pt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-500 dark:text-slate-400">

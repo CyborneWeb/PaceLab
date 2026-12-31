@@ -73,28 +73,27 @@ npm run build
 
 ---
 
-## Connecting Strava API Keys (Next Steps)
+## Connecting Strava API Keys (Local & Production)
 
-Once your app is registered in the [Strava API Portal](https://www.strava.com/settings/api) using your live Firebase Hosting URL:
-
-1. **Configure client environment variables** in `.env.local` (and your CI/hosting build environment):
+### Local Development (Works Immediately)
+1. Copy `.env.example` to `.env.local` (gitignored) and set:
    ```env
    VITE_STRAVA_CLIENT_ID=<your_strava_client_id>
-   VITE_STRAVA_REDIRECT_URI=https://pacelab.web.app/auth/strava/callback
-   ```
-2. **Store the client secret strictly on the backend** (e.g., Firebase Cloud Functions with Secret Manager):
-   ```env
    STRAVA_CLIENT_SECRET=<your_strava_client_secret>
    ```
-   > Never prefix `STRAVA_CLIENT_SECRET` with `VITE_` or expose it in frontend code.
-3. **Implement backend token exchange & proxy endpoints**:
-   - `POST /api/strava/token`: Exchange the OAuth `code` with `https://www.strava.com/oauth/token` using `STRAVA_CLIENT_SECRET`.
-   - `POST /api/strava/refresh`: Refresh expired access tokens server-side.
-   - `GET /api/strava/activities` & `/api/strava/activities/:id/streams`: Fetch live athlete runs and GPS/HR streams.
-4. **Wire `src/services/stravaService.ts`**:
-   - Complete the marked `TODO` functions to call your backend endpoints.
-   - Add an `/auth/strava/callback` route and enable the "Connect with Strava" button in `src/components/Layout.tsx`.
-5. **Deploy updates**:
+   > Never prefix `STRAVA_CLIENT_SECRET` with `VITE_` — it stays strictly inside Vite's Node dev server middleware (`/api/strava/token` and `/api/strava/refresh`).
+2. Run `npm run dev` and click **Connect with Strava** at `http://localhost:5173`.
+
+### Production (`https://pacelab.web.app`)
+Production OAuth token exchange uses the Cloud Function in `functions/src/index.ts` (requires Firebase Blaze plan for Secret Manager + Cloud Functions):
+1. Upgrade `stridelab-a40dc` to Blaze in the Firebase Console (includes 2M free invocations/month).
+2. Store the secret in Firebase Secret Manager and deploy the function:
+   ```bash
+   cd functions && npm install && cd ..
+   npx firebase-tools functions:secrets:set STRAVA_CLIENT_SECRET
+   npx firebase-tools deploy --only functions
+   ```
+3. Add the rewrite `{ "source": "/api/strava/**", "function": "stravaAuth" }` above `** -> /index.html` in `firebase.json` and deploy hosting:
    ```bash
    npm run build
    npx firebase-tools deploy --only hosting

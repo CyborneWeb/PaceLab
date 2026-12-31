@@ -4,14 +4,17 @@ import {
   Activity,
   BarChart3,
   Flame,
-  Lock,
+  Link2,
+  LogOut,
   Map,
   Menu,
   Moon,
+  RefreshCw,
   Sun,
   X,
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
+import { useAuth } from '../context/AuthContext'
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: BarChart3 },
@@ -21,20 +24,45 @@ const navItems = [
 
 export function Layout() {
   const { theme, toggleTheme } = useTheme()
+  const {
+    isConfigured,
+    isConnected,
+    athlete,
+    isLoadingRuns,
+    syncError,
+    connectWithStrava,
+    refreshRuns,
+    disconnectStrava,
+  } = useAuth()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const [showConnectNotice, setShowConnectNotice] = useState(false)
+
+  const athleteName = athlete ? `${athlete.firstname} ${athlete.lastname}`.trim() : 'Athlete'
+  const athleteInitials = athlete
+    ? `${athlete.firstname?.[0] ?? ''}${athlete.lastname?.[0] ?? ''}`.toUpperCase() || 'PL'
+    : 'PL'
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-surface-950 dark:text-slate-100">
-      {/* Top Preview Mode Banner */}
+      {/* Top Status Banner */}
       <div className="bg-slate-900 dark:bg-surface-900 border-b border-slate-800/80 text-slate-300 text-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="inline-flex h-2 w-2 rounded-full bg-brand-500 animate-pulse" />
-            <span>
-              <strong className="text-white font-semibold">Interactive Preview Mode:</strong>{' '}
-              Exploring sample running datasets while Strava OAuth integration is being configured.
-            </span>
+            <span
+              className={`inline-flex h-2 w-2 rounded-full ${
+                isConnected ? 'bg-emerald-500' : 'bg-brand-500 animate-pulse'
+              }`}
+            />
+            {isConnected ? (
+              <span>
+                <strong className="text-white font-semibold">Connected to Strava:</strong>{' '}
+                Showing live telemetry for {athleteName}.
+              </span>
+            ) : (
+              <span>
+                <strong className="text-white font-semibold">Interactive Preview Mode:</strong>{' '}
+                Viewing sample running datasets. Connect Strava anytime to sync your real runs.
+              </span>
+            )}
           </div>
           <Link
             to="/privacy"
@@ -44,6 +72,15 @@ export function Layout() {
           </Link>
         </div>
       </div>
+
+      {/* Sync Error Notice */}
+      {syncError && (
+        <div className="bg-amber-500/15 border-b border-amber-500/30 text-amber-800 dark:text-amber-200 text-xs">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-3">
+            <span>{syncError}</span>
+          </div>
+        </div>
+      )}
 
       {/* Main Navigation */}
       <header className="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-surface-950/85 backdrop-blur-md">
@@ -99,42 +136,53 @@ export function Layout() {
                 {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
               </button>
 
-              <div className="relative hidden sm:block">
+              {isConnected ? (
+                <div className="hidden sm:flex items-center gap-2">
+                  <div className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-xs font-medium text-slate-900 dark:text-white">
+                    {athlete?.profileMedium ? (
+                      <img
+                        src={athlete.profileMedium}
+                        alt={athleteName}
+                        className="h-6 w-6 rounded-md object-cover"
+                      />
+                    ) : (
+                      <span className="h-6 w-6 rounded-md bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 font-mono font-bold flex items-center justify-center text-[11px]">
+                        {athleteInitials}
+                      </span>
+                    )}
+                    <span className="max-w-[120px] truncate">{athleteName}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void refreshRuns()}
+                    disabled={isLoadingRuns}
+                    title="Sync latest Strava activities"
+                    aria-label="Sync latest Strava activities"
+                    className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-850 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw className={`h-4 w-4 ${isLoadingRuns ? 'animate-spin' : ''}`} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void disconnectStrava()}
+                    title="Disconnect Strava"
+                    aria-label="Disconnect Strava"
+                    className="p-2 rounded-lg border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:text-rose-500 hover:border-rose-500/40 transition-colors cursor-pointer"
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </button>
+                </div>
+              ) : (
                 <button
                   type="button"
-                  onClick={() => setShowConnectNotice((prev) => !prev)}
-                  aria-expanded={showConnectNotice}
-                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold border border-brand-500/35 bg-brand-500/10 text-brand-600 dark:text-brand-400 hover:bg-brand-500/15 transition-colors cursor-pointer"
+                  onClick={connectWithStrava}
+                  disabled={!isConfigured}
+                  className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold bg-brand-500 hover:bg-brand-600 text-white shadow-sm shadow-brand-500/20 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <Lock className="h-3.5 w-3.5" />
+                  <Link2 className="h-4 w-4" />
                   Connect with Strava
-                  <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-brand-500/20 text-brand-700 dark:text-brand-300">
-                    Soon
-                  </span>
                 </button>
-
-                {showConnectNotice && (
-                  <div className="absolute right-0 mt-2 w-72 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-surface-900 p-4 shadow-xl z-50">
-                    <div className="flex items-start justify-between gap-2">
-                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                        Strava OAuth Pending
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => setShowConnectNotice(false)}
-                        className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                        aria-label="Close notice"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
-                    </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                      Direct Strava sync will activate once API credentials are registered. Until
-                      then, explore all interactive previews powered by sample athlete telemetry.
-                    </p>
-                  </div>
-                )}
-              </div>
+              )}
 
               {/* Mobile menu toggle */}
               <button
@@ -169,15 +217,45 @@ export function Layout() {
                 {label}
               </NavLink>
             ))}
-            <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
-              <button
-                type="button"
-                disabled
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold border border-brand-500/30 bg-brand-500/10 text-brand-600 dark:text-brand-400 opacity-80 cursor-not-allowed"
-              >
-                <Lock className="h-3.5 w-3.5" />
-                Connect with Strava (Coming Soon)
-              </button>
+            <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+              {isConnected ? (
+                <>
+                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
+                    <span>Signed in as {athleteName}</span>
+                    <button
+                      type="button"
+                      onClick={() => void refreshRuns()}
+                      className="text-brand-500 font-semibold"
+                    >
+                      {isLoadingRuns ? 'Syncing...' : 'Sync Runs'}
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false)
+                      void disconnectStrava()
+                    }}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold border border-rose-500/30 bg-rose-500/10 text-rose-500"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Disconnect Strava
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false)
+                    connectWithStrava()
+                  }}
+                  disabled={!isConfigured}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-brand-500 hover:bg-brand-600 text-white disabled:opacity-50"
+                >
+                  <Link2 className="h-4 w-4" />
+                  Connect with Strava
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -213,7 +291,7 @@ export function Layout() {
 
             <div>
               <h3 className="text-xs font-mono uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold mb-3">
-                Preview Modules
+                Modules
               </h3>
               <ul className="space-y-2 text-sm">
                 <li>
