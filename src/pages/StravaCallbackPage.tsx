@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, CheckCircle2, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
 export function StravaCallbackPage() {
@@ -38,7 +38,7 @@ export function StravaCallbackPage() {
     completeOAuthCallback(code, state)
       .then(() => {
         setStatus('success')
-        setTimeout(() => navigate('/dashboard', { replace: true }), 900)
+        setTimeout(() => navigate('/dashboard', { replace: true }), 800)
       })
       .catch((err) => {
         setStatus('error')
@@ -50,53 +50,56 @@ export function StravaCallbackPage() {
 
   return (
     <div className="max-w-lg mx-auto px-4 py-20">
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-surface-900 p-8 text-center shadow-xl">
+      <div className="border border-paper-300 dark:border-carbon-800 bg-paper-50 dark:bg-carbon-900 p-8 space-y-4">
+        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-track-500">
+          OAuth 2.0 // Strava Handshake
+        </p>
+
         {status === 'loading' && (
           <>
-            <Loader2 className="h-10 w-10 text-brand-500 animate-spin mx-auto" />
-            <h1 className="mt-4 text-xl font-bold text-slate-900 dark:text-white">
-              Connecting your Strava account...
-            </h1>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-              Exchanging authorization token securely and loading your recent runs.
+            <div className="flex items-center gap-3">
+              <Loader2 className="h-5 w-5 text-track-500 animate-spin" />
+              <h1 className="font-condensed font-bold uppercase text-2xl">
+                Connecting Strava Account
+              </h1>
+            </div>
+            <p className="text-sm text-[#5C5A54] dark:text-[#9C9990]">
+              Exchanging authorization token server-side and loading up to 1 year of activities.
             </p>
           </>
         )}
 
         {status === 'success' && (
           <>
-            <CheckCircle2 className="h-10 w-10 text-emerald-500 mx-auto" />
-            <h1 className="mt-4 text-xl font-bold text-slate-900 dark:text-white">
+            <h1 className="font-condensed font-bold uppercase text-2xl text-[#1C7C54]">
               Connected to Strava
             </h1>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-              Redirecting to your live PaceLab performance dashboard...
+            <p className="text-sm text-[#5C5A54] dark:text-[#9C9990]">
+              Redirecting to your PaceLab performance ledger...
             </p>
           </>
         )}
 
         {status === 'error' && (
           <>
-            <AlertTriangle className="h-10 w-10 text-amber-500 mx-auto" />
-            <h1 className="mt-4 text-xl font-bold text-slate-900 dark:text-white">
-              Strava Sign-In Incomplete
+            <h1 className="font-condensed font-bold uppercase text-2xl">
+              Authorization Incomplete
             </h1>
-            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            <p className="text-sm text-[#5C5A54] dark:text-[#9C9990] leading-relaxed">
               {errorMessage}
             </p>
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <div className="pt-2 flex flex-wrap gap-3">
               <button
                 type="button"
                 onClick={connectWithStrava}
-                className="px-4 py-2 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-sm font-semibold transition-colors cursor-pointer"
+                className="px-4 py-2 bg-track-500 hover:bg-track-600 text-white font-mono text-xs uppercase tracking-[0.1em] cursor-pointer"
               >
-                Try Again
+                Retry Login
               </button>
               <Link
                 to="/dashboard"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-surface-850"
+                className="px-4 py-2 border border-paper-300 dark:border-carbon-700 font-mono text-xs uppercase tracking-[0.1em] hover:border-[#141413] dark:hover:border-white"
               >
-                <ArrowLeft className="h-4 w-4" />
                 Back to Dashboard
               </Link>
             </div>

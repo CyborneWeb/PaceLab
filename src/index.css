@@ -3,25 +3,27 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Barlow Condensed", "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-brand-50: #fff4f0;
-  --color-brand-100: #ffe4da;
-  --color-brand-200: #ffc5b0;
-  --color-brand-300: #ff9c7a;
-  --color-brand-400: #ff6c42;
-  --color-brand-500: #ff4d24;
-  --color-brand-600: #e5350f;
-  --color-brand-700: #be2609;
-  --color-brand-800: #99210d;
-  --color-brand-900: #7d1f11;
+  /* Tartan track oxide red-orange */
+  --color-track-400: #eb5b42;
+  --color-track-500: #d9381e;
+  --color-track-600: #b82c15;
 
-  --color-surface-950: #090b10;
-  --color-surface-900: #0f1219;
-  --color-surface-850: #151923;
-  --color-surface-800: #1b2130;
+  /* Warm paper light palette */
+  --color-paper-50: #fcfbf8;
+  --color-paper-100: #f4f2ec;
+  --color-paper-200: #e7e3d8;
+  --color-paper-300: #d4cfc1;
+
+  /* Neutral carbon dark palette (zero navy tint) */
+  --color-carbon-950: #0e0e0d;
+  --color-carbon-900: #161614;
+  --color-carbon-850: #1e1e1b;
+  --color-carbon-800: #2b2a26;
+  --color-carbon-700: #3d3c36;
 }
 
 @layer base {
@@ -31,12 +33,12 @@
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 dark:bg-surface-950 dark:text-slate-100 transition-colors duration-200;
+    @apply bg-paper-100 text-[#141413] dark:bg-carbon-950 dark:text-[#F1EFEA] transition-colors duration-150;
   }
+}
 
-  h1, h2, h3, h4 {
-    font-family: var(--font-display);
-  }
+.font-condensed {
+  font-family: var(--font-display);
 }
 
 .metric-num {
@@ -44,22 +46,57 @@
   font-variant-numeric: tabular-nums;
 }
 
-.grid-backdrop {
-  background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
-  background-size: 40px 40px;
+/* Custom crisp flat range sliders */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2px;
+  background: #d4cfc1;
+  outline: none;
 }
 
+.dark input[type="range"] {
+  background: #3d3c36;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  background: #d9381e;
+  border: 2px solid #fcfbf8;
+  cursor: pointer;
+}
+
+.dark input[type="range"]::-webkit-slider-thumb {
+  border-color: #0e0e0d;
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 0;
+  background: #d9381e;
+  border: 2px solid #fcfbf8;
+  cursor: pointer;
+}
+
+/* Keyless OpenStreetMap dark styling */
 .dark .pacelab-map .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.88) contrast(0.95) saturate(0.7);
+  filter: invert(1) hue-rotate(180deg) brightness(0.86) contrast(0.96) saturate(0.55);
+}
+
+.pacelab-map .leaflet-control-attribution {
+  font-family: var(--font-mono);
+  font-size: 10px;
 }
 
 .dark .pacelab-map .leaflet-control-attribution {
-  background: rgba(9, 11, 16, 0.85) !important;
-  color: #94a3b8 !important;
+  background: rgba(14, 14, 13, 0.9) !important;
+  color: #9e9b93 !important;
 }
 
 .dark .pacelab-map .leaflet-control-attribution a {
-  color: #cbd5e1 !important;
+  color: #d4cfc1 !important;
 }

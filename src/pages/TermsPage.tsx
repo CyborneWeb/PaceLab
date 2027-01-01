@@ -1,78 +1,59 @@
-import { FileText } from 'lucide-react'
-
 export function TermsPage() {
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-      <div className="mb-10">
-        <span className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-widest text-brand-500 font-semibold">
-          <FileText className="h-4 w-4" />
-          Terms &amp; Conditions
-        </span>
-        <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+      <header className="pb-8 border-b border-paper-300 dark:border-carbon-800 mb-8">
+        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-track-500">
+          Legal // Terms &amp; Conditions
+        </p>
+        <h1 className="mt-2 font-condensed font-extrabold uppercase text-4xl sm:text-5xl tracking-[0.01em]">
           Terms of Service
         </h1>
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          Last updated: December 31, 2026 &middot; Preview Release
+        <p className="mt-2 font-mono text-xs text-[#6B6860] dark:text-[#8E8B82]">
+          Last updated: January 1, 2027
         </p>
-      </div>
+      </header>
 
-      <article className="space-y-8 text-sm leading-7 text-slate-700 dark:text-slate-300">
+      <article className="space-y-8 text-sm leading-7 text-[#3E3D38] dark:text-[#B8B5AD]">
         <section>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
+          <h2 className="font-condensed font-bold uppercase text-xl tracking-[0.02em] text-[#141413] dark:text-[#F1EFEA] mb-2">
             1. Acceptance of Terms
           </h2>
           <p>
-            By accessing or using PaceLab, you agree to these Terms of Service. If you do not
-            agree, please do not use the application. PaceLab is provided as a personal running
-            analytics, zone training, and GPS map visualization tool.
+            By accessing or using PaceLab, you agree to these Terms of Service. PaceLab is provided
+            as a personal running analytics, multi-sport zone training, and GPS route art tool.
           </p>
         </section>
 
         <section>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
+          <h2 className="font-condensed font-bold uppercase text-xl tracking-[0.02em] text-[#141413] dark:text-[#F1EFEA] mb-2">
             2. Strava Integration &amp; Third-Party Services
           </h2>
           <p>
             PaceLab is an independent application and is not affiliated with, sponsored by, or
-            endorsed by Strava, Inc. When Strava OAuth connectivity is enabled, your use of data
-            imported from Strava remains subject to Strava&apos;s Terms of Service and Privacy
-            Policy. PaceLab complies with all Strava API Brand Guidelines and Developer Agreement
-            requirements.
+            endorsed by Strava, Inc. Data imported from Strava remains subject to Strava&apos;s
+            Terms of Service and Privacy Policy. Street routing and map tiles in the Route Art
+            Studio are provided via OpenStreetMap contributors.
           </p>
         </section>
 
         <section>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
-            3. Athletic &amp; Health Disclaimer
+          <h2 className="font-condensed font-bold uppercase text-xl tracking-[0.02em] text-[#141413] dark:text-[#F1EFEA] mb-2">
+            3. Athletic &amp; Route Safety Disclaimer
           </h2>
           <p>
-            Training zones, aerobic efficiency metrics, and workload indicators shown in PaceLab
-            are for informational and educational purposes only and do not constitute medical advice
-            or professional coaching. Consult a qualified physician before beginning or intensifying
-            any endurance training program.
+            Heart rate zones, pace targets, and aerobic metrics are for informational purposes only
+            and are not medical advice. Always verify GPX routes generated in Route Art Studio for
+            local road safety, lighting, traffic rules, and trail conditions before running them.
           </p>
         </section>
 
         <section>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
-            4. Intellectual Property &amp; Exported Map Art
+          <h2 className="font-condensed font-bold uppercase text-xl tracking-[0.02em] text-[#141413] dark:text-[#F1EFEA] mb-2">
+            4. Ownership &amp; Availability
           </h2>
           <p>
-            You retain full ownership of your personal activity data. Custom GPS map art graphics
-            generated from your own recorded routes may be downloaded and used for personal,
-            non-commercial purposes. The PaceLab interface, source code, and visual identity
-            remain the property of PaceLab.
-          </p>
-        </section>
-
-        <section>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-2">
-            5. Availability &amp; Changes
-          </h2>
-          <p>
-            PaceLab is provided &ldquo;as is&rdquo; without warranties of uninterrupted
-            availability. Features, API rate-limit handling, and these terms may be updated as the
-            application evolves from preview to general availability.
+            You retain full ownership of your activity data and exported GPX files. PaceLab is
+            provided &ldquo;as is&rdquo; without warranties of uninterrupted availability.
           </p>
         </section>
       </article>
