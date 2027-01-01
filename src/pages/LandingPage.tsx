@@ -19,29 +19,29 @@ import { useAuth } from '../context/AuthContext'
 const features = [
   {
     to: '/dashboard',
-    badge: 'Analytics Engine',
+    badge: 'Runs Only KPIs',
     title: 'Run Performance Analytics',
     description:
-      'Track rolling weekly mileage, aerobic efficiency, split consistency, and elevation-adjusted pace trends across every training block.',
+      'Keep weekly mileage, aerobic efficiency, split consistency, and pace trends strictly run-only — while still viewing every sport logged on your Strava account.',
     icon: BarChart3,
-    cta: 'Open Analytics Preview',
+    cta: 'Open Analytics Dashboard',
     metrics: [
       { label: '8-Wk Peak', value: '84.9 km' },
       { label: 'Avg Pace', value: '4:31 /km' },
-      { label: 'Aerobic Index', value: '1.54' },
+      { label: 'Scope', value: 'Runs Only' },
     ],
   },
   {
     to: '/zones',
-    badge: 'Physiology Model',
-    title: 'Heart Rate & Pace Zone Training',
+    badge: 'All-Sport Load',
+    title: 'Multi-Sport HR & Pace Zones',
     description:
-      'Calibrate your 5-zone HR and threshold pace bands, monitor 80/20 polarized training balance, and verify intensity discipline per run.',
+      'Account for every sport from Strava — runs, rides, swims, hikes, and strength — in your 5-zone aerobic load while keeping pace bands calibrated for running.',
     icon: Flame,
-    cta: 'Explore Zone Planner',
+    cta: 'Explore Zone Training',
     metrics: [
-      { label: 'Aerobic Share', value: '80.4%' },
-      { label: 'Z2 Time', value: '161 min' },
+      { label: 'Aerobic Share', value: '80%+' },
+      { label: 'Sports', value: 'All Strava' },
       { label: 'Threshold HR', value: '168 bpm' },
     ],
   },
@@ -83,8 +83,8 @@ const workflowSteps = [
 ]
 
 export function LandingPage() {
-  const { runs, isConnected, isConfigured, connectWithStrava } = useAuth()
-  const featuredRun = runs[0]
+  const { runs, activities, isConnected, isConfigured, connectWithStrava } = useAuth()
+  const featuredRun = runs[0] ?? activities[0]
 
   return (
     <div>

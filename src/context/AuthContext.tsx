@@ -7,14 +7,19 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { MOCK_RUNS, WEEKLY_VOLUME_SERIES, type MockRun, type WeeklyVolumePoint } from '../data/mockRuns'
+import {
+  MOCK_ACTIVITIES,
+  WEEKLY_VOLUME_SERIES,
+  type ActivityItem,
+  type WeeklyVolumePoint,
+} from '../data/mockRuns'
 import {
   buildStravaAuthorizeUrl,
   buildWeeklyVolumeSeries,
   consumeAndVerifyOAuthState,
   deauthorizeStrava,
   exchangeAuthorizationCode,
-  fetchStravaRuns,
+  fetchStravaActivities,
   isStravaConfigured,
   refreshStravaSession,
   type StravaAthlete,
@@ -28,7 +33,11 @@ interface AuthContextValue {
   isConnected: boolean
   athlete: StravaAthlete | null
   dataSource: 'mock' | 'strava'
-  runs: MockRun[]
+  /** All synced activities across every sport (Run, Ride, Swim, Hike, Strength, etc.) */
+  activities: ActivityItem[]
+  /** Strictly running activities (`Run`, `TrailRun`, `VirtualRun`) for run-only performance tracking */
+  runs: ActivityItem[]
+  /** 8-week running-only mileage & pace trend */
   weeklySeries: WeeklyVolumePoint[]
   isLoadingRuns: boolean
   syncError: string | null
@@ -64,7 +73,7 @@ function saveSession(session: StravaSession | null) {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<StravaSession | null>(() => loadStoredSession())
-  const [stravaRuns, setStravaRuns] = useState<MockRun[] | null>(null)
+  const [stravaActivities, setStravaActivities] = useState<ActivityItem[] | null>(null)
   const [isLoadingRuns, setIsLoadingRuns] = useState(false)
   const [syncError, setSyncError] = useState<string | null>(null)
 
@@ -81,14 +90,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return refreshed
   }, [])
 
-  const loadRunsForSession = useCallback(
+  const loadActivitiesForSession = useCallback(
     async (activeSession: StravaSession) => {
       setIsLoadingRuns(true)
       setSyncError(null)
       try {
         const valid = await ensureValidSession(activeSession)
-        const liveRuns = await fetchStravaRuns(valid.accessToken)
-        setStravaRuns(liveRuns)
+        const liveActivities = await fetchStravaActivities(valid.accessToken)
+        setStravaActivities(liveActivities)
       } catch (err) {
         setSyncError(err instanceof Error ? err.message : 'Unable to sync Strava activities.')
       } finally {
@@ -99,10 +108,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   useEffect(() => {
-    if (session && stravaRuns === null) {
-      void loadRunsForSession(session)
+    if (session && stravaActivities === null) {
+      void loadActivitiesForSession(session)
     }
-  }, [session, stravaRuns, loadRunsForSession])
+  }, [session, stravaActivities, loadActivitiesForSession])
 
   const connectWithStrava = useCallback(() => {
     const authUrl = buildStravaAuthorizeUrl()
@@ -123,32 +132,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const newSession = await exchangeAuthorizationCode(code)
       setSession(newSession)
       saveSession(newSession)
-      await loadRunsForSession(newSession)
+      await loadActivitiesForSession(newSession)
     },
-    [loadRunsForSession],
+    [loadActivitiesForSession],
   )
 
   const refreshRuns = useCallback(async () => {
     if (!session) return
-    await loadRunsForSession(session)
-  }, [session, loadRunsForSession])
+    await loadActivitiesForSession(session)
+  }, [session, loadActivitiesForSession])
 
   const disconnectStrava = useCallback(async () => {
     if (session) {
       await deauthorizeStrava(session.accessToken)
     }
     setSession(null)
-    setStravaRuns(null)
+    setStravaActivities(null)
     setSyncError(null)
     saveSession(null)
   }, [session])
 
   const isConnected = Boolean(session)
-  const hasLiveRuns = isConnected && stravaRuns !== null && stravaRuns.length > 0
-  const runs = hasLiveRuns ? stravaRuns : MOCK_RUNS
+  const hasLiveActivities = isConnected && stravaActivities !== null && stravaActivities.length > 0
+  const activities = hasLiveActivities ? stravaActivities : MOCK_ACTIVITIES
+  const runs = useMemo(() => activities.filter((a) => a.isRun), [activities])
   const weeklySeries = useMemo(
-    () => (hasLiveRuns ? buildWeeklyVolumeSeries(stravaRuns) : WEEKLY_VOLUME_SERIES),
-    [hasLiveRuns, stravaRuns],
+    () => (hasLiveActivities ? buildWeeklyVolumeSeries(runs) : WEEKLY_VOLUME_SERIES),
+    [hasLiveActivities, runs],
   )
 
   const value: AuthContextValue = {
@@ -156,6 +166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isConnected,
     athlete: session?.athlete ?? null,
     dataSource: isConnected ? 'strava' : 'mock',
+    activities,
     runs,
     weeklySeries,
     isLoadingRuns,

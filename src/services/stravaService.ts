@@ -1,7 +1,8 @@
 import {
-  MOCK_RUNS,
+  MOCK_ACTIVITIES,
   WEEKLY_VOLUME_SERIES,
-  type MockRun,
+  type ActivityItem,
+  type SportCategory,
   type WeeklyVolumePoint,
   type WorkoutType,
   type ZoneDistribution,
@@ -71,6 +72,7 @@ interface RawStravaActivity {
   average_speed: number // m/s
   average_heartrate?: number
   max_heartrate?: number
+  has_heartrate?: boolean
   average_cadence?: number // Strava reports half-cadence for runs
   workout_type?: number | null
   location_city?: string | null
@@ -89,6 +91,36 @@ const OAUTH_STATE_KEY = 'pacelab-strava-oauth-state'
 
 const FALLBACK_SVG_PATH =
   'M 80 246 Q 145 190, 200 184 T 320 124 Q 332 152, 294 180 T 174 236 Q 124 258, 80 246'
+
+const RUN_SPORT_TYPES = new Set(['Run', 'TrailRun', 'VirtualRun'])
+const RIDE_SPORT_TYPES = new Set([
+  'Ride',
+  'GravelRide',
+  'MountainBikeRide',
+  'VirtualRide',
+  'EBikeRide',
+  'EMountainBikeRide',
+  'Handcycle',
+  'Velomobile',
+])
+const SWIM_SPORT_TYPES = new Set(['Swim'])
+const HIKE_SPORT_TYPES = new Set(['Hike', 'Walk', 'Snowshoe'])
+const STRENGTH_SPORT_TYPES = new Set([
+  'WeightTraining',
+  'Workout',
+  'Crossfit',
+  'HighIntensityIntervalTraining',
+  'Yoga',
+  'Pilates',
+])
+const WINTER_SPORT_TYPES = new Set([
+  'NordicSki',
+  'AlpineSki',
+  'BackcountrySki',
+  'Snowboard',
+  'RollerSki',
+  'IceSkate',
+])
 
 export function getStravaAuthConfig(): StravaAuthConfig {
   const configuredRedirect = (import.meta.env.VITE_STRAVA_REDIRECT_URI ?? '').trim()
@@ -118,10 +150,6 @@ function generateOAuthState(): string {
   return Math.random().toString(36).slice(2) + Date.now().toString(36)
 }
 
-/**
- * Generates a CSRF state token, stores it in sessionStorage, and returns the
- * official Strava OAuth 2.0 authorization URL.
- */
 export function buildStravaAuthorizeUrl(): string | null {
   const { clientId, redirectUri, scopes } = getStravaAuthConfig()
   if (!clientId || !redirectUri) {
@@ -168,9 +196,6 @@ async function parseTokenEndpointResponse(res: Response): Promise<RawStravaToken
   return data
 }
 
-/**
- * Exchanges an OAuth authorization code via the backend `/api/strava/token` endpoint.
- */
 export async function exchangeAuthorizationCode(code: string): Promise<StravaSession> {
   const { apiBase } = getStravaAuthConfig()
   const res = await fetch(`${apiBase}/api/strava/token`, {
@@ -196,9 +221,6 @@ export async function exchangeAuthorizationCode(code: string): Promise<StravaSes
   }
 }
 
-/**
- * Refreshes an expired Strava access token via the backend `/api/strava/refresh` endpoint.
- */
 export async function refreshStravaSession(session: StravaSession): Promise<StravaSession> {
   const { apiBase } = getStravaAuthConfig()
   const res = await fetch(`${apiBase}/api/strava/refresh`, {
@@ -217,9 +239,6 @@ export async function refreshStravaSession(session: StravaSession): Promise<Stra
   }
 }
 
-/**
- * Revokes PaceLab's access token on Strava when the athlete disconnects.
- */
 export async function deauthorizeStrava(accessToken: string): Promise<void> {
   try {
     await fetch(STRAVA_DEAUTHORIZE_URL, {
@@ -232,9 +251,6 @@ export async function deauthorizeStrava(accessToken: string): Promise<void> {
   }
 }
 
-/**
- * Decodes a Google Encoded Polyline string into `[lat, lng]` coordinate pairs.
- */
 function decodePolyline(encoded: string): Array<[number, number]> {
   const coords: Array<[number, number]> = []
   let index = 0
@@ -269,9 +285,6 @@ function decodePolyline(encoded: string): Array<[number, number]> {
   return coords
 }
 
-/**
- * Projects `[lat, lng]` coordinates into a padded `400x320` SVG path for Map Art Studio.
- */
 function polylineToSvg(encoded?: string | null): {
   svgPath: string
   startPoint: [number, number]
@@ -286,7 +299,6 @@ function polylineToSvg(encoded?: string | null): {
     return { svgPath: FALLBACK_SVG_PATH, startPoint: [80, 246], endPoint: [320, 124] }
   }
 
-  // Cosine latitude scaling keeps real-world proportions accurate.
   const midLatRad = ((pts[0][0] + pts[pts.length - 1][0]) / 2) * (Math.PI / 180)
   const cosLat = Math.max(Math.cos(midLatRad), 0.2)
 
@@ -327,35 +339,149 @@ function polylineToSvg(encoded?: string | null): {
   }
 }
 
-function inferWorkoutType(act: RawStravaActivity, distanceKm: number, avgPaceSec: number): WorkoutType {
+function classifySport(rawSportType: string): {
+  category: SportCategory
+  label: string
+  isRun: boolean
+} {
+  if (RUN_SPORT_TYPES.has(rawSportType)) {
+    const label =
+      rawSportType === 'TrailRun'
+        ? 'Trail Run'
+        : rawSportType === 'VirtualRun'
+          ? 'Virtual Run'
+          : 'Run'
+    return { category: 'Run', label, isRun: true }
+  }
+  if (RIDE_SPORT_TYPES.has(rawSportType)) {
+    const label = rawSportType.replace(/([a-z])([A-Z])/g, '$1 $2')
+    return { category: 'Ride', label, isRun: false }
+  }
+  if (SWIM_SPORT_TYPES.has(rawSportType)) {
+    return { category: 'Swim', label: 'Swim', isRun: false }
+  }
+  if (HIKE_SPORT_TYPES.has(rawSportType)) {
+    return { category: 'Hike', label: rawSportType, isRun: false }
+  }
+  if (STRENGTH_SPORT_TYPES.has(rawSportType)) {
+    const label =
+      rawSportType === 'WeightTraining'
+        ? 'Strength'
+        : rawSportType === 'HighIntensityIntervalTraining'
+          ? 'HIIT'
+          : rawSportType
+    return { category: 'Strength', label, isRun: false }
+  }
+  if (WINTER_SPORT_TYPES.has(rawSportType)) {
+    const label = rawSportType.replace(/([a-z])([A-Z])/g, '$1 $2')
+    return { category: 'Winter', label, isRun: false }
+  }
+
+  const label = rawSportType.replace(/([a-z])([A-Z])/g, '$1 $2') || 'Activity'
+  return { category: 'Other', label, isRun: false }
+}
+
+function inferWorkoutType(
+  act: RawStravaActivity,
+  isRun: boolean,
+  distanceKm: number,
+  avgPaceSec: number,
+): WorkoutType {
+  if (!isRun) return 'Cross-Train'
   if (act.workout_type === 1) return 'Race'
   if (act.workout_type === 2 || distanceKm >= 16) return 'Long'
   if (act.workout_type === 3) return 'Intervals'
   const lower = act.name.toLowerCase()
-  if (lower.includes('race') || lower.includes('marathon') || lower.includes('5k') || lower.includes('10k')) {
+  if (
+    lower.includes('race') ||
+    lower.includes('marathon') ||
+    lower.includes('5k') ||
+    lower.includes('10k')
+  ) {
     return 'Race'
   }
   if (lower.includes('interval') || lower.includes('track') || lower.includes('repeat')) {
     return 'Intervals'
   }
-  if (lower.includes('tempo') || lower.includes('threshold') || avgPaceSec < 275) {
+  if (lower.includes('tempo') || lower.includes('threshold') || (avgPaceSec > 0 && avgPaceSec < 275)) {
     return 'Tempo'
   }
   return 'Easy'
 }
 
-function estimateZonesFromSummary(durationMin: number, avgHr: number): ZoneDistribution {
+/**
+ * Estimates HR zone minutes for an activity based on duration, avg HR, and athlete Max HR.
+ */
+export function estimateZonesFromHr(
+  durationMin: number,
+  avgHr: number,
+  maxHr = 192,
+): ZoneDistribution {
   const total = Math.max(Math.round(durationMin), 1)
-  if (avgHr < 138) {
-    return { z1: Math.round(total * 0.4), z2: Math.round(total * 0.55), z3: Math.round(total * 0.05), z4: 0, z5: 0 }
+  const hrRatio = avgHr / Math.max(maxHr, 140)
+
+  if (hrRatio < 0.65) {
+    return {
+      z1: Math.round(total * 0.65),
+      z2: Math.round(total * 0.32),
+      z3: Math.round(total * 0.03),
+      z4: 0,
+      z5: 0,
+    }
   }
-  if (avgHr < 152) {
-    return { z1: Math.round(total * 0.1), z2: Math.round(total * 0.68), z3: Math.round(total * 0.18), z4: Math.round(total * 0.04), z5: 0 }
+  if (hrRatio < 0.74) {
+    return {
+      z1: Math.round(total * 0.25),
+      z2: Math.round(total * 0.65),
+      z3: Math.round(total * 0.1),
+      z4: 0,
+      z5: 0,
+    }
   }
-  if (avgHr < 164) {
-    return { z1: Math.round(total * 0.08), z2: Math.round(total * 0.28), z3: Math.round(total * 0.42), z4: Math.round(total * 0.2), z5: Math.round(total * 0.02) }
+  if (hrRatio < 0.81) {
+    return {
+      z1: Math.round(total * 0.1),
+      z2: Math.round(total * 0.62),
+      z3: Math.round(total * 0.23),
+      z4: Math.round(total * 0.05),
+      z5: 0,
+    }
   }
-  return { z1: Math.round(total * 0.05), z2: Math.round(total * 0.15), z3: Math.round(total * 0.28), z4: Math.round(total * 0.4), z5: Math.round(total * 0.12) }
+  if (hrRatio < 0.87) {
+    return {
+      z1: Math.round(total * 0.07),
+      z2: Math.round(total * 0.25),
+      z3: Math.round(total * 0.42),
+      z4: Math.round(total * 0.23),
+      z5: Math.round(total * 0.03),
+    }
+  }
+  return {
+    z1: Math.round(total * 0.05),
+    z2: Math.round(total * 0.14),
+    z3: Math.round(total * 0.25),
+    z4: Math.round(total * 0.42),
+    z5: Math.round(total * 0.14),
+  }
+}
+
+function defaultEstimatedHrForSport(category: SportCategory): number {
+  switch (category) {
+    case 'Run':
+      return 148
+    case 'Ride':
+      return 138
+    case 'Swim':
+      return 134
+    case 'Hike':
+      return 124
+    case 'Strength':
+      return 118
+    case 'Winter':
+      return 142
+    default:
+      return 132
+  }
 }
 
 function formatCoordsLabel(latlng?: [number, number] | null): string {
@@ -366,19 +492,41 @@ function formatCoordsLabel(latlng?: [number, number] | null): string {
   return `${Math.abs(lat).toFixed(4)}° ${ns}, ${Math.abs(lng).toFixed(4)}° ${ew}`
 }
 
-function mapStravaActivityToRun(act: RawStravaActivity): MockRun {
+function mapStravaActivity(act: RawStravaActivity): ActivityItem {
+  const rawSport = act.sport_type || act.type || 'Workout'
+  const { category, label, isRun } = classifySport(rawSport)
   const distanceKm = Number((act.distance / 1000).toFixed(2))
   const avgPaceSecPerKm =
-    distanceKm > 0.05 ? Math.round(act.moving_time / distanceKm) : 300
-  const avgHr = Math.round(act.average_heartrate ?? 148)
-  const maxHr = Math.round(act.max_heartrate ?? avgHr + 18)
-  const cadenceSpm = act.average_cadence ? Math.round(act.average_cadence * 2) : 174
-  const speedMps = act.average_speed > 0 ? act.average_speed : 1000 / avgPaceSecPerKm
-  const aerobicEfficiency = Number(((speedMps / Math.max(avgHr, 1)) * 60).toFixed(2))
-  const { svgPath, startPoint, endPoint } = polylineToSvg(act.map?.summary_polyline)
-  const type = inferWorkoutType(act, distanceKm, avgPaceSecPerKm)
+    isRun && distanceKm > 0.05 ? Math.round(act.moving_time / distanceKm) : 0
+  const avgSpeedKmh =
+    act.average_speed > 0
+      ? Number((act.average_speed * 3.6).toFixed(1))
+      : distanceKm > 0 && act.moving_time > 0
+        ? Number(((distanceKm / act.moving_time) * 3600).toFixed(1))
+        : 0
 
-  const splitCount = Math.min(Math.max(Math.floor(distanceKm), 1), 8)
+  const hasHeartRate = Boolean(act.average_heartrate && act.average_heartrate > 0)
+  const avgHr = Math.round(act.average_heartrate ?? defaultEstimatedHrForSport(category))
+  const maxHr = Math.round(act.max_heartrate ?? avgHr + 18)
+  const cadenceSpm = act.average_cadence
+    ? Math.round(isRun ? act.average_cadence * 2 : act.average_cadence)
+    : isRun
+      ? 174
+      : 0
+
+  const speedMps =
+    act.average_speed > 0
+      ? act.average_speed
+      : avgPaceSecPerKm > 0
+        ? 1000 / avgPaceSecPerKm
+        : 0
+  const aerobicEfficiency =
+    isRun && speedMps > 0 ? Number(((speedMps / Math.max(avgHr, 1)) * 60).toFixed(2)) : 0
+
+  const { svgPath, startPoint, endPoint } = polylineToSvg(act.map?.summary_polyline)
+  const type = inferWorkoutType(act, isRun, distanceKm, avgPaceSecPerKm)
+
+  const splitCount = isRun ? Math.min(Math.max(Math.floor(distanceKm), 1), 8) : 0
   const splits = Array.from({ length: splitCount }, (_, idx) => {
     const wave = Math.round(Math.sin(idx * 1.1) * 5)
     return {
@@ -396,7 +544,7 @@ function mapStravaActivityToRun(act: RawStravaActivity): MockRun {
   })
 
   const locationParts = [act.location_city, act.location_country].filter(Boolean)
-  const location = locationParts.length > 0 ? locationParts.join(', ') : 'Strava GPS Activity'
+  const location = locationParts.length > 0 ? locationParts.join(', ') : `Strava ${label}`
 
   return {
     id: `strava-${act.id}`,
@@ -404,16 +552,22 @@ function mapStravaActivityToRun(act: RawStravaActivity): MockRun {
     date: act.start_date_local.slice(0, 10),
     location,
     coordinatesLabel: formatCoordsLabel(act.start_latlng),
+    sportType: rawSport,
+    sportCategory: category,
+    sportLabel: label,
+    isRun,
     type,
     distanceKm,
     movingTimeSec: act.moving_time,
     avgPaceSecPerKm,
+    avgSpeedKmh,
     avgHr,
     maxHr,
+    hasHeartRate,
     elevationGainM: Math.round(act.total_elevation_gain),
     cadenceSpm,
     aerobicEfficiency,
-    zones: estimateZonesFromSummary(act.moving_time / 60, avgHr),
+    zones: estimateZonesFromHr(act.moving_time / 60, avgHr),
     splits,
     svgPath,
     startPoint,
@@ -422,9 +576,11 @@ function mapStravaActivityToRun(act: RawStravaActivity): MockRun {
   }
 }
 
-export function buildWeeklyVolumeSeries(runs: MockRun[]): WeeklyVolumePoint[] {
-  if (runs.length === 0) return WEEKLY_VOLUME_SERIES
-
+/**
+ * Builds the 8-week running mileage & pace progression strictly from RUN activities.
+ */
+export function buildWeeklyVolumeSeries(runsOnly: ActivityItem[]): WeeklyVolumePoint[] {
+  const runs = runsOnly.filter((a) => a.isRun)
   const now = new Date()
   const weeks: WeeklyVolumePoint[] = []
 
@@ -465,9 +621,13 @@ export function buildWeeklyVolumeSeries(runs: MockRun[]): WeeklyVolumePoint[] {
 }
 
 /**
- * Fetches recent running activities directly from Strava API v3 using the user's Bearer token.
+ * Fetches ALL recent Strava activities across every sport (Run, Ride, Swim, Hike, Strength, etc.)
+ * so zone-based training reflects full multi-sport load while running metrics stay run-only.
  */
-export async function fetchStravaRuns(accessToken: string, perPage = 40): Promise<MockRun[]> {
+export async function fetchStravaActivities(
+  accessToken: string,
+  perPage = 60,
+): Promise<ActivityItem[]> {
   const res = await fetch(`${STRAVA_API_BASE}/athlete/activities?per_page=${perPage}`, {
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -479,19 +639,17 @@ export async function fetchStravaRuns(accessToken: string, perPage = 40): Promis
   }
 
   const raw = (await res.json()) as RawStravaActivity[]
-  const runningTypes = new Set(['Run', 'TrailRun', 'VirtualRun'])
-
-  return raw
-    .filter((act) => runningTypes.has(act.sport_type ?? act.type) || act.type === 'Run')
-    .map(mapStravaActivityToRun)
+  return raw.map(mapStravaActivity)
 }
 
 export function getPreviewFallbackData(): {
-  runs: MockRun[]
+  activities: ActivityItem[]
+  runs: ActivityItem[]
   weeklySeries: WeeklyVolumePoint[]
 } {
   return {
-    runs: MOCK_RUNS,
+    activities: MOCK_ACTIVITIES,
+    runs: MOCK_ACTIVITIES.filter((a) => a.isRun),
     weeklySeries: WEEKLY_VOLUME_SERIES,
   }
 }

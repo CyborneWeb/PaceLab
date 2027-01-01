@@ -1,4 +1,13 @@
-export type WorkoutType = 'Easy' | 'Tempo' | 'Long' | 'Intervals' | 'Race'
+export type WorkoutType = 'Easy' | 'Tempo' | 'Long' | 'Intervals' | 'Race' | 'Cross-Train'
+
+export type SportCategory =
+  | 'Run'
+  | 'Ride'
+  | 'Swim'
+  | 'Hike'
+  | 'Strength'
+  | 'Winter'
+  | 'Other'
 
 export interface ZoneDistribution {
   z1: number // minutes
@@ -15,21 +24,27 @@ export interface KmSplit {
   elevationDelta: number
 }
 
-export interface MockRun {
+export interface ActivityItem {
   id: string
   name: string
   date: string
   location: string
   coordinatesLabel: string
+  sportType: string // Raw Strava sport_type (e.g. Run, TrailRun, Ride, GravelRide, Swim, WeightTraining)
+  sportCategory: SportCategory
+  sportLabel: string
+  isRun: boolean
   type: WorkoutType
   distanceKm: number
   movingTimeSec: number
-  avgPaceSecPerKm: number
+  avgPaceSecPerKm: number // meaningful for runs & swims; 0 for non-distance sports
+  avgSpeedKmh: number // helpful for cycling/skiing
   avgHr: number
   maxHr: number
+  hasHeartRate: boolean
   elevationGainM: number
   cadenceSpm: number
-  aerobicEfficiency: number // speed / HR * 100
+  aerobicEfficiency: number // meaningful for runs
   zones: ZoneDistribution
   splits: KmSplit[]
   svgPath: string
@@ -37,6 +52,9 @@ export interface MockRun {
   endPoint: [number, number]
   elevationProfile: number[]
 }
+
+/** Backwards-compatible alias for running activities */
+export type MockRun = ActivityItem
 
 export interface WeeklyVolumePoint {
   weekLabel: string
@@ -46,19 +64,25 @@ export interface WeeklyVolumePoint {
   aerobicSharePct: number
 }
 
-export const MOCK_RUNS: MockRun[] = [
+export const MOCK_ACTIVITIES: ActivityItem[] = [
   {
     id: 'run-alpine-ridge',
     name: 'Alpine Ridge Long Loop',
     date: '2026-12-28',
     location: 'Ljubljana Foothills, SI',
     coordinatesLabel: '46.0569° N, 14.5058° E',
+    sportType: 'TrailRun',
+    sportCategory: 'Run',
+    sportLabel: 'Trail Run',
+    isRun: true,
     type: 'Long',
     distanceKm: 24.6,
     movingTimeSec: 7112,
     avgPaceSecPerKm: 289, // 4:49 /km
+    avgSpeedKmh: 12.45,
     avgHr: 149,
     maxHr: 168,
+    hasHeartRate: true,
     elevationGainM: 412,
     cadenceSpm: 174,
     aerobicEfficiency: 1.41,
@@ -80,17 +104,52 @@ export const MOCK_RUNS: MockRun[] = [
     elevationProfile: [295, 312, 345, 388, 442, 495, 518, 476, 420, 380, 342, 305],
   },
   {
+    id: 'ride-gravel-endurance',
+    name: 'Barje Gravel Zone 2 Ride',
+    date: '2026-12-26',
+    location: 'Ljubljana Marshlands, SI',
+    coordinatesLabel: '45.9842° N, 14.4810° E',
+    sportType: 'GravelRide',
+    sportCategory: 'Ride',
+    sportLabel: 'Gravel Ride',
+    isRun: false,
+    type: 'Cross-Train',
+    distanceKm: 48.5,
+    movingTimeSec: 6480, // 1h 48m
+    avgPaceSecPerKm: 0,
+    avgSpeedKmh: 26.9,
+    avgHr: 138,
+    maxHr: 159,
+    hasHeartRate: true,
+    elevationGainM: 320,
+    cadenceSpm: 86,
+    aerobicEfficiency: 0,
+    zones: { z1: 18, z2: 74, z3: 14, z4: 2, z5: 0 },
+    splits: [],
+    svgPath:
+      'M 72 238 C 110 190, 165 142, 232 118 C 288 98, 330 132, 318 188 C 304 246, 224 274, 152 268 C 102 264, 72 238, 72 238 Z',
+    startPoint: [72, 238],
+    endPoint: [78, 234],
+    elevationProfile: [290, 294, 310, 332, 345, 360, 340, 318, 304, 296, 292, 290],
+  },
+  {
     id: 'run-riverfront-half',
     name: 'Riverfront Threshold Half',
     date: '2026-12-24',
     location: 'Sava River Trail',
     coordinatesLabel: '46.0914° N, 14.5342° E',
+    sportType: 'Run',
+    sportCategory: 'Run',
+    sportLabel: 'Run',
+    isRun: true,
     type: 'Race',
     distanceKm: 21.1,
     movingTimeSec: 5317,
     avgPaceSecPerKm: 252, // 4:12 /km
+    avgSpeedKmh: 14.28,
     avgHr: 168,
     maxHr: 183,
+    hasHeartRate: true,
     elevationGainM: 118,
     cadenceSpm: 182,
     aerobicEfficiency: 1.54,
@@ -112,17 +171,52 @@ export const MOCK_RUNS: MockRun[] = [
     elevationProfile: [280, 284, 291, 288, 296, 304, 302, 298, 292, 289, 285, 282],
   },
   {
+    id: 'swim-aerobic-pull',
+    name: '2000m Aerobic Recovery Swim',
+    date: '2026-12-22',
+    location: 'Tivoli Aquatic Center',
+    coordinatesLabel: 'Indoor Pool',
+    sportType: 'Swim',
+    sportCategory: 'Swim',
+    sportLabel: 'Swim',
+    isRun: false,
+    type: 'Cross-Train',
+    distanceKm: 2.0,
+    movingTimeSec: 2520, // 42m
+    avgPaceSecPerKm: 1260, // 2:06 /100m
+    avgSpeedKmh: 2.86,
+    avgHr: 131,
+    maxHr: 149,
+    hasHeartRate: true,
+    elevationGainM: 0,
+    cadenceSpm: 0,
+    aerobicEfficiency: 0,
+    zones: { z1: 14, z2: 24, z3: 4, z4: 0, z5: 0 },
+    splits: [],
+    svgPath:
+      'M 80 246 Q 145 190, 200 184 T 320 124 Q 332 152, 294 180 T 174 236 Q 124 258, 80 246',
+    startPoint: [80, 246],
+    endPoint: [320, 124],
+    elevationProfile: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  },
+  {
     id: 'run-bridges-tempo',
     name: 'City Bridges Cruise Tempo',
     date: '2026-12-21',
     location: 'Downtown Embankment',
     coordinatesLabel: '46.0511° N, 14.5060° E',
+    sportType: 'Run',
+    sportCategory: 'Run',
+    sportLabel: 'Run',
+    isRun: true,
     type: 'Tempo',
     distanceKm: 12.4,
     movingTimeSec: 3249,
     avgPaceSecPerKm: 262, // 4:22 /km
+    avgSpeedKmh: 13.74,
     avgHr: 162,
     maxHr: 176,
+    hasHeartRate: true,
     elevationGainM: 84,
     cadenceSpm: 179,
     aerobicEfficiency: 1.5,
@@ -144,17 +238,52 @@ export const MOCK_RUNS: MockRun[] = [
     elevationProfile: [298, 301, 306, 314, 309, 316, 322, 315, 310, 304, 300, 298],
   },
   {
+    id: 'strength-runner-core',
+    name: 'Lower-Body & Core Stability',
+    date: '2026-12-19',
+    location: 'Gym Session',
+    coordinatesLabel: 'Indoor Training',
+    sportType: 'WeightTraining',
+    sportCategory: 'Strength',
+    sportLabel: 'Strength',
+    isRun: false,
+    type: 'Cross-Train',
+    distanceKm: 0,
+    movingTimeSec: 2700, // 45m
+    avgPaceSecPerKm: 0,
+    avgSpeedKmh: 0,
+    avgHr: 118,
+    maxHr: 144,
+    hasHeartRate: true,
+    elevationGainM: 0,
+    cadenceSpm: 0,
+    aerobicEfficiency: 0,
+    zones: { z1: 31, z2: 12, z3: 2, z4: 0, z5: 0 },
+    splits: [],
+    svgPath:
+      'M 80 246 Q 145 190, 200 184 T 320 124 Q 332 152, 294 180 T 174 236 Q 124 258, 80 246',
+    startPoint: [80, 246],
+    endPoint: [320, 124],
+    elevationProfile: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  },
+  {
     id: 'run-track-vo2',
     name: '6 × 1000m Track Intervals',
     date: '2026-12-18',
     location: 'Stadium Oval',
     coordinatesLabel: '46.0682° N, 14.4991° E',
+    sportType: 'Run',
+    sportCategory: 'Run',
+    sportLabel: 'Run',
+    isRun: true,
     type: 'Intervals',
     distanceKm: 10.8,
     movingTimeSec: 2722,
     avgPaceSecPerKm: 252, // 4:12 /km
+    avgSpeedKmh: 14.28,
     avgHr: 164,
     maxHr: 187,
+    hasHeartRate: true,
     elevationGainM: 16,
     cadenceSpm: 186,
     aerobicEfficiency: 1.51,
@@ -181,12 +310,18 @@ export const MOCK_RUNS: MockRun[] = [
     date: '2026-12-16',
     location: 'Tivoli Park Loop',
     coordinatesLabel: '46.0545° N, 14.4946° E',
+    sportType: 'Run',
+    sportCategory: 'Run',
+    sportLabel: 'Run',
+    isRun: true,
     type: 'Easy',
     distanceKm: 9.6,
     movingTimeSec: 2947,
     avgPaceSecPerKm: 307, // 5:07 /km
+    avgSpeedKmh: 11.73,
     avgHr: 141,
     maxHr: 152,
+    hasHeartRate: true,
     elevationGainM: 92,
     cadenceSpm: 172,
     aerobicEfficiency: 1.38,
@@ -208,17 +343,52 @@ export const MOCK_RUNS: MockRun[] = [
     elevationProfile: [302, 310, 326, 338, 332, 322, 328, 334, 324, 314, 308, 302],
   },
   {
+    id: 'hike-kamnik-saddle',
+    name: 'Kamnik Saddle Aerobic Hike',
+    date: '2026-12-15',
+    location: 'Kamnik-Savinja Alps, SI',
+    coordinatesLabel: '46.3401° N, 14.5967° E',
+    sportType: 'Hike',
+    sportCategory: 'Hike',
+    sportLabel: 'Hike',
+    isRun: false,
+    type: 'Cross-Train',
+    distanceKm: 9.4,
+    movingTimeSec: 8100, // 2h 15m
+    avgPaceSecPerKm: 862,
+    avgSpeedKmh: 4.18,
+    avgHr: 127,
+    maxHr: 151,
+    hasHeartRate: true,
+    elevationGainM: 640,
+    cadenceSpm: 0,
+    aerobicEfficiency: 0,
+    zones: { z1: 58, z2: 67, z3: 10, z4: 0, z5: 0 },
+    splits: [],
+    svgPath:
+      'M 90 260 C 120 220, 150 205, 195 162 C 240 120, 282 110, 318 88',
+    startPoint: [90, 260],
+    endPoint: [318, 88],
+    elevationProfile: [620, 710, 820, 940, 1080, 1260, 1240, 1120, 980, 850, 720, 620],
+  },
+  {
     id: 'run-harbor-shakeout',
     name: 'Dawn Recovery Shakeout',
     date: '2026-12-14',
     location: 'Canal Promenade',
     coordinatesLabel: '46.0462° N, 14.5108° E',
+    sportType: 'Run',
+    sportCategory: 'Run',
+    sportLabel: 'Run',
+    isRun: true,
     type: 'Easy',
     distanceKm: 6.4,
     movingTimeSec: 2048,
     avgPaceSecPerKm: 320, // 5:20 /km
+    avgSpeedKmh: 11.25,
     avgHr: 134,
     maxHr: 144,
+    hasHeartRate: true,
     elevationGainM: 34,
     cadenceSpm: 170,
     aerobicEfficiency: 1.39,
@@ -239,6 +409,8 @@ export const MOCK_RUNS: MockRun[] = [
   },
 ]
 
+export const MOCK_RUNS: ActivityItem[] = MOCK_ACTIVITIES.filter((a) => a.isRun)
+
 export const WEEKLY_VOLUME_SERIES: WeeklyVolumePoint[] = [
   { weekLabel: 'W1', distanceKm: 48.2, avgPaceSec: 296, runsCount: 4, aerobicSharePct: 78 },
   { weekLabel: 'W2', distanceKm: 54.6, avgPaceSec: 291, runsCount: 5, aerobicSharePct: 81 },
@@ -251,6 +423,7 @@ export const WEEKLY_VOLUME_SERIES: WeeklyVolumePoint[] = [
 ]
 
 export function formatPace(secPerKm: number): string {
+  if (!Number.isFinite(secPerKm) || secPerKm <= 0) return '--:--'
   const mins = Math.floor(secPerKm / 60)
   const secs = Math.round(secPerKm % 60)
   if (secs === 60) {
@@ -267,4 +440,18 @@ export function formatDuration(totalSec: number): string {
     return `${hrs}h ${mins.toString().padStart(2, '0')}m`
   }
   return `${mins}m ${secs.toString().padStart(2, '0')}s`
+}
+
+export function formatActivityPrimaryMetric(activity: ActivityItem): string {
+  if (activity.isRun) {
+    return `${formatPace(activity.avgPaceSecPerKm)} /km`
+  }
+  if (activity.sportCategory === 'Swim' && activity.distanceKm > 0) {
+    const secPer100m = Math.round(activity.movingTimeSec / (activity.distanceKm * 10))
+    return `${formatPace(secPer100m)} /100m`
+  }
+  if (activity.avgSpeedKmh > 0 && activity.distanceKm > 0.1) {
+    return `${activity.avgSpeedKmh.toFixed(1)} km/h`
+  }
+  return 'Duration'
 }

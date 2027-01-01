@@ -8,8 +8,8 @@ Currently running in **Interactive Preview Mode** with synthetic sample datasets
 
 ## Features
 
-- **Run Performance Analytics (`/dashboard`)**: Rolling 8-week mileage progression, workout type filtering, weighted average pace, aerobic efficiency metrics, and per-kilometer split inspection.
-- **Heart Rate & Pace Zone Training (`/zones`)**: Interactive Max HR and Lactate Threshold pace calibrators that compute live 5-zone targets alongside 80/20 polarized intensity balance.
+- **Run Performance Analytics & Multi-Sport Feed (`/dashboard`)**: Keeps running mileage, weighted pace, aerobic efficiency, and 8-week volume progression strictly **runs-only**, while displaying all sports synced from your Strava account (Run, Ride, Swim, Hike, Strength, Winter, etc.).
+- **Multi-Sport Heart Rate & Pace Zone Training (`/zones`)**: Accounts for **all sports** from Strava in total HR zone-based training load (with sport contribution breakdowns and scope filters), while pace target bands stay calibrated for running.
 - **GPS Route Art Studio (`/map-art`)**: Place preset shapes or freehand drawings onto any real city map (Leaflet + OpenStreetMap), automatically snap them onto the closest runnable streets via foot routing, view shape match score & distance, and export a GPX 1.1 file for your watch.
 - **API Compliance Pages (`/privacy`, `/terms`)**: Transparent data-handling, read-only OAuth scope, and revocation disclosures.
 
