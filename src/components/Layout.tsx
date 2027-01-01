@@ -12,6 +12,7 @@ import {
   Moon,
   RefreshCw,
   Sun,
+  Timer,
   Trophy,
   X,
 } from 'lucide-react'
@@ -21,6 +22,7 @@ import { EASE_OUT_EXPO, SPRING_SNAPPY } from './MotionPrimitives'
 
 const navItems = [
   { to: '/dashboard', label: 'Performance', icon: BarChart3 },
+  { to: '/best-efforts', label: 'Best Efforts', icon: Timer },
   { to: '/zones', label: 'Zones', icon: HeartPulse },
   { to: '/map-art', label: 'Route Art', icon: Map },
   { to: '/recap', label: 'Recap', icon: Trophy },
@@ -287,6 +289,9 @@ export function Layout() {
           <nav aria-label="Footer" className="flex flex-wrap gap-5 text-muted font-medium">
             <Link to="/dashboard" className="hover:text-ink transition-colors">
               Performance
+            </Link>
+            <Link to="/best-efforts" className="hover:text-ink transition-colors">
+              Best Efforts
             </Link>
             <Link to="/zones" className="hover:text-ink transition-colors">
               Zones

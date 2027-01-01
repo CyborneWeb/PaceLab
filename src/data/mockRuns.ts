@@ -24,6 +24,15 @@ export interface KmSplit {
   elevationDelta: number
 }
 
+export interface StravaBestEffort {
+  name: string
+  distanceM: number
+  elapsedTimeSec: number
+  movingTimeSec: number
+  startDateLocal?: string
+  prRank?: number | null
+}
+
 export interface ActivityItem {
   id: string
   name: string
@@ -61,6 +70,8 @@ export interface ActivityItem {
   averageWatts?: number
   sufferScore?: number
   hasOfficialSplits?: boolean
+  hasDetailLoaded?: boolean
+  bestEfforts?: StravaBestEffort[]
 }
 
 /** Backwards-compatible alias for running activities */
@@ -450,6 +461,18 @@ export function formatDuration(totalSec: number): string {
     return `${hrs}h ${mins.toString().padStart(2, '0')}m`
   }
   return `${mins}m ${secs.toString().padStart(2, '0')}s`
+}
+
+export function formatEffortTime(totalSec: number): string {
+  if (!Number.isFinite(totalSec) || totalSec <= 0) return '--:--'
+  const rounded = Math.round(totalSec)
+  const hrs = Math.floor(rounded / 3600)
+  const mins = Math.floor((rounded % 3600) / 60)
+  const secs = rounded % 60
+  if (hrs > 0) {
+    return `${hrs}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+  }
+  return `${mins}:${secs.toString().padStart(2, '0')}`
 }
 
 export function formatActivityPrimaryMetric(activity: ActivityItem): string {

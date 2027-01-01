@@ -2,7 +2,9 @@ import {
   MOCK_ACTIVITIES,
   WEEKLY_VOLUME_SERIES,
   type ActivityItem,
+  type KmSplit,
   type SportCategory,
+  type StravaBestEffort,
   type WeeklyVolumePoint,
   type WorkoutType,
   type ZoneDistribution,
@@ -94,6 +96,15 @@ interface RawStravaSplitMetric {
   average_heartrate?: number
 }
 
+interface RawStravaBestEffort {
+  name: string
+  distance: number
+  elapsed_time: number
+  moving_time: number
+  start_date_local?: string
+  pr_rank?: number | null
+}
+
 interface RawStravaDetailedActivity extends RawStravaActivity {
   description?: string | null
   calories?: number
@@ -104,6 +115,68 @@ interface RawStravaDetailedActivity extends RawStravaActivity {
     name?: string | null
   } | null
   splits_metric?: RawStravaSplitMetric[]
+  best_efforts?: RawStravaBestEffort[]
+}
+
+const DETAIL_CACHE_KEY = 'pacelab-strava-detail-cache-v1'
+
+interface CachedActivityDetail {
+  splits: KmSplit[]
+  hasOfficialSplits: boolean
+  bestEfforts: StravaBestEffort[]
+  cachedAt: number
+}
+
+function readDetailCache(): Record<string, CachedActivityDetail> {
+  if (typeof window === 'undefined') return {}
+  try {
+    const raw = window.localStorage.getItem(DETAIL_CACHE_KEY)
+    if (!raw) return {}
+    return JSON.parse(raw) as Record<string, CachedActivityDetail>
+  } catch {
+    return {}
+  }
+}
+
+export function saveCachedActivityDetail(activity: ActivityItem): void {
+  if (typeof window === 'undefined' || !activity.stravaId) return
+  try {
+    const cache = readDetailCache()
+    cache[String(activity.stravaId)] = {
+      splits: activity.splits,
+      hasOfficialSplits: Boolean(activity.hasOfficialSplits),
+      bestEfforts: activity.bestEfforts ?? [],
+      cachedAt: Date.now(),
+    }
+    // Keep cache compact (max 180 most recently cached runs)
+    const keys = Object.keys(cache)
+    if (keys.length > 180) {
+      keys
+        .sort((a, b) => (cache[a].cachedAt ?? 0) - (cache[b].cachedAt ?? 0))
+        .slice(0, keys.length - 180)
+        .forEach((k) => delete cache[k])
+    }
+    window.localStorage.setItem(DETAIL_CACHE_KEY, JSON.stringify(cache))
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function applyCachedDetailsToActivities(activities: ActivityItem[]): ActivityItem[] {
+  const cache = readDetailCache()
+  if (Object.keys(cache).length === 0) return activities
+  return activities.map((act) => {
+    if (!act.stravaId) return act
+    const cached = cache[String(act.stravaId)]
+    if (!cached) return act
+    return {
+      ...act,
+      splits: cached.splits.length > 0 ? cached.splits : act.splits,
+      hasOfficialSplits: cached.hasOfficialSplits,
+      bestEfforts: cached.bestEfforts,
+      hasDetailLoaded: true,
+    }
+  })
 }
 
 const STRAVA_OAUTH_AUTHORIZE_URL = 'https://www.strava.com/oauth/authorize'
@@ -790,7 +863,20 @@ export async function fetchStravaActivityDetail(
         }, [280])
       : baseActivity.elevationProfile
 
-  return {
+  const bestEfforts: StravaBestEffort[] = Array.isArray(raw.best_efforts)
+    ? raw.best_efforts
+        .filter((e) => e && e.distance > 0 && (e.elapsed_time > 0 || e.moving_time > 0))
+        .map((e) => ({
+          name: e.name,
+          distanceM: Math.round(e.distance),
+          elapsedTimeSec: Math.round(e.elapsed_time),
+          movingTimeSec: Math.round(e.moving_time || e.elapsed_time),
+          startDateLocal: e.start_date_local,
+          prRank: e.pr_rank ?? null,
+        }))
+    : []
+
+  const enriched: ActivityItem = {
     ...baseActivity,
     elapsedTimeSec: raw.elapsed_time ?? baseActivity.elapsedTimeSec,
     description: raw.description?.trim() || undefined,
@@ -806,7 +892,12 @@ export async function fetchStravaActivityDetail(
     splits: officialSplits,
     elevationProfile,
     hasOfficialSplits: Boolean(raw.splits_metric && raw.splits_metric.length > 0),
+    hasDetailLoaded: true,
+    bestEfforts,
   }
+
+  saveCachedActivityDetail(enriched)
+  return enriched
 }
 
 export function getPreviewFallbackData(): {

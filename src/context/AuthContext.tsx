@@ -14,6 +14,7 @@ import {
   type WeeklyVolumePoint,
 } from '../data/mockRuns'
 import {
+  applyCachedDetailsToActivities,
   buildStravaAuthorizeUrl,
   buildWeeklyVolumeSeries,
   consumeAndVerifyOAuthState,
@@ -41,12 +42,15 @@ interface AuthContextValue {
   /** 8-week running-only mileage & pace trend */
   weeklySeries: WeeklyVolumePoint[]
   isLoadingRuns: boolean
+  isScanningEfforts: boolean
+  scanProgress: { completed: number; total: number } | null
   syncError: string | null
   connectWithStrava: () => void
   completeOAuthCallback: (code: string, state: string | null) => Promise<void>
   refreshRuns: () => Promise<void>
   disconnectStrava: () => Promise<void>
   loadActivityDetail: (activityId: string) => Promise<ActivityItem | null>
+  scanStravaBestEfforts: (candidateIds: string[]) => Promise<{ scanned: number; stoppedByRateLimit: boolean }>
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
@@ -77,6 +81,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<StravaSession | null>(() => loadStoredSession())
   const [stravaActivities, setStravaActivities] = useState<ActivityItem[] | null>(null)
   const [isLoadingRuns, setIsLoadingRuns] = useState(false)
+  const [isScanningEfforts, setIsScanningEfforts] = useState(false)
+  const [scanProgress, setScanProgress] = useState<{ completed: number; total: number } | null>(null)
   const [syncError, setSyncError] = useState<string | null>(null)
 
   const configured = isStravaConfigured()
@@ -99,7 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const valid = await ensureValidSession(activeSession)
         const liveActivities = await fetchStravaActivities(valid.accessToken)
-        setStravaActivities(liveActivities)
+        setStravaActivities(applyCachedDetailsToActivities(liveActivities))
       } catch (err) {
         setSyncError(err instanceof Error ? err.message : 'Unable to sync Strava activities.')
       } finally {
@@ -159,7 +165,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!session || !stravaActivities) return null
       const existing = stravaActivities.find((a) => a.id === activityId)
       if (!existing || !existing.stravaId) return existing ?? null
-      if (existing.hasOfficialSplits) return existing
+      if (existing.hasDetailLoaded) return existing
 
       const valid = await ensureValidSession(session)
       const enriched = await fetchStravaActivityDetail(
@@ -173,6 +179,63 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return enriched
     },
     [session, stravaActivities, ensureValidSession],
+  )
+
+  const scanStravaBestEfforts = useCallback(
+    async (
+      candidateIds: string[],
+    ): Promise<{ scanned: number; stoppedByRateLimit: boolean }> => {
+      if (!session || !stravaActivities || isScanningEfforts) {
+        return { scanned: 0, stoppedByRateLimit: false }
+      }
+
+      const targets = candidateIds
+        .map((id) => stravaActivities.find((a) => a.id === id))
+        .filter((a): a is ActivityItem => Boolean(a && a.stravaId && !a.hasDetailLoaded))
+        .slice(0, 25)
+
+      if (targets.length === 0) {
+        return { scanned: 0, stoppedByRateLimit: false }
+      }
+
+      setIsScanningEfforts(true)
+      setScanProgress({ completed: 0, total: targets.length })
+      let scanned = 0
+      let stoppedByRateLimit = false
+
+      try {
+        const valid = await ensureValidSession(session)
+        const enrichedById = new Map<string, ActivityItem>()
+
+        for (const target of targets) {
+          try {
+            const enriched = await fetchStravaActivityDetail(
+              valid.accessToken,
+              target.stravaId!,
+              target,
+            )
+            enrichedById.set(target.id, enriched)
+            scanned += 1
+            setScanProgress({ completed: scanned, total: targets.length })
+            setStravaActivities((prev) =>
+              prev ? prev.map((item) => enrichedById.get(item.id) ?? item) : prev,
+            )
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : ''
+            if (msg.includes('429')) {
+              stoppedByRateLimit = true
+              break
+            }
+          }
+        }
+      } finally {
+        setIsScanningEfforts(false)
+        setScanProgress(null)
+      }
+
+      return { scanned, stoppedByRateLimit }
+    },
+    [session, stravaActivities, isScanningEfforts, ensureValidSession],
   )
 
   const isConnected = Boolean(session)
@@ -193,12 +256,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     runs,
     weeklySeries,
     isLoadingRuns,
+    isScanningEfforts,
+    scanProgress,
     syncError,
     connectWithStrava,
     completeOAuthCallback,
     refreshRuns,
     disconnectStrava,
     loadActivityDetail,
+    scanStravaBestEfforts,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
