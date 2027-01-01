@@ -20,6 +20,7 @@ import {
   deauthorizeStrava,
   exchangeAuthorizationCode,
   fetchStravaActivities,
+  fetchStravaActivityDetail,
   isStravaConfigured,
   refreshStravaSession,
   type StravaAthlete,
@@ -45,6 +46,7 @@ interface AuthContextValue {
   completeOAuthCallback: (code: string, state: string | null) => Promise<void>
   refreshRuns: () => Promise<void>
   disconnectStrava: () => Promise<void>
+  loadActivityDetail: (activityId: string) => Promise<ActivityItem | null>
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
@@ -152,6 +154,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     saveSession(null)
   }, [session])
 
+  const loadActivityDetail = useCallback(
+    async (activityId: string): Promise<ActivityItem | null> => {
+      if (!session || !stravaActivities) return null
+      const existing = stravaActivities.find((a) => a.id === activityId)
+      if (!existing || !existing.stravaId) return existing ?? null
+      if (existing.hasOfficialSplits) return existing
+
+      const valid = await ensureValidSession(session)
+      const enriched = await fetchStravaActivityDetail(
+        valid.accessToken,
+        existing.stravaId,
+        existing,
+      )
+      setStravaActivities((prev) =>
+        prev ? prev.map((item) => (item.id === activityId ? enriched : item)) : prev,
+      )
+      return enriched
+    },
+    [session, stravaActivities, ensureValidSession],
+  )
+
   const isConnected = Boolean(session)
   const hasLiveActivities = isConnected && stravaActivities !== null && stravaActivities.length > 0
   const activities = hasLiveActivities ? stravaActivities : MOCK_ACTIVITIES
@@ -175,6 +198,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     completeOAuthCallback,
     refreshRuns,
     disconnectStrava,
+    loadActivityDetail,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

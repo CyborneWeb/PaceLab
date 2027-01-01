@@ -23,16 +23,6 @@ const RUN_WORKOUT_FILTERS: RunWorkoutFilter[] = [
   'Race',
 ]
 
-const SPORT_TAG_STYLES: Record<SportCategory, string> = {
-  Run: 'border-track-500 text-track-600 dark:text-track-400',
-  Ride: 'border-[#2E6B8A] text-[#2E6B8A] dark:text-[#6CB2D1]',
-  Swim: 'border-[#1E7B85] text-[#1E7B85] dark:text-[#58C4D0]',
-  Hike: 'border-[#1C7C54] text-[#1C7C54] dark:text-[#4BB887]',
-  Strength: 'border-[#6A4C93] text-[#6A4C93] dark:text-[#B399D4]',
-  Winter: 'border-[#455A8A] text-[#455A8A] dark:text-[#8DA4D6]',
-  Other: 'border-paper-300 dark:border-carbon-700 text-[#5C5A54] dark:text-[#9C9990]',
-}
-
 export function DashboardPage() {
   const { activities, runs, weeklySeries, dataSource, isLoadingRuns } = useAuth()
   const [runFilter, setRunFilter] = useState<RunWorkoutFilter>('All')
@@ -106,44 +96,43 @@ export function DashboardPage() {
       : 0
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 space-y-12">
       {/* Header */}
-      <header className="pb-6 border-b border-paper-300 dark:border-carbon-800 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-track-500">
-            01 //{' '}
-            {dataSource === 'strava'
-              ? isLoadingRuns
-                ? 'Syncing Strava Archive'
-                : 'Live Strava Telemetry'
-              : 'Preview Telemetry'}{' '}
-            &middot; Performance KPIs: Runs Only
-          </p>
-          <h1 className="mt-1.5 font-condensed font-extrabold uppercase text-4xl sm:text-5xl tracking-[0.01em] leading-none">
+      <header className="pb-8 border-b border-rule flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div className="space-y-2.5">
+          <h1 className="font-editorial font-normal text-4xl sm:text-5xl lg:text-[56px] leading-[0.98] tracking-[-0.03em]">
             Run Performance Ledger
           </h1>
-          <p className="mt-2 text-sm text-[#5C5A54] dark:text-[#9C9990]">
-            Distance, pace, and efficiency strictly track{' '}
-            <strong className="text-[#141413] dark:text-[#F1EFEA] font-semibold">runs only</strong>.
-            All {activities.length} multi-sport activities appear in the log below and feed{' '}
-            <Link to="/zones" className="underline underline-offset-4 hover:text-track-500">
-              Zone Training
+          <p className="text-sm sm:text-base text-muted max-w-2xl leading-[1.65]">
+            {dataSource === 'strava'
+              ? isLoadingRuns
+                ? 'Syncing Strava archive. '
+                : 'Synced from Strava. '
+              : 'Showing sample data. '}
+            Volume, pace, and efficiency strictly track{' '}
+            <strong className="font-medium text-ink">runs only</strong>; all {activities.length}{' '}
+            multi-sport entries remain below and count toward{' '}
+            <Link
+              to="/zones"
+              className="text-ink underline underline-offset-4 hover:text-accent transition-colors duration-150"
+            >
+              Zone Load
             </Link>
             .
           </p>
         </div>
 
-        {/* Run Workout Filter Tabs */}
-        <div className="flex flex-wrap items-center gap-1 border border-paper-300 dark:border-carbon-800 bg-paper-50 dark:bg-carbon-900 p-1">
+        {/* Run Workout Filter Strip */}
+        <div className="flex flex-wrap items-center border border-rule divide-x divide-rule">
           {RUN_WORKOUT_FILTERS.map((filter) => (
             <button
               key={filter}
               type="button"
               onClick={() => setRunFilter(filter)}
-              className={`px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] transition-colors cursor-pointer ${
+              className={`px-3.5 py-2 text-xs font-mono transition-colors duration-150 cursor-pointer ${
                 runFilter === filter
-                  ? 'bg-[#141413] text-[#F4F2EC] dark:bg-[#F1EFEA] dark:text-[#0E0E0D] font-semibold'
-                  : 'text-[#5C5A54] dark:text-[#9C9990] hover:text-[#141413] dark:hover:text-white'
+                  ? 'bg-ink text-surface font-medium'
+                  : 'text-muted hover:text-ink'
               }`}
             >
               {filter === 'All' ? 'All Runs' : filter}
@@ -152,84 +141,74 @@ export function DashboardPage() {
         </div>
       </header>
 
-      {/* Unified 4-Column Run KPI Strip */}
+      {/* Frameless 4-Column Typographic KPI Strip */}
       <section
         aria-label="Running performance totals"
-        className="grid grid-cols-2 lg:grid-cols-4 border border-paper-300 dark:border-carbon-800 bg-paper-50 dark:bg-carbon-900 divide-y lg:divide-y-0 divide-x divide-paper-300 dark:divide-carbon-800"
+        className="grid grid-cols-2 lg:grid-cols-4 border-b border-rule pb-10 gap-y-8 lg:divide-x divide-rule"
       >
-        <div className="p-5 sm:p-6">
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#6B6860] dark:text-[#8E8B82]">
-            Running Volume
+        <div className="lg:pr-8">
+          <p className="text-xs text-faint">Running volume</p>
+          <p className="mt-2 font-editorial text-4xl sm:text-5xl tracking-[-0.03em] leading-none">
+            <span className="metric-num font-normal">{runTotals.distance.toFixed(1)}</span>
+            <span className="text-sm font-mono text-faint ml-1.5">km</span>
           </p>
-          <p className="mt-2 font-condensed font-extrabold text-4xl sm:text-5xl leading-none metric-num">
-            {runTotals.distance.toFixed(1)}
-            <span className="text-sm font-mono font-normal text-[#6B6860] ml-1.5">km</span>
-          </p>
-          <p className="mt-2 font-mono text-[11px] text-[#5C5A54] dark:text-[#9C9990]">
+          <p className="mt-2.5 metric-num text-xs text-muted">
             {filteredRuns.length} runs &middot; {formatDuration(runTotals.timeSec)}
           </p>
         </div>
 
-        <div className="p-5 sm:p-6">
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#6B6860] dark:text-[#8E8B82]">
-            Weighted Run Pace
+        <div className="pl-6 lg:px-8">
+          <p className="text-xs text-faint">Weighted run pace</p>
+          <p className="mt-2 font-editorial text-4xl sm:text-5xl tracking-[-0.03em] leading-none">
+            <span className="metric-num font-normal">{formatPace(runTotals.weightedPace)}</span>
+            <span className="text-sm font-mono text-faint ml-1">/km</span>
           </p>
-          <p className="mt-2 font-condensed font-extrabold text-4xl sm:text-5xl leading-none metric-num">
-            {formatPace(runTotals.weightedPace)}
-            <span className="text-sm font-mono font-normal text-[#6B6860] ml-1">/km</span>
-          </p>
-          <p className="mt-2 font-mono text-[11px] text-[#5C5A54] dark:text-[#9C9990]">
-            Excludes rides, swim &amp; gym
-          </p>
+          <p className="mt-2.5 text-xs text-muted">Excludes rides, swim &amp; gym</p>
         </div>
 
-        <div className="p-5 sm:p-6">
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#6B6860] dark:text-[#8E8B82]">
-            Average Run HR
+        <div className="lg:px-8">
+          <p className="text-xs text-faint">Average run heart rate</p>
+          <p className="mt-2 font-editorial text-4xl sm:text-5xl tracking-[-0.03em] leading-none text-accent">
+            <span className="metric-num font-normal">{runTotals.avgHr || '--'}</span>
+            <span className="text-sm font-mono text-faint ml-1.5">bpm</span>
           </p>
-          <p className="mt-2 font-condensed font-extrabold text-4xl sm:text-5xl leading-none metric-num text-track-500">
-            {runTotals.avgHr || '--'}
-            <span className="text-sm font-mono font-normal text-[#6B6860] ml-1.5">bpm</span>
-          </p>
-          <p className="mt-2 font-mono text-[11px] text-[#5C5A54] dark:text-[#9C9990]">
-            Efficiency:{' '}
-            <strong className="text-[#141413] dark:text-[#F1EFEA]">
+          <p className="mt-2.5 metric-num text-xs text-muted">
+            Efficiency{' '}
+            <span className="text-ink font-medium">
               {runTotals.avgEfficiency > 0 ? runTotals.avgEfficiency.toFixed(2) : '--'}
-            </strong>
+            </span>
           </p>
         </div>
 
-        <div className="p-5 sm:p-6">
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#6B6860] dark:text-[#8E8B82]">
-            Run Elevation Gain
+        <div className="pl-6 lg:pl-8">
+          <p className="text-xs text-faint">Run elevation gain</p>
+          <p className="mt-2 font-editorial text-4xl sm:text-5xl tracking-[-0.03em] leading-none">
+            <span className="metric-num font-normal">{runTotals.elevation}</span>
+            <span className="text-sm font-mono text-faint ml-1">m</span>
           </p>
-          <p className="mt-2 font-condensed font-extrabold text-4xl sm:text-5xl leading-none metric-num">
-            {runTotals.elevation}
-            <span className="text-sm font-mono font-normal text-[#6B6860] ml-1">m</span>
-          </p>
-          <p className="mt-2 font-mono text-[11px] text-[#5C5A54] dark:text-[#9C9990]">
+          <p className="mt-2.5 metric-num text-xs text-muted">
             +{crossTrainCount} cross-train in Zones
           </p>
         </div>
       </section>
 
-      {/* Main Split: Running Progression Chart + Activity Inspector */}
-      <div className="grid lg:grid-cols-12 gap-6">
+      {/* Main Split: Running Progression Chart + Selected Activity Inspector */}
+      <section className="grid lg:grid-cols-12 border-b border-rule pb-12 gap-10 lg:gap-0">
         {/* Running Mileage Chart */}
-        <div className="lg:col-span-7 border border-paper-300 dark:border-carbon-800 bg-paper-50 dark:bg-carbon-900 flex flex-col justify-between">
-          <div className="px-5 py-4 border-b border-paper-300 dark:border-carbon-800 flex flex-wrap items-center justify-between gap-3">
+        <div className="lg:col-span-7 lg:pr-10 lg:border-r border-rule flex flex-col justify-between gap-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-4 pb-4 border-b border-rule">
             <div>
-              <h2 className="font-condensed font-bold uppercase text-xl tracking-[0.02em]">
+              <h2 className="font-editorial text-2xl sm:text-[28px] tracking-[-0.025em] leading-tight">
                 {chartRange === '1Y'
-                  ? '12-Month Running Mileage'
-                  : `${chartRange === '12W' ? '12' : '8'}-Week Running Mileage`}
+                  ? '12-month running mileage'
+                  : `${chartRange === '12W' ? '12' : '8'}-week running mileage`}
               </h2>
-              <p className="font-mono text-[11px] text-[#6B6860] dark:text-[#8E8B82]">
+              <p className="mt-1 metric-num text-xs text-faint">
                 Runs only &middot; Peak {maxWeeklyKm.toFixed(1)} km
               </p>
             </div>
 
-            <div className="inline-flex border border-paper-300 dark:border-carbon-800 font-mono text-[11px]">
+            <div className="inline-flex border border-rule divide-x divide-rule font-mono text-xs">
               {(['8W', '12W', '1Y'] as const).map((r) => (
                 <button
                   key={r}
@@ -238,10 +217,10 @@ export function DashboardPage() {
                     setChartRange(r)
                     setHoveredWeek(null)
                   }}
-                  className={`px-2.5 py-1 cursor-pointer transition-colors ${
+                  className={`px-3 py-1.5 cursor-pointer transition-colors duration-150 ${
                     chartRange === r
-                      ? 'bg-track-500 text-white font-semibold'
-                      : 'text-[#5C5A54] dark:text-[#9C9990] hover:text-[#141413] dark:hover:text-white'
+                      ? 'bg-accent text-surface font-medium'
+                      : 'text-muted hover:text-ink'
                   }`}
                 >
                   {r}
@@ -250,20 +229,16 @@ export function DashboardPage() {
             </div>
           </div>
 
-          <div className="p-5">
-            <div className="relative h-52">
-              {/* Subtle Drafting Reference Lines */}
+          <div className="pt-2">
+            <div className="relative h-56">
               <div className="pointer-events-none absolute inset-0 flex flex-col justify-between pb-6">
                 {[0, 1, 2, 3].map((row) => (
-                  <div
-                    key={row}
-                    className="border-t border-dashed border-paper-300/70 dark:border-carbon-800"
-                  />
+                  <div key={row} className="border-t border-rule/70" />
                 ))}
               </div>
 
               <div
-                className="relative z-10 grid gap-1.5 sm:gap-2.5 items-end h-full"
+                className="relative z-10 grid gap-2 sm:gap-3 items-end h-full"
                 style={{ gridTemplateColumns: `repeat(${chartSeries.length}, minmax(0, 1fr))` }}
               >
                 {chartSeries.map((week, idx) => {
@@ -278,27 +253,25 @@ export function DashboardPage() {
                       className="flex flex-col items-center h-full justify-end group cursor-pointer"
                     >
                       <span
-                        className={`text-[10px] metric-num mb-1 ${
-                          isHovered || isLatest
-                            ? 'text-track-500 font-semibold'
-                            : 'text-[#6B6860] dark:text-[#8E8B82]'
+                        className={`text-[10px] metric-num mb-1.5 transition-colors duration-150 ${
+                          isHovered || isLatest ? 'text-accent font-medium' : 'text-faint'
                         }`}
                       >
                         {week.distanceKm.toFixed(0)}
                       </span>
                       <div className="w-full flex-1 flex items-end">
                         <div
-                          style={{ height: `${Math.max(heightPct, week.distanceKm > 0 ? 5 : 2)}%` }}
-                          className={`w-full transition-colors ${
+                          style={{ height: `${Math.max(heightPct, week.distanceKm > 0 ? 4 : 1)}%` }}
+                          className={`w-full transition-colors duration-150 ${
                             isLatest
-                              ? 'bg-track-500'
+                              ? 'bg-accent'
                               : isHovered
-                                ? 'bg-[#141413] dark:bg-[#F1EFEA]'
-                                : 'bg-[#141413]/22 dark:bg-[#F1EFEA]/22 group-hover:bg-[#141413]/55 dark:group-hover:bg-[#F1EFEA]/55'
+                                ? 'bg-ink'
+                                : 'bg-ink/25 group-hover:bg-ink/70'
                           }`}
                         />
                       </div>
-                      <span className="mt-2 text-[10px] font-mono uppercase text-[#6B6860] dark:text-[#8E8B82]">
+                      <span className="mt-2.5 text-[10px] metric-num text-faint">
                         {week.weekLabel}
                       </span>
                     </div>
@@ -308,31 +281,27 @@ export function DashboardPage() {
             </div>
           </div>
 
-          {/* Active Snapshot Bar */}
-          <div className="px-5 py-3 border-t border-paper-300 dark:border-carbon-800 bg-paper-100/60 dark:bg-carbon-950/60 flex flex-wrap items-center justify-between gap-3 font-mono text-[11px]">
+          <div className="pt-4 border-t border-rule flex flex-wrap items-baseline justify-between gap-4 metric-num text-xs">
             {(() => {
               const active =
                 chartSeries.find((w) => w.weekLabel === hoveredWeek) ??
                 chartSeries[chartSeries.length - 1]
               return (
                 <>
-                  <span className="uppercase font-semibold">{active.weekLabel} Snapshot</span>
-                  <div className="flex flex-wrap gap-5 text-[#5C5A54] dark:text-[#9C9990]">
+                  <span className="font-medium text-ink">{active.weekLabel}</span>
+                  <div className="flex flex-wrap gap-6 text-muted">
                     <span>
-                      DIST{' '}
-                      <strong className="text-[#141413] dark:text-[#F1EFEA]">
-                        {active.distanceKm} km
-                      </strong>
+                      Dist <strong className="text-ink font-medium">{active.distanceKm} km</strong>
                     </span>
                     <span>
-                      PACE{' '}
-                      <strong className="text-[#141413] dark:text-[#F1EFEA]">
+                      Pace{' '}
+                      <strong className="text-ink font-medium">
                         {formatPace(active.avgPaceSec)} /km
                       </strong>
                     </span>
                     <span>
                       Z1–Z2{' '}
-                      <strong className="text-[#1C7C54]">{active.aerobicSharePct}%</strong>
+                      <strong className="text-ink font-medium">{active.aerobicSharePct}%</strong>
                     </span>
                   </div>
                 </>
@@ -342,32 +311,32 @@ export function DashboardPage() {
         </div>
 
         {/* Selected Activity Inspector */}
-        <div className="lg:col-span-5 border border-paper-300 dark:border-carbon-800 bg-paper-50 dark:bg-carbon-900 flex flex-col justify-between">
+        <div className="lg:col-span-5 lg:pl-10 flex flex-col justify-between gap-6">
           {selectedActivity && (
             <>
-              <div className="px-5 py-4 border-b border-paper-300 dark:border-carbon-800 flex items-start justify-between gap-3">
+              <div className="pb-4 border-b border-rule flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.1em]">
+                  <div className="flex items-center gap-2.5 metric-num text-[11px]">
                     <span
-                      className={`px-1.5 py-0.5 border ${SPORT_TAG_STYLES[selectedActivity.sportCategory]}`}
+                      className={`px-1.5 py-0.5 border ${
+                        selectedActivity.isRun
+                          ? 'border-accent text-accent'
+                          : 'border-rule text-muted'
+                      }`}
                     >
                       {selectedActivity.sportLabel}
                     </span>
-                    <span className="text-[#6B6860] dark:text-[#8E8B82]">
-                      {selectedActivity.date}
-                    </span>
+                    <span className="text-faint">{selectedActivity.date}</span>
                   </div>
-                  <h2 className="mt-2 font-condensed font-bold uppercase text-2xl tracking-[0.01em] truncate">
+                  <h2 className="mt-2.5 font-editorial text-2xl sm:text-[28px] tracking-[-0.025em] leading-tight truncate">
                     {selectedActivity.name}
                   </h2>
-                  <p className="text-xs text-[#6B6860] dark:text-[#8E8B82] truncate">
-                    {selectedActivity.location}
-                  </p>
+                  <p className="mt-1 text-xs text-muted truncate">{selectedActivity.location}</p>
                 </div>
 
                 <Link
                   to={selectedActivity.isRun ? '/map-art' : '/zones'}
-                  className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.08em] text-track-500 hover:underline shrink-0"
+                  className="inline-flex items-center gap-1 text-xs font-mono text-accent hover:underline underline-offset-4 shrink-0"
                 >
                   {selectedActivity.isRun ? 'Route Art' : 'Zones'}
                   <ArrowUpRight className="h-3.5 w-3.5" />
@@ -375,36 +344,38 @@ export function DashboardPage() {
               </div>
 
               {selectedActivity.isRun ? (
-                <div className="p-5 flex-1 flex flex-col justify-between gap-5">
-                  <div className="grid grid-cols-3 border border-paper-300 dark:border-carbon-800 divide-x divide-paper-300 dark:divide-carbon-800">
-                    <div className="p-3">
-                      <p className="font-mono text-[10px] uppercase text-[#6B6860]">Cadence</p>
-                      <p className="mt-1 metric-num text-base font-semibold">
+                <div className="flex-1 flex flex-col justify-between gap-6">
+                  <div className="grid grid-cols-3 border-b border-rule pb-5 divide-x divide-rule">
+                    <div className="pr-3">
+                      <p className="text-xs text-faint">Cadence</p>
+                      <p className="mt-1 metric-num text-base font-medium">
                         {selectedActivity.cadenceSpm}{' '}
-                        <span className="text-[10px] text-[#6B6860]">spm</span>
+                        <span className="text-[11px] text-faint">spm</span>
                       </p>
                     </div>
-                    <div className="p-3">
-                      <p className="font-mono text-[10px] uppercase text-[#6B6860]">Max HR</p>
-                      <p className="mt-1 metric-num text-base font-semibold text-track-500">
+                    <div className="px-3">
+                      <p className="text-xs text-faint">Max HR</p>
+                      <p className="mt-1 metric-num text-base font-medium text-accent">
                         {selectedActivity.maxHr}{' '}
-                        <span className="text-[10px] text-[#6B6860]">bpm</span>
+                        <span className="text-[11px] text-faint">bpm</span>
                       </p>
                     </div>
-                    <div className="p-3">
-                      <p className="font-mono text-[10px] uppercase text-[#6B6860]">Efficiency</p>
-                      <p className="mt-1 metric-num text-base font-semibold text-[#1C7C54]">
+                    <div className="pl-3">
+                      <p className="text-xs text-faint">Efficiency</p>
+                      <p className="mt-1 metric-num text-base font-medium">
                         {selectedActivity.aerobicEfficiency.toFixed(2)}
                       </p>
                     </div>
                   </div>
 
-                  <div>
-                    <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.1em] text-[#6B6860] dark:text-[#8E8B82] mb-2.5">
-                      <span>Opening Splits</span>
-                      <span>Fastest {formatPace(fastestSplit)} /km</span>
+                  <div className="space-y-3">
+                    <div className="flex items-baseline justify-between text-xs text-faint">
+                      <span>Opening kilometer splits</span>
+                      <span className="metric-num">
+                        Fastest {formatPace(fastestSplit)} /km
+                      </span>
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-2.5">
                       {selectedActivity.splits.map((split) => {
                         const range = Math.max(slowestSplit - fastestSplit, 12)
                         const speedPct = Math.max(
@@ -414,24 +385,29 @@ export function DashboardPage() {
                             Math.round(100 - ((split.paceSec - fastestSplit) / range) * 60),
                           ),
                         )
+                        const isFastest = split.paceSec === fastestSplit
                         return (
                           <div
                             key={split.km}
-                            className="grid grid-cols-12 items-center gap-2 font-mono text-xs"
+                            className="grid grid-cols-12 items-center gap-2 metric-num text-xs"
                           >
-                            <span className="col-span-2 text-[11px] text-[#6B6860]">
-                              KM {String(split.km).padStart(2, '0')}
+                            <span className="col-span-2 text-faint">
+                              {String(split.km).padStart(2, '0')} km
                             </span>
-                            <div className="col-span-6 h-2 bg-paper-200 dark:bg-carbon-800">
+                            <div className="col-span-6 h-2 bg-ink/8">
                               <div
-                                className="h-full bg-track-500"
+                                className={isFastest ? 'h-full bg-accent' : 'h-full bg-ink/75'}
                                 style={{ width: `${speedPct}%` }}
                               />
                             </div>
-                            <span className="col-span-2 text-right font-semibold">
+                            <span
+                              className={`col-span-2 text-right font-medium ${
+                                isFastest ? 'text-accent' : 'text-ink'
+                              }`}
+                            >
                               {formatPace(split.paceSec)}
                             </span>
-                            <span className="col-span-2 text-right text-[#6B6860]">
+                            <span className="col-span-2 text-right text-faint">
                               {split.avgHr}
                             </span>
                           </div>
@@ -441,23 +417,23 @@ export function DashboardPage() {
                   </div>
                 </div>
               ) : (
-                <div className="p-5 flex-1 flex flex-col justify-between gap-5">
-                  <div className="grid grid-cols-3 border border-paper-300 dark:border-carbon-800 divide-x divide-paper-300 dark:divide-carbon-800">
-                    <div className="p-3">
-                      <p className="font-mono text-[10px] uppercase text-[#6B6860]">Duration</p>
-                      <p className="mt-1 metric-num text-sm font-semibold">
+                <div className="flex-1 flex flex-col justify-between gap-6">
+                  <div className="grid grid-cols-3 border-b border-rule pb-5 divide-x divide-rule">
+                    <div className="pr-3">
+                      <p className="text-xs text-faint">Duration</p>
+                      <p className="mt-1 metric-num text-sm font-medium">
                         {formatDuration(selectedActivity.movingTimeSec)}
                       </p>
                     </div>
-                    <div className="p-3">
-                      <p className="font-mono text-[10px] uppercase text-[#6B6860]">Avg HR</p>
-                      <p className="mt-1 metric-num text-sm font-semibold text-track-500">
+                    <div className="px-3">
+                      <p className="text-xs text-faint">Avg HR</p>
+                      <p className="mt-1 metric-num text-sm font-medium text-accent">
                         {selectedActivity.avgHr} bpm
                       </p>
                     </div>
-                    <div className="p-3">
-                      <p className="font-mono text-[10px] uppercase text-[#6B6860]">Distance</p>
-                      <p className="mt-1 metric-num text-sm font-semibold">
+                    <div className="pl-3">
+                      <p className="text-xs text-faint">Distance</p>
+                      <p className="mt-1 metric-num text-sm font-medium">
                         {selectedActivity.distanceKm > 0
                           ? `${selectedActivity.distanceKm.toFixed(1)} km`
                           : 'Indoor'}
@@ -465,10 +441,10 @@ export function DashboardPage() {
                     </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <div className="flex justify-between font-mono text-[10px] uppercase tracking-[0.1em] text-[#6B6860]">
-                      <span>HR Zone Load Added</span>
-                      <span className="text-[#1C7C54]">
+                  <div className="space-y-2.5">
+                    <div className="flex justify-between text-xs text-faint">
+                      <span>Heart-rate zone load added</span>
+                      <span className="metric-num text-ink font-medium">
                         {selectedActivity.zones.z1 +
                           selectedActivity.zones.z2 +
                           selectedActivity.zones.z3 +
@@ -480,11 +456,11 @@ export function DashboardPage() {
 
                     {(
                       [
-                        ['Z1 Recovery', selectedActivity.zones.z1, 'bg-[#4B83A6]'],
-                        ['Z2 Aerobic', selectedActivity.zones.z2, 'bg-[#1C7C54]'],
-                        ['Z3 Tempo', selectedActivity.zones.z3, 'bg-[#D49B27]'],
-                        ['Z4 Threshold', selectedActivity.zones.z4, 'bg-track-500'],
-                        ['Z5 VO2 Max', selectedActivity.zones.z5, 'bg-[#8E1B28]'],
+                        ['Z1 Recovery', selectedActivity.zones.z1, 'bg-ink/20'],
+                        ['Z2 Aerobic', selectedActivity.zones.z2, 'bg-ink/40'],
+                        ['Z3 Tempo', selectedActivity.zones.z3, 'bg-ink/65'],
+                        ['Z4 Threshold', selectedActivity.zones.z4, 'bg-ink'],
+                        ['Z5 VO2 Max', selectedActivity.zones.z5, 'bg-accent'],
                       ] as const
                     ).map(([label, mins, barColor]) => {
                       const totalMin = Math.max(
@@ -499,10 +475,10 @@ export function DashboardPage() {
                       return (
                         <div
                           key={label}
-                          className="grid grid-cols-12 items-center gap-2 font-mono text-xs"
+                          className="grid grid-cols-12 items-center gap-2 metric-num text-xs"
                         >
-                          <span className="col-span-4 text-[11px] text-[#6B6860]">{label}</span>
-                          <div className="col-span-6 h-2 bg-paper-200 dark:bg-carbon-800">
+                          <span className="col-span-4 text-muted">{label}</span>
+                          <div className="col-span-6 h-2 bg-ink/8">
                             <div className={`h-full ${barColor}`} style={{ width: `${pct}%` }} />
                           </div>
                           <span className="col-span-2 text-right">{mins}m</span>
@@ -511,55 +487,56 @@ export function DashboardPage() {
                     })}
                   </div>
 
-                  <p className="border-t border-paper-300 dark:border-carbon-800 pt-3 text-xs text-[#5C5A54] dark:text-[#9C9990]">
+                  <p className="border-t border-rule pt-4 text-xs text-muted leading-relaxed">
                     Counted toward total{' '}
-                    <Link to="/zones" className="underline hover:text-track-500">
+                    <Link
+                      to="/zones"
+                      className="text-ink underline underline-offset-4 hover:text-accent transition-colors duration-150"
+                    >
                       Zone Training
                     </Link>{' '}
-                    load; excluded from Running Performance KPIs above.
+                    load; excluded from Running Performance totals above.
                   </p>
                 </div>
               )}
             </>
           )}
         </div>
-      </div>
+      </section>
 
       {/* All-Sports Strava Activity Ledger Table */}
-      <section className="border border-paper-300 dark:border-carbon-800 bg-paper-50 dark:bg-carbon-900">
-        <div className="px-5 py-4 border-b border-paper-300 dark:border-carbon-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <section className="space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <h2 className="font-condensed font-bold uppercase text-xl tracking-[0.02em]">
-              {dataSource === 'strava'
-                ? 'All Strava Activities'
-                : 'All Sample Activities (Multi-Sport)'}
+            <h2 className="font-editorial text-2xl sm:text-3xl tracking-[-0.025em]">
+              {dataSource === 'strava' ? 'All Strava activities' : 'All sample activities'}
             </h2>
-            <p className="font-mono text-[11px] text-[#6B6860] dark:text-[#8E8B82]">
-              Select any row to inspect splits or cross-training zone contribution
+            <p className="mt-1 text-xs text-muted">
+              Select any row to inspect kilometer splits or cross-training zone contribution.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 font-mono text-[11px]">
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
             <button
               type="button"
               onClick={() => setSportFeedFilter('All')}
-              className={`px-2.5 py-1 border transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 border transition-colors duration-150 cursor-pointer ${
                 sportFeedFilter === 'All'
-                  ? 'border-[#141413] bg-[#141413] text-[#F4F2EC] dark:border-[#F1EFEA] dark:bg-[#F1EFEA] dark:text-[#0E0E0D]'
-                  : 'border-paper-300 dark:border-carbon-800 text-[#5C5A54] dark:text-[#9C9990] hover:border-[#141413] dark:hover:border-white'
+                  ? 'border-ink bg-ink text-surface'
+                  : 'border-rule text-muted hover:border-ink hover:text-ink'
               }`}
             >
-              ALL ({activities.length})
+              All ({activities.length})
             </button>
             {availableSports.map(({ category, count }) => (
               <button
                 key={category}
                 type="button"
                 onClick={() => setSportFeedFilter(category)}
-                className={`px-2.5 py-1 border uppercase transition-colors cursor-pointer ${
+                className={`px-2.5 py-1 border transition-colors duration-150 cursor-pointer ${
                   sportFeedFilter === category
-                    ? 'border-[#141413] bg-[#141413] text-[#F4F2EC] dark:border-[#F1EFEA] dark:bg-[#F1EFEA] dark:text-[#0E0E0D]'
-                    : 'border-paper-300 dark:border-carbon-800 text-[#5C5A54] dark:text-[#9C9990] hover:border-[#141413] dark:hover:border-white'
+                    ? 'border-ink bg-ink text-surface'
+                    : 'border-rule text-muted hover:border-ink hover:text-ink'
                 }`}
               >
                 {category} ({count})
@@ -568,62 +545,62 @@ export function DashboardPage() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto border-y border-rule">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-paper-300 dark:border-carbon-800 bg-paper-100/70 dark:bg-carbon-950/60 font-mono text-[10px] uppercase tracking-[0.12em] text-[#6B6860] dark:text-[#8E8B82]">
+            <thead className="border-b border-rule font-mono text-[11px] text-faint">
               <tr>
-                <th className="px-5 py-3 font-medium">Activity</th>
-                <th className="px-4 py-3 font-medium">Sport</th>
-                <th className="px-4 py-3 font-medium text-right">Distance</th>
-                <th className="px-4 py-3 font-medium text-right">Duration</th>
-                <th className="px-4 py-3 font-medium text-right">Pace / Speed</th>
-                <th className="px-4 py-3 font-medium text-right">Avg HR</th>
-                <th className="px-5 py-3 font-medium text-right">Scope</th>
+                <th className="py-3.5 pr-4 font-normal">Activity</th>
+                <th className="px-4 py-3.5 font-normal">Sport</th>
+                <th className="px-4 py-3.5 font-normal text-right">Distance</th>
+                <th className="px-4 py-3.5 font-normal text-right">Duration</th>
+                <th className="px-4 py-3.5 font-normal text-right">Pace / Speed</th>
+                <th className="px-4 py-3.5 font-normal text-right">Avg HR</th>
+                <th className="pl-4 py-3.5 font-normal text-right">Ledger scope</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-paper-200 dark:divide-carbon-800">
+            <tbody className="divide-y divide-rule">
               {visibleActivities.map((act) => {
                 const isSelected = act.id === selectedActivity?.id
                 return (
                   <tr
                     key={act.id}
                     onClick={() => setSelectedActivityId(act.id)}
-                    className={`cursor-pointer transition-colors ${
-                      isSelected
-                        ? 'bg-track-500/8 dark:bg-track-500/12'
-                        : 'hover:bg-paper-100/80 dark:hover:bg-carbon-850/60'
+                    className={`cursor-pointer transition-colors duration-150 ${
+                      isSelected ? 'bg-accent/6' : 'hover:bg-ink/[0.03]'
                     }`}
                   >
-                    <td className="px-5 py-3">
-                      <p className="font-semibold text-sm">{act.name}</p>
-                      <p className="font-mono text-[11px] text-[#6B6860] dark:text-[#8E8B82]">
+                    <td className="py-3.5 pr-4">
+                      <p className="font-medium text-sm text-ink">{act.name}</p>
+                      <p className="metric-num text-[11px] text-faint">
                         {act.date} &middot; {act.location}
                       </p>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3.5">
                       <span
-                        className={`inline-block px-1.5 py-0.5 border font-mono text-[10px] uppercase tracking-[0.06em] ${SPORT_TAG_STYLES[act.sportCategory]}`}
+                        className={`inline-block px-2 py-0.5 border font-mono text-[11px] ${
+                          act.isRun ? 'border-accent text-accent' : 'border-rule text-muted'
+                        }`}
                       >
                         {act.sportLabel}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right metric-num font-medium">
+                    <td className="px-4 py-3.5 text-right metric-num">
                       {act.distanceKm > 0 ? `${act.distanceKm.toFixed(1)} km` : '—'}
                     </td>
-                    <td className="px-4 py-3 text-right metric-num text-[#5C5A54] dark:text-[#9C9990]">
+                    <td className="px-4 py-3.5 text-right metric-num text-muted">
                       {formatDuration(act.movingTimeSec)}
                     </td>
-                    <td className="px-4 py-3 text-right metric-num font-semibold text-track-600 dark:text-track-400">
+                    <td className="px-4 py-3.5 text-right metric-num font-medium text-accent">
                       {formatActivityPrimaryMetric(act)}
                     </td>
-                    <td className="px-4 py-3 text-right metric-num text-[#5C5A54] dark:text-[#9C9990]">
+                    <td className="px-4 py-3.5 text-right metric-num text-muted">
                       {act.avgHr} bpm
                       {!act.hasHeartRate && (
-                        <span className="ml-1 text-[10px] opacity-60">est</span>
+                        <span className="ml-1 text-[10px] text-faint">est</span>
                       )}
                     </td>
-                    <td className="px-5 py-3 text-right font-mono text-[11px] text-[#6B6860] dark:text-[#8E8B82]">
-                      {act.isRun ? 'Run KPIs + Zones' : 'Zones Only'}
+                    <td className="pl-4 py-3.5 text-right metric-num text-xs text-faint">
+                      {act.isRun ? 'Run KPIs + Zones' : 'Zones only'}
                     </td>
                   </tr>
                 )
@@ -633,16 +610,16 @@ export function DashboardPage() {
         </div>
 
         {filteredActivities.length > 20 && (
-          <div className="px-5 py-3 border-t border-paper-300 dark:border-carbon-800 flex items-center justify-between font-mono text-xs text-[#6B6860] dark:text-[#8E8B82]">
+          <div className="flex items-center justify-between metric-num text-xs text-muted pt-1">
             <span>
               Showing {visibleActivities.length} of {filteredActivities.length} activities
             </span>
             <button
               type="button"
               onClick={() => setShowAllActivities((prev) => !prev)}
-              className="uppercase tracking-[0.08em] text-track-500 hover:underline font-semibold cursor-pointer"
+              className="text-accent hover:underline underline-offset-4 font-medium cursor-pointer"
             >
-              {showAllActivities ? 'Show Recent 20' : `Show All ${filteredActivities.length}`}
+              {showAllActivities ? 'Show recent 20' : `Show all ${filteredActivities.length}`}
             </button>
           </div>
         )}

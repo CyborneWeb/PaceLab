@@ -1,22 +1,17 @@
 export function TermsPage() {
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-      <header className="pb-8 border-b border-paper-300 dark:border-carbon-800 mb-8">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-track-500">
-          Legal // Terms &amp; Conditions
-        </p>
-        <h1 className="mt-2 font-condensed font-extrabold uppercase text-4xl sm:text-5xl tracking-[0.01em]">
+    <div className="max-w-3xl mx-auto px-5 sm:px-8 py-16">
+      <header className="pb-8 border-b border-rule mb-10">
+        <h1 className="font-editorial font-normal text-4xl sm:text-5xl tracking-[-0.03em] leading-[1.02]">
           Terms of Service
         </h1>
-        <p className="mt-2 font-mono text-xs text-[#6B6860] dark:text-[#8E8B82]">
-          Last updated: January 1, 2027
-        </p>
+        <p className="mt-3 metric-num text-xs text-faint">Last updated: January 1, 2027</p>
       </header>
 
-      <article className="space-y-8 text-sm leading-7 text-[#3E3D38] dark:text-[#B8B5AD]">
+      <article className="space-y-9 text-[15px] leading-[1.75] text-muted">
         <section>
-          <h2 className="font-condensed font-bold uppercase text-xl tracking-[0.02em] text-[#141413] dark:text-[#F1EFEA] mb-2">
-            1. Acceptance of Terms
+          <h2 className="font-editorial text-2xl tracking-[-0.02em] text-ink mb-2.5">
+            1. Acceptance of terms
           </h2>
           <p>
             By accessing or using PaceLab, you agree to these Terms of Service. PaceLab is provided
@@ -25,8 +20,8 @@ export function TermsPage() {
         </section>
 
         <section>
-          <h2 className="font-condensed font-bold uppercase text-xl tracking-[0.02em] text-[#141413] dark:text-[#F1EFEA] mb-2">
-            2. Strava Integration &amp; Third-Party Services
+          <h2 className="font-editorial text-2xl tracking-[-0.02em] text-ink mb-2.5">
+            2. Strava integration &amp; third-party services
           </h2>
           <p>
             PaceLab is an independent application and is not affiliated with, sponsored by, or
@@ -37,8 +32,8 @@ export function TermsPage() {
         </section>
 
         <section>
-          <h2 className="font-condensed font-bold uppercase text-xl tracking-[0.02em] text-[#141413] dark:text-[#F1EFEA] mb-2">
-            3. Athletic &amp; Route Safety Disclaimer
+          <h2 className="font-editorial text-2xl tracking-[-0.02em] text-ink mb-2.5">
+            3. Athletic &amp; route safety disclaimer
           </h2>
           <p>
             Heart rate zones, pace targets, and aerobic metrics are for informational purposes only
@@ -48,8 +43,8 @@ export function TermsPage() {
         </section>
 
         <section>
-          <h2 className="font-condensed font-bold uppercase text-xl tracking-[0.02em] text-[#141413] dark:text-[#F1EFEA] mb-2">
-            4. Ownership &amp; Availability
+          <h2 className="font-editorial text-2xl tracking-[-0.02em] text-ink mb-2.5">
+            4. Ownership &amp; availability
           </h2>
           <p>
             You retain full ownership of your activity data and exported GPX files. PaceLab is

@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
-import { LogOut, Menu, Moon, RefreshCw, Sun, X } from 'lucide-react'
+import { LogOut, Menu, RefreshCw, X } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
 import { useAuth } from '../context/AuthContext'
 
 const navItems = [
-  { to: '/dashboard', index: '01', label: 'Performance' },
-  { to: '/zones', index: '02', label: 'Zones' },
-  { to: '/map-art', index: '03', label: 'Route Art' },
+  { to: '/dashboard', label: 'Performance' },
+  { to: '/zones', label: 'Zones' },
+  { to: '/map-art', label: 'Route Art' },
 ]
 
 export function Layout() {
@@ -27,66 +27,58 @@ export function Layout() {
   const athleteName = athlete ? `${athlete.firstname} ${athlete.lastname}`.trim() : 'Athlete'
 
   return (
-    <div className="min-h-screen flex flex-col bg-paper-100 text-[#141413] dark:bg-carbon-950 dark:text-[#F1EFEA]">
-      {/* Architectural Top Bar */}
-      <header className="sticky top-0 z-40 border-b border-paper-300 dark:border-carbon-800 bg-paper-100/95 dark:bg-carbon-950/95 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="h-14 flex items-center justify-between gap-4">
-            {/* Wordmark */}
-            <div className="flex items-center gap-6">
+    <div className="min-h-screen flex flex-col bg-surface text-ink">
+      <header className="sticky top-0 z-40 border-b border-rule bg-surface">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8">
+          <div className="h-16 flex items-center justify-between gap-6">
+            <div className="flex items-center gap-10">
               <Link
                 to="/"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-baseline gap-2 group"
+                className="flex items-baseline gap-3"
               >
-                <span className="font-condensed font-extrabold text-2xl tracking-[0.04em] uppercase leading-none">
-                  PACE<span className="text-track-500">LAB</span>
+                <span className="font-editorial font-medium text-[26px] tracking-[-0.03em] leading-none">
+                  PaceLab<span className="text-accent">.</span>
                 </span>
-                <span className="hidden sm:inline text-[10px] font-mono uppercase tracking-[0.14em] text-[#6B6860] dark:text-[#8E8B82]">
-                  {isConnected ? 'LIVE / STRAVA' : 'PREVIEW'}
+                <span className="hidden sm:inline metric-num text-[11px] text-faint">
+                  {isConnected ? 'Strava connected' : 'Sample mode'}
                 </span>
               </Link>
 
-              {/* Desktop Numbered Navigation */}
-              <nav
-                className="hidden md:flex items-center border-l border-paper-300 dark:border-carbon-800 pl-6 gap-6"
-                aria-label="Primary"
-              >
-                {navItems.map(({ to, index, label }) => (
+              <nav className="hidden md:flex items-center gap-7" aria-label="Primary">
+                {navItems.map(({ to, label }) => (
                   <NavLink
                     key={to}
                     to={to}
                     className={({ isActive }) =>
-                      `inline-flex items-baseline gap-1.5 text-xs font-mono uppercase tracking-[0.1em] py-1 border-b-2 transition-colors ${
+                      `text-sm py-1 border-b transition-colors duration-150 ${
                         isActive
-                          ? 'border-track-500 text-[#141413] dark:text-white font-semibold'
-                          : 'border-transparent text-[#5C5A54] dark:text-[#9C9990] hover:text-[#141413] dark:hover:text-white'
+                          ? 'border-accent text-ink font-medium'
+                          : 'border-transparent text-muted hover:text-ink'
                       }`
                     }
                   >
-                    <span className="text-[10px] opacity-55">{index}</span>
                     {label}
                   </NavLink>
                 ))}
               </nav>
             </div>
 
-            {/* Right Controls */}
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={toggleTheme}
-                aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-                className="h-8 w-8 flex items-center justify-center border border-paper-300 dark:border-carbon-800 text-[#5C5A54] dark:text-[#9C9990] hover:border-[#141413] dark:hover:border-[#F1EFEA] hover:text-[#141413] dark:hover:text-white transition-colors cursor-pointer"
+                aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} paper`}
+                className="h-9 px-3 border border-rule text-xs font-mono text-muted hover:border-ink hover:text-ink transition-colors duration-150 cursor-pointer"
               >
-                {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+                {theme === 'dark' ? 'Light' : 'Dark'}
               </button>
 
               {isConnected ? (
                 <div className="hidden sm:flex items-center gap-2">
-                  <span className="inline-flex items-center gap-2 px-2.5 h-8 border border-paper-300 dark:border-carbon-800 bg-paper-50 dark:bg-carbon-900 text-xs font-mono">
-                    <span className="h-1.5 w-1.5 bg-[#1C7C54]" />
-                    <span className="max-w-[130px] truncate">{athleteName}</span>
+                  <span className="inline-flex items-center gap-2 px-3 h-9 border border-rule text-xs font-mono">
+                    <span className="h-1.5 w-1.5 bg-accent" />
+                    <span className="max-w-[140px] truncate">{athleteName}</span>
                   </span>
                   <button
                     type="button"
@@ -94,7 +86,7 @@ export function Layout() {
                     disabled={isLoadingRuns}
                     title="Sync Strava activities"
                     aria-label="Sync Strava activities"
-                    className="h-8 w-8 flex items-center justify-center border border-paper-300 dark:border-carbon-800 hover:border-[#141413] dark:hover:border-white transition-colors cursor-pointer disabled:opacity-50"
+                    className="h-9 w-9 flex items-center justify-center border border-rule text-muted hover:border-ink hover:text-ink transition-colors duration-150 cursor-pointer disabled:opacity-40"
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${isLoadingRuns ? 'animate-spin' : ''}`} />
                   </button>
@@ -103,7 +95,7 @@ export function Layout() {
                     onClick={() => void disconnectStrava()}
                     title="Disconnect Strava"
                     aria-label="Disconnect Strava"
-                    className="h-8 w-8 flex items-center justify-center border border-paper-300 dark:border-carbon-800 hover:border-track-500 hover:text-track-500 transition-colors cursor-pointer"
+                    className="h-9 w-9 flex items-center justify-center border border-rule text-muted hover:border-accent hover:text-accent transition-colors duration-150 cursor-pointer"
                   >
                     <LogOut className="h-3.5 w-3.5" />
                   </button>
@@ -113,7 +105,7 @@ export function Layout() {
                   type="button"
                   onClick={connectWithStrava}
                   disabled={!isConfigured}
-                  className="hidden sm:inline-flex items-center h-8 px-3.5 bg-track-500 hover:bg-track-600 text-white text-xs font-mono uppercase tracking-[0.08em] font-medium transition-colors cursor-pointer disabled:opacity-50"
+                  className="hidden sm:inline-flex items-center h-9 px-4 bg-accent hover:bg-accent-hover text-surface text-xs font-medium tracking-[0.02em] transition-colors duration-150 cursor-pointer disabled:opacity-40"
                 >
                   Connect Strava
                 </button>
@@ -123,7 +115,7 @@ export function Layout() {
                 type="button"
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
                 aria-label="Toggle navigation menu"
-                className="md:hidden h-8 w-8 flex items-center justify-center border border-paper-300 dark:border-carbon-800 cursor-pointer"
+                className="md:hidden h-9 w-9 flex items-center justify-center border border-rule text-ink cursor-pointer"
               >
                 {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
               </button>
@@ -131,22 +123,20 @@ export function Layout() {
           </div>
         </div>
 
-        {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-paper-300 dark:border-carbon-800 bg-paper-50 dark:bg-carbon-900 px-4 py-4 space-y-3">
-            <div className="space-y-1">
-              {navItems.map(({ to, index, label }) => (
+          <div className="md:hidden border-t border-rule bg-surface px-5 py-5 space-y-4">
+            <div className="divide-y divide-rule border-b border-rule">
+              {navItems.map(({ to, label }) => (
                 <NavLink
                   key={to}
                   to={to}
                   onClick={() => setMobileMenuOpen(false)}
                   className={({ isActive }) =>
-                    `flex items-baseline gap-3 py-2 text-xs font-mono uppercase tracking-[0.1em] border-b border-paper-200 dark:border-carbon-800 ${
-                      isActive ? 'text-track-500 font-semibold' : 'text-[#5C5A54] dark:text-[#9C9990]'
+                    `block py-3 text-sm transition-colors duration-150 ${
+                      isActive ? 'text-accent font-medium' : 'text-muted'
                     }`
                   }
                 >
-                  <span className="opacity-50">{index}</span>
                   {label}
                 </NavLink>
               ))}
@@ -154,11 +144,11 @@ export function Layout() {
             {isConnected ? (
               <div className="flex items-center justify-between pt-1 text-xs font-mono">
                 <span>{athleteName}</span>
-                <div className="flex gap-3">
+                <div className="flex gap-4">
                   <button
                     type="button"
                     onClick={() => void refreshRuns()}
-                    className="underline cursor-pointer"
+                    className="underline underline-offset-4 cursor-pointer"
                   >
                     {isLoadingRuns ? 'Syncing' : 'Sync'}
                   </button>
@@ -168,7 +158,7 @@ export function Layout() {
                       setMobileMenuOpen(false)
                       void disconnectStrava()
                     }}
-                    className="text-track-500 underline cursor-pointer"
+                    className="text-accent underline underline-offset-4 cursor-pointer"
                   >
                     Disconnect
                   </button>
@@ -182,7 +172,7 @@ export function Layout() {
                   connectWithStrava()
                 }}
                 disabled={!isConfigured}
-                className="w-full py-2.5 bg-track-500 text-white text-xs font-mono uppercase tracking-[0.1em]"
+                className="w-full py-2.5 bg-accent hover:bg-accent-hover text-surface text-xs font-medium transition-colors duration-150 cursor-pointer disabled:opacity-40"
               >
                 Connect Strava
               </button>
@@ -191,54 +181,55 @@ export function Layout() {
         )}
       </header>
 
-      {/* Inline Sync Error Strip */}
       {syncError && (
-        <div className="border-b border-track-500/40 bg-track-500/10 text-xs font-mono">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 text-track-600 dark:text-track-400">
-            SYNC NOTICE // {syncError}
+        <div className="border-b border-accent bg-surface">
+          <div className="max-w-7xl mx-auto px-5 sm:px-8 py-2.5 text-xs font-mono text-accent">
+            Sync error: {syncError}
           </div>
         </div>
       )}
 
-      {/* Main Content */}
       <main className="flex-1">
         <Outlet />
       </main>
 
-      {/* Minimal Editorial Footer */}
-      <footer className="border-t border-paper-300 dark:border-carbon-800 bg-paper-50 dark:bg-carbon-900/50 mt-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
-          <div className="space-y-1">
+      <footer className="border-t border-rule mt-20">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10 grid md:grid-cols-12 gap-6 items-baseline text-xs">
+          <div className="md:col-span-6 space-y-1.5">
             <div className="flex items-baseline gap-3">
-              <span className="font-condensed font-extrabold text-lg tracking-[0.05em] uppercase">
-                PACE<span className="text-track-500">LAB</span>
+              <span className="font-editorial font-medium text-lg tracking-[-0.02em]">
+                PaceLab<span className="text-accent">.</span>
               </span>
-              <span className="font-mono text-[11px] text-[#6B6860] dark:text-[#8E8B82]">
-                &copy; {new Date().getFullYear()} &middot; Independent Strava API v3 Companion
+              <span className="metric-num text-faint">
+                &copy; {new Date().getFullYear()} &middot; Independent Strava API v3 tool
               </span>
             </div>
-            <p className="text-[11px] text-[#6B6860] dark:text-[#8E8B82]">
-              Not affiliated with or endorsed by Strava, Inc. Read-only activity authorization.
+            <p className="text-muted max-w-md leading-relaxed">
+              Not affiliated with or endorsed by Strava, Inc. Requests read-only activity access
+              only when you choose to connect.
             </p>
           </div>
 
-          <div className="flex items-center gap-5 font-mono text-[11px] uppercase tracking-[0.08em] text-[#5C5A54] dark:text-[#9C9990]">
-            <Link to="/dashboard" className="hover:text-[#141413] dark:hover:text-white">
+          <nav
+            aria-label="Footer"
+            className="md:col-span-6 flex flex-wrap md:justify-end gap-x-6 gap-y-2 text-muted"
+          >
+            <Link to="/dashboard" className="hover:text-ink transition-colors duration-150">
               Performance
             </Link>
-            <Link to="/zones" className="hover:text-[#141413] dark:hover:text-white">
+            <Link to="/zones" className="hover:text-ink transition-colors duration-150">
               Zones
             </Link>
-            <Link to="/map-art" className="hover:text-[#141413] dark:hover:text-white">
+            <Link to="/map-art" className="hover:text-ink transition-colors duration-150">
               Route Art
             </Link>
-            <Link to="/privacy" className="hover:text-[#141413] dark:hover:text-white">
+            <Link to="/privacy" className="hover:text-ink transition-colors duration-150">
               Privacy
             </Link>
-            <Link to="/terms" className="hover:text-[#141413] dark:hover:text-white">
+            <Link to="/terms" className="hover:text-ink transition-colors duration-150">
               Terms
             </Link>
-          </div>
+          </nav>
         </div>
       </footer>
     </div>

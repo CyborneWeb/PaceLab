@@ -51,6 +51,16 @@ export interface ActivityItem {
   startPoint: [number, number]
   endPoint: [number, number]
   elevationProfile: number[]
+  stravaId?: number
+  elapsedTimeSec?: number
+  gpsPath?: Array<[number, number]>
+  description?: string
+  calories?: number
+  deviceName?: string
+  gearName?: string
+  averageWatts?: number
+  sufferScore?: number
+  hasOfficialSplits?: boolean
 }
 
 /** Backwards-compatible alias for running activities */

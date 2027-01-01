@@ -80,7 +80,30 @@ interface RawStravaActivity {
   start_latlng?: [number, number] | null
   map?: {
     summary_polyline?: string | null
+    polyline?: string | null
   }
+}
+
+interface RawStravaSplitMetric {
+  distance: number
+  elapsed_time: number
+  moving_time: number
+  elevation_difference: number
+  split: number
+  average_speed: number
+  average_heartrate?: number
+}
+
+interface RawStravaDetailedActivity extends RawStravaActivity {
+  description?: string | null
+  calories?: number
+  device_name?: string | null
+  suffer_score?: number | null
+  average_watts?: number
+  gear?: {
+    name?: string | null
+  } | null
+  splits_metric?: RawStravaSplitMetric[]
 }
 
 const STRAVA_OAUTH_AUTHORIZE_URL = 'https://www.strava.com/oauth/authorize'
@@ -524,6 +547,7 @@ function mapStravaActivity(act: RawStravaActivity): ActivityItem {
     isRun && speedMps > 0 ? Number(((speedMps / Math.max(avgHr, 1)) * 60).toFixed(2)) : 0
 
   const { svgPath, startPoint, endPoint } = polylineToSvg(act.map?.summary_polyline)
+  const gpsPath = act.map?.summary_polyline ? decodePolyline(act.map.summary_polyline) : undefined
   const type = inferWorkoutType(act, isRun, distanceKm, avgPaceSecPerKm)
 
   const splitCount = isRun ? Math.min(Math.max(Math.floor(distanceKm), 1), 8) : 0
@@ -573,6 +597,9 @@ function mapStravaActivity(act: RawStravaActivity): ActivityItem {
     startPoint,
     endPoint,
     elevationProfile,
+    stravaId: act.id,
+    elapsedTimeSec: act.elapsed_time,
+    gpsPath,
   }
 }
 
@@ -714,6 +741,72 @@ export async function fetchStravaActivities(
   // Ensure newest-first ordering across pages
   allRaw.sort((a, b) => (b.start_date_local > a.start_date_local ? 1 : -1))
   return allRaw.map(mapStravaActivity)
+}
+
+export async function fetchStravaActivityDetail(
+  accessToken: string,
+  stravaId: number,
+  baseActivity: ActivityItem,
+): Promise<ActivityItem> {
+  const res = await fetch(`${STRAVA_API_BASE}/activities/${stravaId}`, {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  })
+
+  if (!res.ok) {
+    throw new Error(`Unable to load Strava activity details (${res.status}).`)
+  }
+
+  const raw = (await res.json()) as RawStravaDetailedActivity
+  const fullPolyline = raw.map?.polyline || raw.map?.summary_polyline
+  const gpsPath = fullPolyline ? decodePolyline(fullPolyline) : baseActivity.gpsPath
+  const svgMeta = fullPolyline ? polylineToSvg(fullPolyline) : null
+
+  const officialSplits =
+    raw.splits_metric && raw.splits_metric.length > 0
+      ? raw.splits_metric
+          .filter((s) => s.distance >= 250 && s.moving_time > 0)
+          .map((s) => {
+            const paceSec =
+              s.average_speed > 0
+                ? Math.round(1000 / s.average_speed)
+                : Math.round((s.moving_time / Math.max(s.distance, 1)) * 1000)
+            return {
+              km: s.split,
+              paceSec,
+              avgHr: Math.round(s.average_heartrate ?? baseActivity.avgHr),
+              elevationDelta: Math.round(s.elevation_difference ?? 0),
+            }
+          })
+      : baseActivity.splits
+
+  const elevationProfile =
+    officialSplits.length >= 2 && raw.splits_metric && raw.splits_metric.length >= 2
+      ? officialSplits.reduce<number[]>((acc, split) => {
+          const prev = acc[acc.length - 1] ?? 280
+          acc.push(Math.round(prev + split.elevationDelta))
+          return acc
+        }, [280])
+      : baseActivity.elevationProfile
+
+  return {
+    ...baseActivity,
+    elapsedTimeSec: raw.elapsed_time ?? baseActivity.elapsedTimeSec,
+    description: raw.description?.trim() || undefined,
+    calories: raw.calories && raw.calories > 0 ? Math.round(raw.calories) : undefined,
+    deviceName: raw.device_name?.trim() || undefined,
+    gearName: raw.gear?.name?.trim() || undefined,
+    averageWatts: raw.average_watts && raw.average_watts > 0 ? Math.round(raw.average_watts) : undefined,
+    sufferScore: raw.suffer_score && raw.suffer_score > 0 ? Math.round(raw.suffer_score) : undefined,
+    gpsPath,
+    svgPath: svgMeta?.svgPath ?? baseActivity.svgPath,
+    startPoint: svgMeta?.startPoint ?? baseActivity.startPoint,
+    endPoint: svgMeta?.endPoint ?? baseActivity.endPoint,
+    splits: officialSplits,
+    elevationProfile,
+    hasOfficialSplits: Boolean(raw.splits_metric && raw.splits_metric.length > 0),
+  }
 }
 
 export function getPreviewFallbackData(): {

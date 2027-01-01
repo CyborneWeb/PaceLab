@@ -49,32 +49,28 @@ export function StravaCallbackPage() {
   }, [searchParams, completeOAuthCallback, navigate])
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-20">
-      <div className="border border-paper-300 dark:border-carbon-800 bg-paper-50 dark:bg-carbon-900 p-8 space-y-4">
-        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-track-500">
-          OAuth 2.0 // Strava Handshake
-        </p>
-
+    <div className="max-w-lg mx-auto px-5 py-24">
+      <div className="border border-rule p-8 space-y-5">
         {status === 'loading' && (
           <>
             <div className="flex items-center gap-3">
-              <Loader2 className="h-5 w-5 text-track-500 animate-spin" />
-              <h1 className="font-condensed font-bold uppercase text-2xl">
-                Connecting Strava Account
+              <Loader2 className="h-5 w-5 text-accent animate-spin" />
+              <h1 className="font-editorial text-2xl tracking-[-0.02em]">
+                Connecting Strava account
               </h1>
             </div>
-            <p className="text-sm text-[#5C5A54] dark:text-[#9C9990]">
-              Exchanging authorization token server-side and loading up to 1 year of activities.
+            <p className="text-sm text-muted leading-relaxed">
+              Exchanging authorization token server-side and loading up to one year of activities.
             </p>
           </>
         )}
 
         {status === 'success' && (
           <>
-            <h1 className="font-condensed font-bold uppercase text-2xl text-[#1C7C54]">
+            <h1 className="font-editorial text-2xl tracking-[-0.02em] text-ink">
               Connected to Strava
             </h1>
-            <p className="text-sm text-[#5C5A54] dark:text-[#9C9990]">
+            <p className="text-sm text-muted leading-relaxed">
               Redirecting to your PaceLab performance ledger...
             </p>
           </>
@@ -82,25 +78,23 @@ export function StravaCallbackPage() {
 
         {status === 'error' && (
           <>
-            <h1 className="font-condensed font-bold uppercase text-2xl">
-              Authorization Incomplete
+            <h1 className="font-editorial text-2xl tracking-[-0.02em] text-accent">
+              Authorization incomplete
             </h1>
-            <p className="text-sm text-[#5C5A54] dark:text-[#9C9990] leading-relaxed">
-              {errorMessage}
-            </p>
+            <p className="text-sm text-muted leading-relaxed">{errorMessage}</p>
             <div className="pt-2 flex flex-wrap gap-3">
               <button
                 type="button"
                 onClick={connectWithStrava}
-                className="px-4 py-2 bg-track-500 hover:bg-track-600 text-white font-mono text-xs uppercase tracking-[0.1em] cursor-pointer"
+                className="px-4 py-2.5 bg-accent hover:bg-accent-hover text-surface text-xs font-medium transition-colors duration-150 cursor-pointer"
               >
-                Retry Login
+                Retry login
               </button>
               <Link
                 to="/dashboard"
-                className="px-4 py-2 border border-paper-300 dark:border-carbon-700 font-mono text-xs uppercase tracking-[0.1em] hover:border-[#141413] dark:hover:border-white"
+                className="px-4 py-2.5 border border-rule text-xs font-medium hover:border-ink transition-colors duration-150"
               >
-                Back to Dashboard
+                Back to dashboard
               </Link>
             </div>
           </>

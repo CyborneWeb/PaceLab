@@ -2,43 +2,64 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * Strict 4-color editorial monograph system:
+ * 1. Dominant background: --surface
+ * 2. Crisp ink:           --ink
+ * 3. Structural hairline: --rule
+ * 4. Un-glowing accent:   --accent (Signal Vermilion)
+ */
+:root {
+  --surface: #f5f2ea;
+  --ink: #141311;
+  --rule: #d4cec0;
+  --accent: #c83219;
+  --accent-hover: #a72813;
+}
+
+.dark {
+  --surface: #111110;
+  --ink: #efece3;
+  --rule: #2a2925;
+  --accent: #d94329;
+  --accent-hover: #b8341d;
+}
+
 @theme {
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
   --font-sans: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
-  --font-display: "Barlow Condensed", "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Tartan track oxide red-orange */
-  --color-track-400: #eb5b42;
-  --color-track-500: #d9381e;
-  --color-track-600: #b82c15;
-
-  /* Warm paper light palette */
-  --color-paper-50: #fcfbf8;
-  --color-paper-100: #f4f2ec;
-  --color-paper-200: #e7e3d8;
-  --color-paper-300: #d4cfc1;
-
-  /* Neutral carbon dark palette (zero navy tint) */
-  --color-carbon-950: #0e0e0d;
-  --color-carbon-900: #161614;
-  --color-carbon-850: #1e1e1b;
-  --color-carbon-800: #2b2a26;
-  --color-carbon-700: #3d3c36;
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    scroll-behavior: smooth;
+    background-color: var(--surface);
+    color: var(--ink);
   }
 
   body {
-    @apply bg-paper-100 text-[#141413] dark:bg-carbon-950 dark:text-[#F1EFEA] transition-colors duration-150;
+    background-color: var(--surface);
+    color: var(--ink);
+    line-height: 1.65;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  ::selection {
+    background-color: var(--accent);
+    color: var(--surface);
   }
 }
 
-.font-condensed {
-  font-family: var(--font-display);
+.font-editorial {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
 }
 
 .metric-num {
@@ -46,57 +67,84 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Custom crisp flat range sliders */
+.text-muted {
+  color: color-mix(in srgb, var(--ink) 64%, transparent);
+}
+
+.text-faint {
+  color: color-mix(in srgb, var(--ink) 44%, transparent);
+}
+
+/* Flat architectural range sliders */
 input[type="range"] {
   -webkit-appearance: none;
   appearance: none;
-  height: 2px;
-  background: #d4cfc1;
+  height: 1px;
+  background: var(--rule);
   outline: none;
-}
-
-.dark input[type="range"] {
-  background: #3d3c36;
 }
 
 input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 12px;
-  height: 12px;
-  background: #d9381e;
-  border: 2px solid #fcfbf8;
+  width: 11px;
+  height: 11px;
+  border-radius: 0;
+  background: var(--accent);
+  border: 1px solid var(--surface);
   cursor: pointer;
+  transition: transform 150ms ease;
 }
 
-.dark input[type="range"]::-webkit-slider-thumb {
-  border-color: #0e0e0d;
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
 }
 
 input[type="range"]::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
+  width: 11px;
+  height: 11px;
   border-radius: 0;
-  background: #d9381e;
-  border: 2px solid #fcfbf8;
+  background: var(--accent);
+  border: 1px solid var(--surface);
   cursor: pointer;
 }
 
-/* Keyless OpenStreetMap dark styling */
+/* Desaturated cartographic map styling */
+.pacelab-map .leaflet-tile-pane {
+  filter: grayscale(0.85) contrast(1.04) brightness(1.02);
+}
+
 .dark .pacelab-map .leaflet-tile-pane {
-  filter: invert(1) hue-rotate(180deg) brightness(0.86) contrast(0.96) saturate(0.55);
+  filter: grayscale(1) invert(1) contrast(0.95) brightness(0.82);
 }
 
 .pacelab-map .leaflet-control-attribution {
   font-family: var(--font-mono);
   font-size: 10px;
+  background: var(--surface) !important;
+  color: color-mix(in srgb, var(--ink) 60%, transparent) !important;
+  border-top: 1px solid var(--rule);
+  border-left: 1px solid var(--rule);
 }
 
-.dark .pacelab-map .leaflet-control-attribution {
-  background: rgba(14, 14, 13, 0.9) !important;
-  color: #9e9b93 !important;
+.pacelab-map .leaflet-control-attribution a {
+  color: var(--ink) !important;
 }
 
-.dark .pacelab-map .leaflet-control-attribution a {
-  color: #d4cfc1 !important;
+.pacelab-map .leaflet-bar {
+  border: 1px solid var(--rule) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.pacelab-map .leaflet-bar a {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border-bottom-color: var(--rule) !important;
+  border-radius: 0 !important;
+}
+
+.pacelab-map .leaflet-bar a:hover {
+  background: var(--ink) !important;
+  color: var(--surface) !important;
 }
