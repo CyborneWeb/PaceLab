@@ -1,4 +1,19 @@
 import { useMemo, useState } from 'react'
+import { motion } from 'motion/react'
+import {
+  Activity,
+  Flame,
+  Gauge,
+  HeartPulse,
+  SlidersHorizontal,
+} from 'lucide-react'
+import { SportIcon } from '../components/SportIcon'
+import {
+  AnimatedNumber,
+  EASE_OUT_EXPO,
+  PageShell,
+  SlidingTabs,
+} from '../components/MotionPrimitives'
 import { formatPace, type SportCategory } from '../data/mockRuns'
 import { estimateZonesFromHr } from '../services/stravaService'
 import { useAuth } from '../context/AuthContext'
@@ -12,7 +27,7 @@ interface ZoneSpec {
   paceMultiplierMin: number
   paceMultiplierMax: number
   barClass: string
-  tagClass: string
+  badgeClass: string
   purpose: string
 }
 
@@ -25,8 +40,8 @@ const ZONE_SPECS: ZoneSpec[] = [
     hrPctMax: 0.65,
     paceMultiplierMin: 1.28,
     paceMultiplierMax: 1.4,
-    barClass: 'bg-ink/18',
-    tagClass: 'border-rule text-muted',
+    barClass: 'bg-slate-400',
+    badgeClass: 'bg-slate-500/12 text-slate-600 dark:text-slate-300',
     purpose: 'Warmups, cooldowns, recovery spins, hikes, and flushing fatigue.',
   },
   {
@@ -37,8 +52,8 @@ const ZONE_SPECS: ZoneSpec[] = [
     hrPctMax: 0.77,
     paceMultiplierMin: 1.14,
     paceMultiplierMax: 1.27,
-    barClass: 'bg-ink/38',
-    tagClass: 'border-ink/40 text-ink',
+    barClass: 'bg-emerald-500',
+    badgeClass: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400',
     purpose: 'Builds mitochondrial density and aerobic base across runs and cross-training.',
   },
   {
@@ -49,8 +64,8 @@ const ZONE_SPECS: ZoneSpec[] = [
     hrPctMax: 0.85,
     paceMultiplierMin: 1.05,
     paceMultiplierMax: 1.13,
-    barClass: 'bg-ink/64',
-    tagClass: 'border-ink/70 text-ink',
+    barClass: 'bg-amber-500',
+    badgeClass: 'bg-amber-500/12 text-amber-700 dark:text-amber-400',
     purpose: 'Marathon-pace stamina, steady climbs, and sustained muscular durability.',
   },
   {
@@ -61,8 +76,8 @@ const ZONE_SPECS: ZoneSpec[] = [
     hrPctMax: 0.92,
     paceMultiplierMin: 0.97,
     paceMultiplierMax: 1.04,
-    barClass: 'bg-ink',
-    tagClass: 'border-ink bg-ink text-surface',
+    barClass: 'bg-accent',
+    badgeClass: 'bg-accent/12 text-accent',
     purpose: 'Raises sustainable cruise pace and lactate clearance ceiling.',
   },
   {
@@ -73,20 +88,20 @@ const ZONE_SPECS: ZoneSpec[] = [
     hrPctMax: 1.0,
     paceMultiplierMin: 0.86,
     paceMultiplierMax: 0.96,
-    barClass: 'bg-accent',
-    tagClass: 'border-accent bg-accent text-surface',
+    barClass: 'bg-rose-600',
+    badgeClass: 'bg-rose-500/12 text-rose-600 dark:text-rose-400',
     purpose: 'Maximal aerobic power intervals and neuromuscular turnover.',
   },
 ]
 
 const SPORT_SWATCHES: Record<SportCategory, string> = {
   Run: 'bg-accent',
-  Ride: 'bg-ink',
-  Swim: 'bg-ink/70',
-  Hike: 'bg-ink/50',
-  Strength: 'bg-ink/35',
-  Winter: 'bg-ink/24',
-  Other: 'bg-ink/14',
+  Ride: 'bg-sky-500',
+  Swim: 'bg-cyan-500',
+  Hike: 'bg-emerald-500',
+  Strength: 'bg-violet-500',
+  Winter: 'bg-indigo-500',
+  Other: 'bg-slate-400',
 }
 
 type SportScope = 'All' | SportCategory
@@ -123,6 +138,22 @@ export function ZonesPage() {
       .filter((cat) => (counts.get(cat) ?? 0) > 0)
       .map((cat) => ({ category: cat, count: counts.get(cat) ?? 0 }))
   }, [timeFilteredActivities])
+
+  const sportScopeOptions = useMemo(
+    () => [
+      {
+        id: 'All' as const,
+        label: `All (${timeFilteredActivities.length})`,
+        icon: <Activity className="h-3 w-3" />,
+      },
+      ...availableSports.map(({ category, count }) => ({
+        id: category,
+        label: `${category} (${count})`,
+        icon: <SportIcon category={category} className="h-3 w-3" />,
+      })),
+    ],
+    [timeFilteredActivities.length, availableSports],
+  )
 
   const scopedActivities = useMemo(() => {
     if (sportScope === 'All') return timeFilteredActivities
@@ -177,91 +208,69 @@ export function ZonesPage() {
   }, [scopedActivities, maxHr])
 
   return (
-    <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 space-y-12">
-      {/* Header + Filters */}
-      <header className="pb-8 border-b border-rule flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-        <div className="space-y-2.5">
-          <h1 className="font-editorial font-normal text-4xl sm:text-5xl lg:text-[56px] leading-[0.98] tracking-[-0.03em]">
+    <PageShell className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
+      {/* Header + Sliding Filters */}
+      <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="space-y-1">
+          <p className="metric-num text-[11px] text-faint">
+            {dataSource === 'strava'
+              ? 'Live multi-sport Strava load'
+              : 'Multi-sport zone preview'}{' '}
+            &middot; HR all sports &middot; Pace runs only
+          </p>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.035em]">
             Heart Rate &amp; Pace Zones
           </h1>
-          <p className="text-sm sm:text-base text-muted max-w-2xl leading-[1.65]">
-            {dataSource === 'strava'
-              ? 'Aggregating all Strava sports into your Z1–Z5 heart-rate load. '
-              : 'Previewing multi-sport Z1–Z5 heart-rate load. '}
-            Running pace targets remain calibrated strictly for running.
+          <p className="text-sm text-muted max-w-2xl">
+            Every sport from Strava counts into your total Z1–Z5 heart-rate load while pace bands
+            stay calibrated for running.
           </p>
         </div>
 
-        <div className="flex flex-col sm:items-end gap-2.5 font-mono text-xs">
-          <div className="inline-flex border border-rule divide-x divide-rule">
-            {TIME_WINDOWS.map((win) => (
-              <button
-                key={win.id}
-                type="button"
-                onClick={() => setTimeWindow(win.id)}
-                className={`px-3.5 py-1.5 cursor-pointer transition-colors duration-150 ${
-                  timeWindow === win.id
-                    ? 'bg-ink text-surface font-medium'
-                    : 'text-muted hover:text-ink'
-                }`}
-              >
-                {win.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => setSportScope('All')}
-              className={`px-2.5 py-1 border cursor-pointer transition-colors duration-150 ${
-                sportScope === 'All'
-                  ? 'border-accent bg-accent text-surface font-medium'
-                  : 'border-rule text-muted hover:border-ink hover:text-ink'
-              }`}
-            >
-              All ({timeFilteredActivities.length})
-            </button>
-            {availableSports.map(({ category, count }) => (
-              <button
-                key={category}
-                type="button"
-                onClick={() => setSportScope(category)}
-                className={`px-2.5 py-1 border cursor-pointer transition-colors duration-150 ${
-                  sportScope === category
-                    ? 'border-accent bg-accent text-surface font-medium'
-                    : 'border-rule text-muted hover:border-ink hover:text-ink'
-                }`}
-              >
-                {category} ({count})
-              </button>
-            ))}
-          </div>
+        <div className="flex flex-col sm:items-end gap-2">
+          <SlidingTabs
+            options={TIME_WINDOWS.map((w) => ({ id: w.id, label: w.label }))}
+            value={timeWindow}
+            onChange={setTimeWindow}
+            layoutGroupId="zones-time-window"
+            size="xs"
+          />
+          <SlidingTabs
+            options={sportScopeOptions}
+            value={sportScope}
+            onChange={setSportScope}
+            layoutGroupId="zones-sport-scope"
+            variant="accent"
+            size="xs"
+          />
         </div>
       </header>
 
-      {/* Calibration & Intensity Balance Split */}
-      <section className="grid lg:grid-cols-12 border-b border-rule pb-12 gap-10 lg:gap-0">
-        {/* Left: Physiology Calibration + Sport Load */}
-        <div className="lg:col-span-7 lg:pr-10 lg:border-r border-rule space-y-8">
-          <div className="flex items-baseline justify-between pb-4 border-b border-rule">
-            <h2 className="font-editorial text-2xl sm:text-[28px] tracking-[-0.025em]">
-              Physiology calibration
+      {/* Calibration & Intensity Balance */}
+      <section className="grid lg:grid-cols-12 gap-5">
+        {/* Left: Calibration + Sport Share */}
+        <div className="lg:col-span-7 app-card p-6 space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="inline-flex items-center gap-2 text-lg font-bold tracking-[-0.02em]">
+              <SlidersHorizontal className="h-4 w-4 text-accent" />
+              Physiology Calibration
             </h2>
-            <span className="metric-num text-xs text-faint">
-              HR: All sports &middot; Pace: Runs
-            </span>
+            <span className="metric-num text-[11px] text-faint">Live recalculation</span>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-8">
-            <div className="space-y-3">
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div className="app-inset p-4 space-y-3">
               <div className="flex items-baseline justify-between">
-                <label htmlFor="max-hr-slider" className="text-xs text-muted">
-                  Max heart rate
+                <label
+                  htmlFor="max-hr-slider"
+                  className="inline-flex items-center gap-1.5 text-xs text-muted font-medium"
+                >
+                  <HeartPulse className="h-3.5 w-3.5 text-accent" />
+                  Max Heart Rate
                 </label>
-                <span className="metric-num text-2xl font-medium">
+                <span className="metric-num text-2xl font-semibold">
                   {maxHr}
-                  <span className="text-xs text-faint ml-1">bpm</span>
+                  <span className="text-xs text-faint font-normal ml-1">bpm</span>
                 </span>
               </div>
               <input
@@ -279,14 +288,18 @@ export function ZonesPage() {
               </div>
             </div>
 
-            <div className="space-y-3">
+            <div className="app-inset p-4 space-y-3">
               <div className="flex items-baseline justify-between">
-                <label htmlFor="threshold-pace-slider" className="text-xs text-muted">
-                  Run threshold pace
+                <label
+                  htmlFor="threshold-pace-slider"
+                  className="inline-flex items-center gap-1.5 text-xs text-muted font-medium"
+                >
+                  <Gauge className="h-3.5 w-3.5 text-muted" />
+                  Run Threshold Pace
                 </label>
-                <span className="metric-num text-2xl font-medium">
+                <span className="metric-num text-2xl font-semibold">
                   {formatPace(thresholdPaceSec)}
-                  <span className="text-xs text-faint ml-1">/km</span>
+                  <span className="text-xs text-faint font-normal ml-1">/km</span>
                 </span>
               </div>
               <input
@@ -305,30 +318,31 @@ export function ZonesPage() {
             </div>
           </div>
 
-          <div className="pt-6 border-t border-rule space-y-3">
-            <div className="flex items-baseline justify-between text-xs">
-              <span className="text-muted">Zone load by sport</span>
+          <div className="pt-4 border-t border-rule space-y-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-ink">Zone Load by Sport</span>
               <span className="metric-num text-faint">
                 {scopedActivities.length}{' '}
                 {scopedActivities.length === 1 ? 'activity' : 'activities'}
               </span>
             </div>
 
-            <div className="h-2.5 w-full flex bg-ink/8">
+            <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-subtle">
               {zoneAnalytics.sportShares.map((share) => (
-                <div
+                <motion.div
                   key={share.category}
+                  animate={{ width: `${share.pct}%` }}
+                  transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
                   className={SPORT_SWATCHES[share.category]}
-                  style={{ width: `${share.pct}%` }}
                   title={`${share.category}: ${share.minutes}m (${share.pct}%)`}
                 />
               ))}
             </div>
 
-            <div className="flex flex-wrap gap-x-6 gap-y-2 metric-num text-xs">
+            <div className="flex flex-wrap gap-x-5 gap-y-2 metric-num text-xs">
               {zoneAnalytics.sportShares.map((share) => (
-                <span key={share.category} className="inline-flex items-center gap-2">
-                  <span className={`h-2 w-2 ${SPORT_SWATCHES[share.category]}`} />
+                <span key={share.category} className="inline-flex items-center gap-1.5">
+                  <span className={`h-2 w-2 rounded-full ${SPORT_SWATCHES[share.category]}`} />
                   <span className="font-medium text-ink">{share.category}</span>
                   <span className="text-faint">
                     {share.minutes}m ({share.pct}%)
@@ -340,65 +354,67 @@ export function ZonesPage() {
         </div>
 
         {/* Right: Intensity Balance */}
-        <div className="lg:col-span-5 lg:pl-10 flex flex-col justify-between gap-8">
-          <div className="space-y-6">
-            <div className="flex items-baseline justify-between pb-4 border-b border-rule">
-              <h2 className="font-editorial text-2xl sm:text-[28px] tracking-[-0.025em]">
-                Intensity balance
+        <div className="lg:col-span-5 app-card p-6 flex flex-col justify-between gap-6">
+          <div className="space-y-5">
+            <div className="flex items-center justify-between">
+              <h2 className="inline-flex items-center gap-2 text-lg font-bold tracking-[-0.02em]">
+                <Flame className="h-4 w-4 text-accent" />
+                Intensity Balance
               </h2>
               <span className="metric-num text-xs text-faint">
-                {zoneAnalytics.allMins} min total
+                <AnimatedNumber value={zoneAnalytics.allMins} /> min total
               </span>
             </div>
 
-            <div className="h-3 w-full flex bg-ink/8">
+            <div className="h-3 w-full rounded-full overflow-hidden flex bg-subtle">
               {ZONE_SPECS.map((zone) => {
                 const mins = zoneAnalytics.totals[zone.id]
                 const pct = (mins / Math.max(zoneAnalytics.allMins, 1)) * 100
                 return (
-                  <div
+                  <motion.div
                     key={zone.id}
+                    animate={{ width: `${pct}%` }}
+                    transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
                     className={zone.barClass}
-                    style={{ width: `${pct}%` }}
                     title={`${zone.label} ${zone.name}: ${mins} min`}
                   />
                 )
               })}
             </div>
 
-            <div className="grid grid-cols-2 border-y border-rule divide-x divide-rule">
-              <div className="py-4 pr-4">
-                <p className="text-xs text-faint">Low intensity (Z1–Z2)</p>
-                <p className="mt-2 metric-num text-4xl font-normal tracking-[-0.03em] leading-none">
-                  {zoneAnalytics.easyPct}%
+            <div className="grid grid-cols-2 gap-3">
+              <div className="app-inset p-4">
+                <p className="text-xs text-muted">Low Intensity (Z1–Z2)</p>
+                <p className="mt-1.5 metric-num text-3xl font-semibold text-emerald-600 dark:text-emerald-400">
+                  <AnimatedNumber value={zoneAnalytics.easyPct} />%
                 </p>
               </div>
-              <div className="py-4 pl-4">
-                <p className="text-xs text-faint">Moderate–high (Z3–Z5)</p>
-                <p className="mt-2 metric-num text-4xl font-normal tracking-[-0.03em] leading-none text-accent">
-                  {zoneAnalytics.hardPct}%
+              <div className="app-inset p-4">
+                <p className="text-xs text-muted">Mod–High (Z3–Z5)</p>
+                <p className="mt-1.5 metric-num text-3xl font-semibold text-accent">
+                  <AnimatedNumber value={zoneAnalytics.hardPct} />%
                 </p>
               </div>
             </div>
           </div>
 
-          <p className="text-sm text-muted leading-[1.7]">
-            Polarized endurance target: roughly 75–80% Z1–Z2 aerobic volume. Cycling, swimming, and
-            hiking expand aerobic capacity without adding running impact load.
+          <p className="text-xs text-muted leading-relaxed">
+            Polarized endurance target: ~75–80% Z1–Z2 aerobic volume. Low-impact cycling, swimming,
+            and hiking build aerobic capacity without adding running impact load.
           </p>
         </div>
       </section>
 
-      {/* 5-Zone Calibration Ledger */}
-      <section className="space-y-4">
-        <div className="hidden md:grid md:grid-cols-12 gap-4 pb-3 border-b border-rule font-mono text-[11px] text-faint">
-          <span className="col-span-4">Zone &amp; physiology</span>
-          <span className="col-span-2">HR (all sports)</span>
-          <span className="col-span-2">Run target pace</span>
-          <span className="col-span-4">Logged volume</span>
+      {/* 5-Zone Breakdown Card */}
+      <section className="app-card overflow-hidden">
+        <div className="hidden md:grid md:grid-cols-12 gap-4 px-6 py-3 border-b border-rule bg-subtle/50 font-mono text-[11px] text-faint">
+          <span className="col-span-4">Zone &amp; Physiology</span>
+          <span className="col-span-2">HR (All Sports)</span>
+          <span className="col-span-2">Run Target Pace</span>
+          <span className="col-span-4">Logged Volume</span>
         </div>
 
-        <div className="divide-y divide-rule border-b border-rule">
+        <div className="divide-y divide-rule">
           {ZONE_SPECS.map((zone) => {
             const minHr = Math.round(maxHr * zone.hrPctMin)
             const maxZoneHr = Math.round(maxHr * zone.hrPctMax)
@@ -410,46 +426,48 @@ export function ZonesPage() {
             const sharePct = Math.round((mins / Math.max(zoneAnalytics.allMins, 1)) * 100)
 
             return (
-              <div key={zone.id} className="py-6 grid md:grid-cols-12 gap-5 items-center">
-                <div className="md:col-span-4 flex items-start gap-3.5">
+              <div key={zone.id} className="p-5 sm:px-6 grid md:grid-cols-12 gap-4 items-center">
+                <div className="md:col-span-4 flex items-start gap-3">
                   <span
-                    className={`px-2 py-0.5 border font-mono text-xs font-medium shrink-0 ${zone.tagClass}`}
+                    className={`px-2.5 py-1 rounded-[7px] font-mono text-xs font-semibold shrink-0 ${zone.badgeClass}`}
                   >
                     {zone.label}
                   </span>
                   <div>
-                    <h3 className="font-medium text-sm text-ink">{zone.name}</h3>
-                    <p className="text-xs text-muted mt-1 leading-relaxed">{zone.purpose}</p>
+                    <h3 className="font-semibold text-sm text-ink">{zone.name}</h3>
+                    <p className="text-xs text-muted mt-0.5 leading-relaxed">{zone.purpose}</p>
                   </div>
                 </div>
 
                 <div className="md:col-span-2">
                   <p className="md:hidden text-xs text-faint">HR (all sports)</p>
-                  <p className="metric-num text-sm font-medium">
-                    {minHr}–{maxZoneHr} <span className="text-xs font-normal text-faint">bpm</span>
+                  <p className="metric-num text-sm font-semibold">
+                    {minHr}–{maxZoneHr}{' '}
+                    <span className="text-xs font-normal text-faint">bpm</span>
                   </p>
                 </div>
 
                 <div className="md:col-span-2">
                   <p className="md:hidden text-xs text-faint">Run target pace</p>
-                  <p className="metric-num text-sm font-medium">
+                  <p className="metric-num text-sm font-semibold">
                     {formatPace(fastPace)}–{formatPace(slowPace)}
                   </p>
                 </div>
 
                 <div className="md:col-span-4 space-y-2">
                   <div className="flex items-baseline justify-between metric-num text-xs">
-                    <span className="font-medium text-ink">{mins} min</span>
+                    <span className="font-semibold text-ink">{mins} min</span>
                     <span className="text-faint">
                       {sportScope === 'All' && crossMins > 0
                         ? `${runMins}m Run · ${crossMins}m Cross`
                         : `${sharePct}%`}
                     </span>
                   </div>
-                  <div className="h-2 w-full bg-ink/8">
-                    <div
-                      className={`h-full ${zone.barClass}`}
-                      style={{ width: `${Math.max(sharePct, mins > 0 ? 3 : 0)}%` }}
+                  <div className="h-2 w-full rounded-full bg-subtle overflow-hidden">
+                    <motion.div
+                      animate={{ width: `${Math.max(sharePct, mins > 0 ? 3 : 0)}%` }}
+                      transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
+                      className={`h-full rounded-full ${zone.barClass}`}
                     />
                   </div>
                 </div>
@@ -458,6 +476,6 @@ export function ZonesPage() {
           })}
         </div>
       </section>
-    </div>
+    </PageShell>
   )
 }

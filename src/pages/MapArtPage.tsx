@@ -1,17 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { motion } from 'motion/react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import {
+  Clock,
   Crosshair,
   Download,
   Eraser,
   Eye,
   EyeOff,
   Loader2,
+  MapPin,
   Pencil,
+  Route,
   Search,
+  Shapes,
+  SlidersHorizontal,
+  Target,
   Wand2,
 } from 'lucide-react'
+import { AnimatedNumber, PageShell, SlidingTabs } from '../components/MotionPrimitives'
 import {
   CITY_PRESETS,
   SHAPE_PRESETS,
@@ -179,18 +187,18 @@ export function MapArtPage() {
 
     if (targetPath.length >= 2 && showTargetOverlay) {
       targetLayerRef.current = L.polyline(targetPath, {
-        color: '#141311',
-        weight: 2,
+        color: '#3B82F6',
+        weight: 2.5,
         dashArray: '6 6',
-        opacity: 0.78,
+        opacity: 0.85,
       }).addTo(map)
     }
 
     if (mode === 'preset' && showTargetOverlay) {
       centerMarkerRef.current = L.circleMarker(shapeCenter, {
-        radius: 4.5,
-        color: '#141311',
-        fillColor: '#F5F2EA',
+        radius: 5,
+        color: '#3B82F6',
+        fillColor: '#FFFFFF',
         fillOpacity: 1,
         weight: 2,
       }).addTo(map)
@@ -212,17 +220,17 @@ export function MapArtPage() {
 
     if (matchedRoute && matchedRoute.snappedPath.length >= 2) {
       snappedLayerRef.current = L.polyline(matchedRoute.snappedPath, {
-        color: '#C83219',
-        weight: 3.5,
+        color: '#E5481F',
+        weight: 4,
         opacity: 1,
-        lineJoin: 'miter',
-        lineCap: 'square',
+        lineJoin: 'round',
+        lineCap: 'round',
       }).addTo(map)
 
       startMarkerRef.current = L.circleMarker(matchedRoute.snappedPath[0], {
-        radius: 5.5,
-        color: '#F5F2EA',
-        fillColor: '#141311',
+        radius: 6,
+        color: '#FFFFFF',
+        fillColor: '#10B981',
         fillOpacity: 1,
         weight: 2,
       })
@@ -309,65 +317,71 @@ export function MapArtPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-5 sm:px-8 py-12 space-y-8">
+    <PageShell className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
       {/* Header */}
-      <header className="pb-8 border-b border-rule flex flex-col md:flex-row md:items-end justify-between gap-5">
-        <div className="space-y-2.5">
-          <h1 className="font-editorial font-normal text-4xl sm:text-5xl lg:text-[56px] leading-[0.98] tracking-[-0.03em]">
-            Route Art Studio
-          </h1>
-          <p className="text-sm sm:text-base text-muted max-w-2xl leading-[1.65]">
-            Place a geometric outline or draw freehand over any city street grid to snap it onto
-            runnable footpaths and export a GPX 1.1 file.
+      <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+        <div className="space-y-1">
+          <p className="metric-num text-[11px] text-faint">
+            OpenStreetMap foot routing &middot; Watch-ready GPX 1.1 export
+          </p>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.035em]">Route Art Studio</h1>
+          <p className="text-sm text-muted max-w-2xl">
+            Drop a preset shape or draw freehand over any city street grid—PaceLab snaps it to the
+            closest runnable footpaths.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
+        <div className="flex flex-wrap items-center gap-2.5">
+          <motion.button
+            whileTap={{ scale: 0.96 }}
             type="button"
             onClick={() => void runRoadMatching(targetPath, waypointDensity, radiusKm)}
             disabled={isMatching || targetPath.length < 3}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-accent hover:bg-accent-hover text-surface text-xs font-medium tracking-[0.02em] transition-colors duration-150 cursor-pointer disabled:opacity-40"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-40"
           >
             {isMatching ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
               <Wand2 className="h-3.5 w-3.5" />
             )}
-            {isMatching ? 'Matching streets...' : 'Match to roads'}
-          </button>
+            {isMatching ? 'Matching streets...' : 'Match to Roads'}
+          </motion.button>
 
-          <button
+          <motion.button
+            whileTap={{ scale: 0.96 }}
             type="button"
             onClick={handleDownloadGpx}
             disabled={!matchedRoute}
-            className="inline-flex items-center gap-2 px-4 py-2.5 border border-ink text-xs font-medium hover:bg-ink hover:text-surface transition-colors duration-150 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] border border-rule-strong bg-elevated hover:border-ink text-xs font-semibold text-ink transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="h-3.5 w-3.5 text-accent" />
             Export GPX
-          </button>
+          </motion.button>
         </div>
       </header>
 
-      {/* Architectural Drafting Desk */}
-      <div className="grid lg:grid-cols-12 border border-rule">
-        {/* Left Drafting Controls */}
-        <aside className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-rule divide-y divide-rule">
-          {/* 1. Location */}
-          <div className="p-6 space-y-3.5">
-            <h2 className="font-editorial text-xl tracking-[-0.02em]">Location</h2>
-            <form onSubmit={handleCitySearch} className="flex">
+      {/* Workspace Grid */}
+      <div className="grid lg:grid-cols-12 gap-5 items-start">
+        {/* Left Controls Stack */}
+        <aside className="lg:col-span-4 space-y-4">
+          {/* Location Card */}
+          <div className="app-card p-5 space-y-3.5">
+            <h2 className="inline-flex items-center gap-2 text-sm font-bold">
+              <MapPin className="h-4 w-4 text-accent" />
+              Location
+            </h2>
+            <form onSubmit={handleCitySearch} className="flex gap-1.5">
               <input
                 type="text"
                 value={cityQuery}
                 onChange={(e) => setCityQuery(e.target.value)}
                 placeholder="Search any city or area..."
-                className="flex-1 min-w-0 px-3 py-2 text-xs font-mono bg-surface border border-rule text-ink placeholder:text-faint focus:outline-none focus:border-ink"
+                className="flex-1 min-w-0 px-3 py-2 rounded-[8px] text-xs bg-subtle border border-rule text-ink placeholder:text-faint focus:outline-none focus:border-ink"
               />
               <button
                 type="submit"
                 disabled={searchingCity}
-                className="px-3.5 border border-l-0 border-rule bg-ink text-surface hover:bg-accent transition-colors duration-150 cursor-pointer"
+                className="px-3 rounded-[8px] bg-ink text-surface hover:bg-accent transition-colors cursor-pointer"
                 aria-label="Search city"
               >
                 {searchingCity ? (
@@ -379,7 +393,7 @@ export function MapArtPage() {
             </form>
 
             {cityResults.length > 0 && (
-              <div className="border border-rule divide-y divide-rule">
+              <div className="rounded-[9px] border border-rule divide-y divide-rule overflow-hidden">
                 {cityResults.map((res, idx) => (
                   <button
                     key={`${res.lat}-${res.lng}-${idx}`}
@@ -387,7 +401,7 @@ export function MapArtPage() {
                     onClick={() =>
                       handleSelectCity(res.displayName.split(',')[0], [res.lat, res.lng], 14)
                     }
-                    className="w-full text-left px-3 py-2 text-xs hover:bg-accent/8 hover:text-accent truncate cursor-pointer transition-colors duration-150"
+                    className="w-full text-left px-3 py-2 text-xs hover:bg-subtle hover:text-accent truncate cursor-pointer transition-colors"
                   >
                     {res.displayName}
                   </button>
@@ -395,16 +409,16 @@ export function MapArtPage() {
               </div>
             )}
 
-            <div className="flex flex-wrap gap-1.5 font-mono text-[11px]">
+            <div className="flex flex-wrap gap-1.5">
               {CITY_PRESETS.map((city) => (
                 <button
                   key={city.id}
                   type="button"
                   onClick={() => handleSelectCity(city.name, city.center, city.zoom)}
-                  className={`px-2.5 py-1 border transition-colors duration-150 cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-[7px] text-xs font-medium transition-colors cursor-pointer ${
                     selectedCityName === city.name
-                      ? 'border-accent bg-accent text-surface'
-                      : 'border-rule text-muted hover:border-ink hover:text-ink'
+                      ? 'bg-accent text-white'
+                      : 'bg-subtle text-muted hover:text-ink'
                   }`}
                 >
                   {city.name}
@@ -413,75 +427,65 @@ export function MapArtPage() {
             </div>
           </div>
 
-          {/* 2. Shape / Freehand */}
-          <div className="p-6 space-y-3.5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-editorial text-xl tracking-[-0.02em]">Shape input</h2>
-              <div className="inline-flex border border-rule divide-x divide-rule font-mono text-[11px]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('preset')
-                    setIsDrawingActive(false)
-                  }}
-                  className={`px-2.5 py-1 cursor-pointer transition-colors duration-150 ${
-                    mode === 'preset' ? 'bg-ink text-surface' : 'text-muted hover:text-ink'
-                  }`}
-                >
-                  Presets
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('freehand')
-                    setIsDrawingActive(true)
-                  }}
-                  className={`px-2.5 py-1 cursor-pointer transition-colors duration-150 ${
-                    mode === 'freehand' ? 'bg-ink text-surface' : 'text-muted hover:text-ink'
-                  }`}
-                >
-                  Draw
-                </button>
-              </div>
+          {/* Shape Input Card */}
+          <div className="app-card p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="inline-flex items-center gap-2 text-sm font-bold">
+                <Shapes className="h-4 w-4 text-muted" />
+                Shape Input
+              </h2>
+              <SlidingTabs
+                options={[
+                  { id: 'preset' as const, label: 'Presets' },
+                  { id: 'freehand' as const, label: 'Draw' },
+                ]}
+                value={mode}
+                onChange={(next) => {
+                  setMode(next)
+                  setIsDrawingActive(next === 'freehand')
+                }}
+                layoutGroupId="mapart-mode"
+                size="xs"
+              />
             </div>
 
             {mode === 'preset' ? (
               <>
-                <div className="grid grid-cols-3 gap-1.5 font-mono text-[11px]">
+                <div className="grid grid-cols-3 gap-1.5">
                   {SHAPE_PRESETS.map((shape) => (
                     <button
                       key={shape.id}
                       type="button"
                       onClick={() => setSelectedShapeId(shape.id)}
-                      className={`py-2 px-2 border transition-colors duration-150 cursor-pointer ${
+                      className={`py-2 px-2 rounded-[8px] text-xs font-medium transition-colors cursor-pointer ${
                         selectedShapeId === shape.id
-                          ? 'border-accent bg-accent text-surface font-medium'
-                          : 'border-rule text-muted hover:border-ink hover:text-ink'
+                          ? 'bg-accent text-white'
+                          : 'bg-subtle text-muted hover:text-ink'
                       }`}
                     >
                       {shape.name}
                     </button>
                   ))}
                 </div>
-                <p className="text-xs text-muted leading-relaxed">
-                  Click anywhere on the map to reposition the shape, then press Match to roads.
+                <p className="text-xs text-muted">
+                  Click anywhere on the map to reposition, then press Match to Roads.
                 </p>
               </>
             ) : (
               <div className="space-y-3">
                 <p className="text-xs text-muted leading-relaxed">
                   {isDrawingActive
-                    ? 'Click and drag directly across the map streets to sketch your outline.'
-                    : 'Sketch captured. Press Match to roads or redraw.'}
+                    ? 'Click and drag directly across the map streets to draw your shape.'
+                    : 'Sketch captured. Press Match to Roads or redraw.'}
                 </p>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => setIsDrawingActive(true)}
-                    className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 border font-mono text-xs transition-colors duration-150 cursor-pointer ${
+                    className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-[8px] text-xs font-semibold border cursor-pointer transition-colors ${
                       isDrawingActive
-                        ? 'border-accent text-accent'
-                        : 'border-rule hover:border-ink'
+                        ? 'border-accent bg-accent/10 text-accent'
+                        : 'border-rule bg-subtle text-ink hover:border-ink'
                     }`}
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -494,7 +498,7 @@ export function MapArtPage() {
                       setMatchedRoute(null)
                       setIsDrawingActive(true)
                     }}
-                    className="px-3 py-2 border border-rule hover:border-accent hover:text-accent transition-colors duration-150 cursor-pointer"
+                    className="px-3 py-2 rounded-[8px] border border-rule bg-subtle text-muted hover:text-accent hover:border-accent/40 cursor-pointer"
                     title="Clear sketch"
                     aria-label="Clear sketch"
                   >
@@ -505,15 +509,18 @@ export function MapArtPage() {
             )}
           </div>
 
-          {/* 3. Geometry Tuning */}
-          <div className="p-6 space-y-5">
-            <div className="flex items-baseline justify-between">
-              <h2 className="font-editorial text-xl tracking-[-0.02em]">Fit &amp; detail</h2>
+          {/* Geometry Tuning Card */}
+          <div className="app-card p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="inline-flex items-center gap-2 text-sm font-bold">
+                <SlidersHorizontal className="h-4 w-4 text-muted" />
+                Fit &amp; Detail
+              </h2>
               {mode === 'preset' && (
                 <button
                   type="button"
                   onClick={handleCenterOnMap}
-                  className="inline-flex items-center gap-1 font-mono text-[11px] text-accent hover:underline underline-offset-4 cursor-pointer"
+                  className="inline-flex items-center gap-1 metric-num text-[11px] text-accent hover:underline cursor-pointer"
                 >
                   <Crosshair className="h-3 w-3" />
                   Center view
@@ -523,10 +530,10 @@ export function MapArtPage() {
 
             {mode === 'preset' && (
               <>
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <div className="flex justify-between text-xs">
                     <span className="text-muted">Radius</span>
-                    <span className="metric-num font-medium">{radiusKm.toFixed(1)} km</span>
+                    <span className="metric-num font-semibold">{radiusKm.toFixed(1)} km</span>
                   </div>
                   <input
                     type="range"
@@ -539,10 +546,10 @@ export function MapArtPage() {
                   />
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <div className="flex justify-between text-xs">
                     <span className="text-muted">Rotation</span>
-                    <span className="metric-num font-medium">{rotationDeg}&deg;</span>
+                    <span className="metric-num font-semibold">{rotationDeg}&deg;</span>
                   </div>
                   <input
                     type="range"
@@ -557,10 +564,10 @@ export function MapArtPage() {
               </>
             )}
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
                 <span className="text-muted">Street anchors</span>
-                <span className="metric-num font-medium">{waypointDensity} pts</span>
+                <span className="metric-num font-semibold">{waypointDensity} pts</span>
               </div>
               <input
                 type="range"
@@ -576,7 +583,7 @@ export function MapArtPage() {
             <button
               type="button"
               onClick={() => setShowTargetOverlay((prev) => !prev)}
-              className="w-full flex items-center justify-center gap-2 py-2.5 border border-rule font-mono text-xs text-muted hover:border-ink hover:text-ink transition-colors duration-150 cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 py-2 rounded-[8px] border border-rule bg-subtle/70 text-xs font-medium text-muted hover:text-ink hover:border-ink transition-colors cursor-pointer"
             >
               {showTargetOverlay ? (
                 <EyeOff className="h-3.5 w-3.5" />
@@ -588,35 +595,50 @@ export function MapArtPage() {
           </div>
         </aside>
 
-        {/* Right: Telemetry Bar + Map */}
-        <div className="lg:col-span-8 flex flex-col">
-          <div className="grid grid-cols-3 divide-x divide-rule border-b border-rule">
-            <div className="p-5">
-              <p className="text-xs text-faint">Shape fidelity</p>
-              <p className="mt-1.5 metric-num text-3xl font-normal tracking-[-0.02em] leading-none">
-                {matchedRoute ? `${matchedRoute.matchScorePct}%` : '--'}
+        {/* Right: Metrics + Live Interactive Map */}
+        <div className="lg:col-span-8 space-y-4">
+          <div className="grid grid-cols-3 gap-4">
+            <div className="app-card p-4">
+              <p className="inline-flex items-center gap-1.5 text-xs text-faint">
+                <Target className="h-3.5 w-3.5 text-emerald-500" />
+                Shape match
               </p>
-            </div>
-            <div className="p-5">
-              <p className="text-xs text-faint">Street distance</p>
-              <p className="mt-1.5 metric-num text-3xl font-normal tracking-[-0.02em] leading-none">
+              <p className="mt-1.5 metric-num text-2xl sm:text-3xl font-semibold text-emerald-600 dark:text-emerald-400">
                 {matchedRoute ? (
                   <>
-                    {matchedRoute.distanceKm}
-                    <span className="text-xs text-faint ml-1">km</span>
+                    <AnimatedNumber value={matchedRoute.matchScorePct} />%
                   </>
                 ) : (
                   '--'
                 )}
               </p>
             </div>
-            <div className="p-5">
-              <p className="text-xs text-faint">Est. run time</p>
-              <p className="mt-1.5 metric-num text-3xl font-normal tracking-[-0.02em] leading-none text-accent">
+            <div className="app-card p-4">
+              <p className="inline-flex items-center gap-1.5 text-xs text-faint">
+                <Route className="h-3.5 w-3.5" />
+                Street distance
+              </p>
+              <p className="mt-1.5 metric-num text-2xl sm:text-3xl font-semibold">
                 {matchedRoute ? (
                   <>
-                    ~{matchedRoute.estimatedMinutes}
-                    <span className="text-xs text-faint ml-1">min</span>
+                    <AnimatedNumber value={matchedRoute.distanceKm} decimals={2} />
+                    <span className="text-xs font-normal text-faint ml-1">km</span>
+                  </>
+                ) : (
+                  '--'
+                )}
+              </p>
+            </div>
+            <div className="app-card p-4">
+              <p className="inline-flex items-center gap-1.5 text-xs text-faint">
+                <Clock className="h-3.5 w-3.5 text-accent" />
+                Est. run time
+              </p>
+              <p className="mt-1.5 metric-num text-2xl sm:text-3xl font-semibold text-accent">
+                {matchedRoute ? (
+                  <>
+                    ~<AnimatedNumber value={matchedRoute.estimatedMinutes} />
+                    <span className="text-xs font-normal text-faint ml-1">min</span>
                   </>
                 ) : (
                   '--'
@@ -626,21 +648,21 @@ export function MapArtPage() {
           </div>
 
           {matchError && (
-            <div className="px-5 py-3 border-b border-accent font-mono text-xs text-accent">
+            <div className="px-4 py-3 rounded-[10px] border border-accent/35 bg-accent/10 font-mono text-xs text-accent">
               {matchError}
             </div>
           )}
 
-          <div className="relative flex-1 min-h-[540px] pacelab-map">
+          <div className="app-card overflow-hidden relative pacelab-map">
             <div ref={mapContainerRef} className="w-full h-[560px] z-0" />
 
-            <div className="absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-4 px-3.5 py-2 bg-surface border border-rule font-mono text-[11px]">
-              <span className="inline-flex items-center gap-2">
-                <span className="h-0.5 w-4 border-t-2 border-dashed border-ink" />
+            <div className="absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-3.5 px-3.5 py-2 rounded-[9px] bg-elevated/95 backdrop-blur-sm border border-rule font-mono text-[11px]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-0.5 w-4 border-t-2 border-dashed border-blue-500" />
                 Blueprint
               </span>
-              <span className="inline-flex items-center gap-2">
-                <span className="h-0.5 w-4 bg-accent" />
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-1 w-4 rounded-full bg-accent" />
                 Matched streets
               </span>
               {matchedRoute && (
@@ -650,6 +672,6 @@ export function MapArtPage() {
           </div>
         </div>
       </div>
-    </div>
+    </PageShell>
   )
 }

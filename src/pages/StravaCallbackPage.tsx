@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Loader2 } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { PageShell } from '../components/MotionPrimitives'
 
 export function StravaCallbackPage() {
   const [searchParams] = useSearchParams()
@@ -49,57 +50,49 @@ export function StravaCallbackPage() {
   }, [searchParams, completeOAuthCallback, navigate])
 
   return (
-    <div className="max-w-lg mx-auto px-5 py-24">
-      <div className="border border-rule p-8 space-y-5">
+    <PageShell className="max-w-lg mx-auto px-4 py-20">
+      <div className="app-card p-8 space-y-4 text-center">
         {status === 'loading' && (
           <>
-            <div className="flex items-center gap-3">
-              <Loader2 className="h-5 w-5 text-accent animate-spin" />
-              <h1 className="font-editorial text-2xl tracking-[-0.02em]">
-                Connecting Strava account
-              </h1>
-            </div>
-            <p className="text-sm text-muted leading-relaxed">
-              Exchanging authorization token server-side and loading up to one year of activities.
+            <Loader2 className="h-8 w-8 text-accent animate-spin mx-auto" />
+            <h1 className="text-xl font-bold tracking-[-0.02em]">Connecting Strava Account</h1>
+            <p className="text-sm text-muted">
+              Exchanging authorization token server-side and loading up to 1 year of activities.
             </p>
           </>
         )}
 
         {status === 'success' && (
           <>
-            <h1 className="font-editorial text-2xl tracking-[-0.02em] text-ink">
-              Connected to Strava
-            </h1>
-            <p className="text-sm text-muted leading-relaxed">
-              Redirecting to your PaceLab performance ledger...
-            </p>
+            <CheckCircle2 className="h-8 w-8 text-emerald-500 mx-auto" />
+            <h1 className="text-xl font-bold tracking-[-0.02em]">Connected to Strava</h1>
+            <p className="text-sm text-muted">Redirecting to your PaceLab dashboard...</p>
           </>
         )}
 
         {status === 'error' && (
           <>
-            <h1 className="font-editorial text-2xl tracking-[-0.02em] text-accent">
-              Authorization incomplete
-            </h1>
+            <AlertTriangle className="h-8 w-8 text-accent mx-auto" />
+            <h1 className="text-xl font-bold tracking-[-0.02em]">Authorization Incomplete</h1>
             <p className="text-sm text-muted leading-relaxed">{errorMessage}</p>
-            <div className="pt-2 flex flex-wrap gap-3">
+            <div className="pt-2 flex flex-wrap justify-center gap-2.5">
               <button
                 type="button"
                 onClick={connectWithStrava}
-                className="px-4 py-2.5 bg-accent hover:bg-accent-hover text-surface text-xs font-medium transition-colors duration-150 cursor-pointer"
+                className="px-4 py-2 rounded-[9px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer"
               >
-                Retry login
+                Retry Login
               </button>
               <Link
                 to="/dashboard"
-                className="px-4 py-2.5 border border-rule text-xs font-medium hover:border-ink transition-colors duration-150"
+                className="px-4 py-2 rounded-[9px] border border-rule bg-subtle text-xs font-semibold text-ink hover:border-ink"
               >
-                Back to dashboard
+                Back to Dashboard
               </Link>
             </div>
           </>
         )}
       </div>
-    </div>
+    </PageShell>
   )
 }

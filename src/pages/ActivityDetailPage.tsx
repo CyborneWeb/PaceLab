@@ -1,17 +1,31 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { AnimatePresence, motion } from 'motion/react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import {
   ArrowLeft,
   ArrowUpRight,
+  Calendar,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Compass,
   Download,
+  Gauge,
+  HeartPulse,
+  ListChecks,
   Loader2,
+  Map,
+  MapPin,
+  Mountain,
+  Route,
   Share2,
+  Timer,
 } from 'lucide-react'
 import { ActivityShareModal } from '../components/ActivityShareModal'
+import { SportIcon } from '../components/SportIcon'
+import { EASE_OUT_EXPO, PageShell } from '../components/MotionPrimitives'
 import {
   formatActivityPrimaryMetric,
   formatDuration,
@@ -24,11 +38,11 @@ import { useAuth } from '../context/AuthContext'
 const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 
 const ZONE_ROWS = [
-  { key: 'z1' as const, label: 'Z1', name: 'Active Recovery', barClass: 'bg-ink/18' },
-  { key: 'z2' as const, label: 'Z2', name: 'Aerobic Endurance', barClass: 'bg-ink/38' },
-  { key: 'z3' as const, label: 'Z3', name: 'Aerobic Tempo', barClass: 'bg-ink/64' },
-  { key: 'z4' as const, label: 'Z4', name: 'Lactate Threshold', barClass: 'bg-ink' },
-  { key: 'z5' as const, label: 'Z5', name: 'VO2 Max Speed', barClass: 'bg-accent' },
+  { key: 'z1' as const, label: 'Z1', name: 'Active Recovery', barClass: 'bg-slate-400', dotClass: 'bg-slate-400' },
+  { key: 'z2' as const, label: 'Z2', name: 'Aerobic Endurance', barClass: 'bg-emerald-500', dotClass: 'bg-emerald-500' },
+  { key: 'z3' as const, label: 'Z3', name: 'Aerobic Tempo', barClass: 'bg-amber-500', dotClass: 'bg-amber-500' },
+  { key: 'z4' as const, label: 'Z4', name: 'Lactate Threshold', barClass: 'bg-accent', dotClass: 'bg-accent' },
+  { key: 'z5' as const, label: 'Z5', name: 'VO2 Max Speed', barClass: 'bg-rose-600', dotClass: 'bg-rose-600' },
 ]
 
 function ActivityGpsMap({ gpsPath }: { gpsPath: Array<[number, number]> }) {
@@ -48,17 +62,17 @@ function ActivityGpsMap({ gpsPath }: { gpsPath: Array<[number, number]> }) {
     }).addTo(map)
 
     const line = L.polyline(gpsPath, {
-      color: '#C83219',
-      weight: 3.5,
+      color: '#E5481F',
+      weight: 4,
       opacity: 1,
-      lineJoin: 'miter',
-      lineCap: 'square',
+      lineJoin: 'round',
+      lineCap: 'round',
     }).addTo(map)
 
     L.circleMarker(gpsPath[0], {
-      radius: 5,
-      color: '#F5F2EA',
-      fillColor: '#141311',
+      radius: 5.5,
+      color: '#FFFFFF',
+      fillColor: '#10B981',
       fillOpacity: 1,
       weight: 2,
     })
@@ -66,9 +80,9 @@ function ActivityGpsMap({ gpsPath }: { gpsPath: Array<[number, number]> }) {
       .addTo(map)
 
     L.circleMarker(gpsPath[gpsPath.length - 1], {
-      radius: 5,
-      color: '#F5F2EA',
-      fillColor: '#C83219',
+      radius: 5.5,
+      color: '#FFFFFF',
+      fillColor: '#E5481F',
       fillOpacity: 1,
       weight: 2,
     })
@@ -83,15 +97,15 @@ function ActivityGpsMap({ gpsPath }: { gpsPath: Array<[number, number]> }) {
   }, [gpsPath])
 
   return (
-    <div className="relative pacelab-map border border-rule">
+    <div className="relative pacelab-map rounded-[12px] overflow-hidden border border-rule">
       <div ref={containerRef} className="w-full h-[360px] sm:h-[400px] z-0" />
-      <div className="absolute bottom-3 left-3 z-[400] flex items-center gap-4 px-3 py-1.5 bg-surface border border-rule font-mono text-[10px]">
+      <div className="absolute bottom-3 left-3 z-[400] flex items-center gap-3.5 px-3 py-1.5 rounded-[8px] bg-elevated/95 backdrop-blur-sm border border-rule font-mono text-[10px]">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 bg-ink" />
+          <span className="h-2 w-2 rounded-full bg-emerald-500" />
           Start
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 bg-accent" />
+          <span className="h-2 w-2 rounded-full bg-accent" />
           Finish
         </span>
       </div>
@@ -125,12 +139,12 @@ function ElevationChart({ profile, distanceKm }: { profile: number[]; distanceKm
   return (
     <div className="space-y-3">
       <div className="flex items-baseline justify-between text-xs">
-        <span className="text-muted">Elevation contour</span>
+        <span className="font-semibold text-ink">Elevation Profile</span>
         <span className="metric-num text-faint">
           {minElev} m &ndash; {maxElev} m
         </span>
       </div>
-      <div className="border-y border-rule py-3">
+      <div className="app-inset p-3">
         <svg
           viewBox="0 0 420 132"
           className="w-full h-32 text-ink"
@@ -143,7 +157,7 @@ function ElevationChart({ profile, distanceKm }: { profile: number[]; distanceKm
             x2="420"
             y2="14"
             stroke="currentColor"
-            strokeOpacity="0.1"
+            strokeOpacity="0.08"
             strokeDasharray="2 5"
           />
           <line
@@ -152,7 +166,7 @@ function ElevationChart({ profile, distanceKm }: { profile: number[]; distanceKm
             x2="420"
             y2="64"
             stroke="currentColor"
-            strokeOpacity="0.1"
+            strokeOpacity="0.08"
             strokeDasharray="2 5"
           />
           <line
@@ -161,15 +175,18 @@ function ElevationChart({ profile, distanceKm }: { profile: number[]; distanceKm
             x2="420"
             y2="114"
             stroke="currentColor"
-            strokeOpacity="0.2"
+            strokeOpacity="0.16"
           />
-          <polygon points={areaPoints} fill="currentColor" fillOpacity="0.07" />
-          <polyline
+          <polygon points={areaPoints} fill="var(--accent)" fillOpacity="0.1" />
+          <motion.polyline
             points={linePoints}
             fill="none"
             stroke="var(--accent)"
-            strokeWidth="2"
-            strokeLinejoin="miter"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+            initial={{ pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={{ duration: 0.9, ease: EASE_OUT_EXPO }}
           />
         </svg>
       </div>
@@ -238,20 +255,19 @@ export function ActivityDetailPage() {
 
   if (!activity) {
     return (
-      <div className="max-w-3xl mx-auto px-5 sm:px-8 py-20 space-y-6">
-        <h1 className="font-editorial text-4xl tracking-[-0.03em]">Activity not found</h1>
+      <PageShell className="max-w-3xl mx-auto px-5 py-20 space-y-5">
+        <h1 className="text-3xl font-bold tracking-[-0.03em]">Activity not found</h1>
         <p className="text-sm text-muted leading-relaxed">
-          This session is not in the currently loaded activity log. If it belongs to a Strava
-          account, connect Strava or return to your performance ledger.
+          This session is not in the currently loaded activity log.
         </p>
         <Link
           to="/dashboard"
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-accent hover:bg-accent-hover text-surface text-xs font-medium transition-colors duration-150"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Performance Ledger
+          Back to Performance
         </Link>
-      </div>
+      </PageShell>
     )
   }
 
@@ -325,36 +341,38 @@ export function ActivityDetailPage() {
   ]
 
   return (
-    <div className="max-w-7xl mx-auto px-5 sm:px-8 py-10 space-y-12">
-      {/* Top Utility Navigation Bar */}
-      <div className="pb-5 border-b border-rule flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
+    <PageShell className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* Top Action Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
         <Link
           to="/dashboard"
-          className="inline-flex items-center gap-2 text-muted hover:text-ink transition-colors duration-150"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-rule bg-elevated text-muted hover:text-ink transition-colors font-medium"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Performance Ledger
+          Back to Performance
         </Link>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
+        <div className="flex flex-wrap items-center gap-2">
+          <motion.button
+            whileTap={{ scale: 0.96 }}
             type="button"
             onClick={() => setShareOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-accent hover:bg-accent-hover text-surface transition-colors duration-150 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[9px] bg-accent hover:bg-accent-hover text-white font-semibold transition-colors cursor-pointer"
           >
             <Share2 className="h-3.5 w-3.5" />
-            Share
-          </button>
+            Share Studio
+          </motion.button>
 
           {activity.gpsPath && activity.gpsPath.length >= 2 && (
-            <button
+            <motion.button
+              whileTap={{ scale: 0.96 }}
               type="button"
               onClick={handleExportGpx}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-rule text-muted hover:border-ink hover:text-ink transition-colors duration-150 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[9px] border border-rule bg-elevated text-ink hover:border-ink transition-colors font-medium cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
               Export GPX
-            </button>
+            </motion.button>
           )}
 
           {activity.stravaId && (
@@ -362,25 +380,25 @@ export function ActivityDetailPage() {
               href={`https://www.strava.com/activities/${activity.stravaId}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 px-3 py-1.5 border border-rule text-muted hover:border-accent hover:text-accent transition-colors duration-150"
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-[9px] border border-rule bg-elevated text-muted hover:text-accent hover:border-accent/40 transition-colors font-medium"
             >
-              View on Strava
+              Strava
               <ArrowUpRight className="h-3.5 w-3.5" />
             </a>
           )}
 
-          <div className="inline-flex border border-rule divide-x divide-rule">
+          <div className="inline-flex rounded-[9px] border border-rule bg-elevated divide-x divide-rule overflow-hidden font-mono text-[11px]">
             {prevActivity ? (
               <Link
                 to={`/activity/${prevActivity.id}`}
                 title={`Newer: ${prevActivity.name}`}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-muted hover:text-ink transition-colors duration-150"
+                className="inline-flex items-center gap-1 px-2.5 py-2 text-muted hover:text-ink hover:bg-subtle transition-colors"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 Newer
               </Link>
             ) : (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1.5 text-faint opacity-50">
+              <span className="inline-flex items-center gap-1 px-2.5 py-2 text-faint opacity-45">
                 <ChevronLeft className="h-3.5 w-3.5" />
                 Newer
               </span>
@@ -389,13 +407,13 @@ export function ActivityDetailPage() {
               <Link
                 to={`/activity/${nextActivity.id}`}
                 title={`Older: ${nextActivity.name}`}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-muted hover:text-ink transition-colors duration-150"
+                className="inline-flex items-center gap-1 px-2.5 py-2 text-muted hover:text-ink hover:bg-subtle transition-colors"
               >
                 Older
                 <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             ) : (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1.5 text-faint opacity-50">
+              <span className="inline-flex items-center gap-1 px-2.5 py-2 text-faint opacity-45">
                 Older
                 <ChevronRight className="h-3.5 w-3.5" />
               </span>
@@ -404,119 +422,127 @@ export function ActivityDetailPage() {
         </div>
       </div>
 
-      {/* Activity Title & Metadata Header */}
-      <header className="pb-8 border-b border-rule space-y-4">
-        <div className="flex flex-wrap items-center gap-3 metric-num text-xs">
-          <span
-            className={`px-2 py-0.5 border ${
-              activity.isRun ? 'border-accent text-accent' : 'border-rule text-muted'
-            }`}
-          >
-            {activity.sportLabel}
-          </span>
-          <span className="text-muted">{activity.date}</span>
-          <span className="text-faint">&middot;</span>
-          <span className="text-muted">{activity.location}</span>
-          <span className="text-faint">&middot;</span>
-          <span className="text-faint">{activity.coordinatesLabel}</span>
-          {isLoadingDetail && (
-            <span className="inline-flex items-center gap-1.5 text-accent ml-auto">
-              <Loader2 className="h-3 w-3 animate-spin" />
-              Loading Strava splits &amp; metadata
+      {/* Title & Metadata Card */}
+      <header className="app-card p-6 space-y-5">
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2.5 metric-num text-xs">
+            <span
+              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-medium ${
+                activity.isRun ? 'bg-accent/12 text-accent' : 'bg-subtle text-muted'
+              }`}
+            >
+              <SportIcon category={activity.sportCategory} className="h-3.5 w-3.5" />
+              {activity.sportLabel}
             </span>
+            <span className="inline-flex items-center gap-1 text-muted">
+              <Calendar className="h-3.5 w-3.5 text-faint" />
+              {activity.date}
+            </span>
+            <span className="inline-flex items-center gap-1 text-muted">
+              <MapPin className="h-3.5 w-3.5 text-faint" />
+              {activity.location}
+            </span>
+            <span className="inline-flex items-center gap-1 text-faint">
+              <Compass className="h-3.5 w-3.5" />
+              {activity.coordinatesLabel}
+            </span>
+            {isLoadingDetail && (
+              <span className="inline-flex items-center gap-1.5 text-accent ml-auto">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Loading Strava splits...
+              </span>
+            )}
+          </div>
+
+          <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-[-0.035em] leading-tight">
+            {activity.name}
+          </h1>
+
+          {activity.description && (
+            <p className="text-sm text-muted max-w-3xl leading-relaxed">{activity.description}</p>
           )}
+          {detailNotice && <p className="metric-num text-xs text-faint">{detailNotice}</p>}
         </div>
 
-        <h1 className="font-editorial font-normal text-4xl sm:text-5xl lg:text-[60px] leading-[0.98] tracking-[-0.03em]">
-          {activity.name}
-        </h1>
+        {/* 5-Column Core Telemetry Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 pt-2">
+          <div className="app-inset p-4">
+            <p className="inline-flex items-center gap-1.5 text-xs text-faint">
+              <Route className="h-3.5 w-3.5" />
+              Distance
+            </p>
+            <p className="mt-1.5 metric-num text-2xl font-semibold">
+              {activity.distanceKm > 0 ? activity.distanceKm.toFixed(2) : 'Indoor'}
+              {activity.distanceKm > 0 && (
+                <span className="text-xs font-normal text-faint ml-1">km</span>
+              )}
+            </p>
+          </div>
 
-        {activity.description && (
-          <p className="text-sm sm:text-base text-muted max-w-3xl leading-[1.7] pt-1">
-            {activity.description}
-          </p>
-        )}
+          <div className="app-inset p-4">
+            <p className="inline-flex items-center gap-1.5 text-xs text-faint">
+              <Clock className="h-3.5 w-3.5" />
+              Moving time
+            </p>
+            <p className="mt-1.5 metric-num text-2xl font-semibold">
+              {formatDuration(activity.movingTimeSec)}
+            </p>
+          </div>
 
-        {detailNotice && (
-          <p className="metric-num text-xs text-faint">{detailNotice}</p>
-        )}
+          <div className="app-inset p-4">
+            <p className="inline-flex items-center gap-1.5 text-xs text-faint">
+              <Gauge className="h-3.5 w-3.5" />
+              {activity.isRun ? 'Average pace' : activity.sportCategory === 'Swim' ? 'Swim pace' : 'Average speed'}
+            </p>
+            <p className="mt-1.5 metric-num text-2xl font-semibold">
+              {formatActivityPrimaryMetric(activity).split(' ')[0]}
+              <span className="text-xs font-normal text-faint ml-1">
+                {formatActivityPrimaryMetric(activity).split(' ').slice(1).join(' ')}
+              </span>
+            </p>
+          </div>
+
+          <div className="app-inset p-4">
+            <p className="inline-flex items-center gap-1.5 text-xs text-faint">
+              <HeartPulse className="h-3.5 w-3.5 text-accent" />
+              Heart rate
+            </p>
+            <p className="mt-1.5 metric-num text-2xl font-semibold text-accent">
+              {activity.avgHr}
+              <span className="text-xs font-normal text-faint ml-1">/ {activity.maxHr}</span>
+            </p>
+          </div>
+
+          <div className="app-inset p-4">
+            <p className="inline-flex items-center gap-1.5 text-xs text-faint">
+              <Mountain className="h-3.5 w-3.5 text-emerald-500" />
+              Elevation gain
+            </p>
+            <p className="mt-1.5 metric-num text-2xl font-semibold">
+              {activity.elevationGainM}
+              <span className="text-xs font-normal text-faint ml-1">m</span>
+            </p>
+          </div>
+        </div>
       </header>
 
-      {/* Core 5-Column Telemetry Strip */}
-      <section
-        aria-label="Session telemetry"
-        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 border-b border-rule pb-10 gap-y-8 lg:divide-x divide-rule"
-      >
-        <div className="lg:pr-6">
-          <p className="text-xs text-faint">Distance</p>
-          <p className="mt-2 font-editorial text-4xl tracking-[-0.03em] leading-none">
-            <span className="metric-num font-normal">
-              {activity.distanceKm > 0 ? activity.distanceKm.toFixed(2) : 'Indoor'}
-            </span>
-            {activity.distanceKm > 0 && (
-              <span className="text-xs font-mono text-faint ml-1">km</span>
-            )}
-          </p>
-        </div>
-
-        <div className="pl-5 lg:px-6">
-          <p className="text-xs text-faint">Moving time</p>
-          <p className="mt-2 font-editorial text-4xl tracking-[-0.03em] leading-none">
-            <span className="metric-num font-normal">{formatDuration(activity.movingTimeSec)}</span>
-          </p>
-        </div>
-
-        <div className="lg:px-6">
-          <p className="text-xs text-faint">
-            {activity.isRun ? 'Average pace' : activity.sportCategory === 'Swim' ? 'Swim pace' : 'Average speed'}
-          </p>
-          <p className="mt-2 font-editorial text-4xl tracking-[-0.03em] leading-none">
-            <span className="metric-num font-normal">
-              {formatActivityPrimaryMetric(activity).split(' ')[0]}
-            </span>
-            <span className="text-xs font-mono text-faint ml-1">
-              {formatActivityPrimaryMetric(activity).split(' ').slice(1).join(' ')}
-            </span>
-          </p>
-        </div>
-
-        <div className="pl-5 sm:pl-0 lg:px-6">
-          <p className="text-xs text-faint">Heart rate (avg / max)</p>
-          <p className="mt-2 font-editorial text-4xl tracking-[-0.03em] leading-none text-accent">
-            <span className="metric-num font-normal">{activity.avgHr}</span>
-            <span className="text-sm font-mono text-faint ml-1">/ {activity.maxHr}</span>
-          </p>
-          {!activity.hasHeartRate && (
-            <p className="mt-1.5 metric-num text-[10px] text-faint">Estimated from sport</p>
-          )}
-        </div>
-
-        <div className="lg:pl-6">
-          <p className="text-xs text-faint">Elevation gain</p>
-          <p className="mt-2 font-editorial text-4xl tracking-[-0.03em] leading-none">
-            <span className="metric-num font-normal">{activity.elevationGainM}</span>
-            <span className="text-xs font-mono text-faint ml-1">m</span>
-          </p>
-        </div>
-      </section>
-
-      {/* Asymmetric 7/5 Route Plate & Elevation / Specification Split */}
-      <section className="grid lg:grid-cols-12 border-b border-rule pb-12 gap-10 lg:gap-0">
-        {/* Left: Interactive Map or Cartographic SVG Plate */}
-        <div className="lg:col-span-7 lg:pr-10 lg:border-r border-rule space-y-4">
-          <div className="flex items-baseline justify-between">
-            <h2 className="font-editorial text-2xl sm:text-[28px] tracking-[-0.025em]">
+      {/* Route Map + Elevation & Spec Sheet */}
+      <section className="grid lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-7 app-card p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="inline-flex items-center gap-2 text-base font-bold">
+              <Map className="h-4 w-4 text-accent" />
               {activity.gpsPath && activity.gpsPath.length >= 2
-                ? 'Recorded GPS route'
+                ? 'Recorded GPS Route'
                 : activity.distanceKm > 0
-                  ? 'Route trace plate'
-                  : 'Indoor session'}
+                  ? 'Route Trace'
+                  : 'Indoor Session'}
             </h2>
             <span className="metric-num text-xs text-faint">
               {activity.gpsPath && activity.gpsPath.length >= 2
                 ? `${activity.gpsPath.length} GPS points`
                 : dataSource === 'mock'
-                  ? 'Sample trace geometry'
+                  ? 'Sample trace'
                   : 'No GPS stream'}
             </span>
           </div>
@@ -524,100 +550,63 @@ export function ActivityDetailPage() {
           {activity.gpsPath && activity.gpsPath.length >= 2 ? (
             <ActivityGpsMap gpsPath={activity.gpsPath} />
           ) : activity.distanceKm > 0 ? (
-            <div className="border border-rule p-6 space-y-4">
+            <div className="app-inset p-6 space-y-3">
               <svg
                 viewBox="0 0 400 300"
-                className="w-full h-72 sm:h-80 text-ink"
+                className="w-full h-72 text-ink"
                 role="img"
                 aria-label={`Route trace for ${activity.name}`}
               >
-                <path
-                  d="M 12 24 L 12 12 L 24 12 M 376 12 L 388 12 L 388 24 M 12 276 L 12 288 L 24 288 M 376 288 L 388 288 L 388 276"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeOpacity="0.28"
-                  strokeWidth="1"
-                />
-                <line
-                  x1="200"
-                  y1="16"
-                  x2="200"
-                  y2="284"
-                  stroke="currentColor"
-                  strokeOpacity="0.09"
-                  strokeDasharray="2 6"
-                />
-                <line
-                  x1="16"
-                  y1="150"
-                  x2="384"
-                  y2="150"
-                  stroke="currentColor"
-                  strokeOpacity="0.09"
-                  strokeDasharray="2 6"
-                />
-                <path
+                <motion.path
                   d={activity.svgPath}
                   fill="none"
                   stroke="var(--accent)"
-                  strokeWidth="3"
-                  strokeLinecap="square"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
                   strokeLinejoin="round"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 1.2, ease: EASE_OUT_EXPO }}
                 />
-                <rect
-                  x={activity.startPoint[0] - 4.5}
-                  y={activity.startPoint[1] - 4.5}
-                  width="9"
-                  height="9"
-                  fill="currentColor"
+                <circle
+                  cx={activity.startPoint[0]}
+                  cy={activity.startPoint[1]}
+                  r="5"
+                  fill="var(--emerald)"
                 />
                 <circle
                   cx={activity.endPoint[0]}
                   cy={activity.endPoint[1]}
-                  r="4.5"
+                  r="5"
                   fill="var(--accent)"
                 />
               </svg>
-              <div className="flex items-center justify-between pt-3 border-t border-rule metric-num text-[11px] text-faint">
-                <span>{activity.coordinatesLabel}</span>
-                <span className="inline-flex items-center gap-4">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 bg-ink" />
-                    Start
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 bg-accent" />
-                    Finish
-                  </span>
-                </span>
-              </div>
             </div>
           ) : (
-            <div className="border border-rule p-8 space-y-3">
-              <p className="font-editorial text-2xl tracking-[-0.02em]">
-                Stationary / indoor training log
-              </p>
-              <p className="text-sm text-muted leading-relaxed max-w-md">
-                This {activity.sportLabel.toLowerCase()} session has no outdoor GPS trace. Its
-                duration and heart-rate distribution are still included in your multi-sport zone
-                load.
+            <div className="app-inset p-8 space-y-2">
+              <p className="text-base font-semibold">Stationary / indoor training log</p>
+              <p className="text-sm text-muted max-w-md">
+                This {activity.sportLabel.toLowerCase()} session has no GPS trace. Its duration and
+                heart-rate distribution are included in your multi-sport zone load.
               </p>
             </div>
           )}
         </div>
 
-        {/* Right: Elevation Profile & Session Specification Table */}
-        <div className="lg:col-span-5 lg:pl-10 flex flex-col justify-between gap-8">
+        <div className="lg:col-span-5 app-card p-5 flex flex-col justify-between gap-6">
           {hasElevationVariance && (
             <ElevationChart profile={activity.elevationProfile} distanceKm={activity.distanceKm} />
           )}
 
           <div className="space-y-3">
-            <h2 className="font-editorial text-2xl tracking-[-0.02em]">Session ledger</h2>
-            <dl className="border-t border-rule divide-y divide-rule text-sm">
+            <h2 className="inline-flex items-center gap-2 text-base font-bold">
+              <ListChecks className="h-4 w-4 text-muted" />
+              Session Details
+            </h2>
+            <dl className="divide-y divide-rule border-t border-rule text-sm">
               {specs.map((row) => (
-                <div key={row.label} className="py-3 flex items-baseline justify-between gap-4">
-                  <dt className="text-xs text-faint">{row.label}</dt>
+                <div key={row.label} className="py-2.5 flex items-baseline justify-between gap-4">
+                  <dt className="text-xs text-muted">{row.label}</dt>
                   <dd className="metric-num text-xs font-medium text-ink text-right">
                     {row.value}
                   </dd>
@@ -628,97 +617,100 @@ export function ActivityDetailPage() {
         </div>
       </section>
 
-      {/* Heart-Rate Zone Distribution */}
-      <section className="space-y-6 border-b border-rule pb-12">
-        <div className="flex flex-wrap items-baseline justify-between gap-4">
+      {/* Heart-Rate Zone Distribution Card */}
+      <section className="app-card p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-editorial text-2xl sm:text-3xl tracking-[-0.025em]">
-              Heart-rate zone distribution
+            <h2 className="inline-flex items-center gap-2 text-lg font-bold">
+              <HeartPulse className="h-4 w-4 text-accent" />
+              Heart-Rate Zone Distribution
             </h2>
-            <p className="mt-1 text-xs text-muted">
+            <p className="text-xs text-muted mt-0.5">
               {lowIntensityPct}% low intensity (Z1–Z2) &middot; {highIntensityPct}% moderate–high
               (Z3–Z5)
             </p>
           </div>
           <Link
             to="/zones"
-            className="inline-flex items-center gap-1 metric-num text-xs text-accent hover:underline underline-offset-4"
+            className="inline-flex items-center gap-1 metric-num text-xs text-accent hover:underline"
           >
             Calibrate zones
             <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
-        <div className="h-3 w-full flex bg-ink/8">
-          {ZONE_ROWS.map((z) => {
+        <div className="h-3 w-full rounded-full overflow-hidden flex bg-subtle">
+          {ZONE_ROWS.map((z, idx) => {
             const mins = activity.zones[z.key]
             const pct = (mins / totalZoneMins) * 100
             return (
-              <div
+              <motion.div
                 key={z.key}
+                initial={{ width: 0 }}
+                animate={{ width: `${pct}%` }}
+                transition={{ duration: 0.5, delay: idx * 0.06, ease: EASE_OUT_EXPO }}
                 className={z.barClass}
-                style={{ width: `${pct}%` }}
                 title={`${z.label} ${z.name}: ${mins} min`}
               />
             )
           })}
         </div>
 
-        <div className="grid sm:grid-cols-5 border-y border-rule divide-y sm:divide-y-0 sm:divide-x divide-rule">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           {ZONE_ROWS.map((z) => {
             const mins = activity.zones[z.key]
             const pct = Math.round((mins / totalZoneMins) * 100)
             return (
-              <div key={z.key} className="py-4 sm:px-4 first:sm:pl-0 last:sm:pr-0 space-y-1.5">
+              <div key={z.key} className="app-inset p-3.5 space-y-1">
                 <div className="flex items-center justify-between metric-num text-xs">
-                  <span className={z.key === 'z5' ? 'text-accent font-medium' : 'font-medium'}>
+                  <span className="inline-flex items-center gap-1.5 font-semibold">
+                    <span className={`h-2 w-2 rounded-full ${z.dotClass}`} />
                     {z.label}
                   </span>
                   <span className="text-faint">{pct}%</span>
                 </div>
-                <p className="text-xs text-muted">{z.name}</p>
-                <p className="metric-num text-lg font-medium">{mins} min</p>
+                <p className="text-[11px] text-muted truncate">{z.name}</p>
+                <p className="metric-num text-lg font-semibold">{mins} min</p>
               </div>
             )
           })}
         </div>
       </section>
 
-      {/* Kilometer Splits Table */}
+      {/* Kilometer Splits Card */}
       {activity.splits.length > 0 && (
-        <section className="space-y-5">
-          <div className="flex flex-wrap items-baseline justify-between gap-4">
+        <section className="app-card overflow-hidden">
+          <div className="p-5 sm:p-6 border-b border-rule flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-editorial text-2xl sm:text-3xl tracking-[-0.025em]">
-                Kilometer splits
+              <h2 className="inline-flex items-center gap-2 text-lg font-bold">
+                <Timer className="h-4 w-4 text-muted" />
+                Kilometer Splits
               </h2>
-              <p className="mt-1 text-xs text-muted">
+              <p className="text-xs text-muted mt-0.5">
                 {activity.hasOfficialSplits
                   ? 'Official metric splits from Strava.'
                   : dataSource === 'strava'
                     ? 'Summary split estimate.'
                     : 'Sample kilometer splits.'}{' '}
-                Fastest kilometer highlighted in vermilion ({formatPace(fastestSplit)} /km).
+                Fastest split highlighted ({formatPace(fastestSplit)} /km).
               </p>
             </div>
-            <span className="metric-num text-xs text-faint">
-              {activity.splits.length} splits
-            </span>
+            <span className="metric-num text-xs text-faint">{activity.splits.length} splits</span>
           </div>
 
-          <div className="overflow-x-auto border-y border-rule">
+          <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-rule font-mono text-[11px] text-faint">
+              <thead className="border-b border-rule bg-subtle/50 font-mono text-[11px] text-faint">
                 <tr>
-                  <th className="py-3 pr-4 font-normal w-20">Split</th>
-                  <th className="px-4 py-3 font-normal">Relative speed</th>
-                  <th className="px-4 py-3 font-normal text-right w-28">Pace</th>
-                  <th className="px-4 py-3 font-normal text-right w-24">Avg HR</th>
-                  <th className="pl-4 py-3 font-normal text-right w-24">Elev &Delta;</th>
+                  <th className="py-3 pl-5 pr-4 font-medium w-20">Split</th>
+                  <th className="px-4 py-3 font-medium">Relative speed</th>
+                  <th className="px-4 py-3 font-medium text-right w-28">Pace</th>
+                  <th className="px-4 py-3 font-medium text-right w-24">Avg HR</th>
+                  <th className="pl-4 pr-5 py-3 font-medium text-right w-24">Elev &Delta;</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-rule metric-num text-xs">
-                {activity.splits.map((split) => {
+                {activity.splits.map((split, idx) => {
                   const range = Math.max(slowestSplit - fastestSplit, 12)
                   const speedPct = Math.max(
                     24,
@@ -730,26 +722,32 @@ export function ActivityDetailPage() {
                   const isFastest = split.paceSec === fastestSplit
                   return (
                     <tr key={split.km}>
-                      <td className="py-3 pr-4 text-faint">
+                      <td className="py-3 pl-5 pr-4 text-faint">
                         KM {String(split.km).padStart(2, '0')}
                       </td>
                       <td className="px-4 py-3">
-                        <div className="h-2 w-full max-w-md bg-ink/8">
-                          <div
-                            className={isFastest ? 'h-full bg-accent' : 'h-full bg-ink/70'}
-                            style={{ width: `${speedPct}%` }}
+                        <div className="h-2 w-full max-w-md rounded-full bg-subtle overflow-hidden">
+                          <motion.div
+                            initial={{ width: 0 }}
+                            animate={{ width: `${speedPct}%` }}
+                            transition={{
+                              duration: 0.4,
+                              delay: Math.min(idx * 0.025, 0.35),
+                              ease: EASE_OUT_EXPO,
+                            }}
+                            className={`h-full rounded-full ${isFastest ? 'bg-accent' : 'bg-ink/70'}`}
                           />
                         </div>
                       </td>
                       <td
-                        className={`px-4 py-3 text-right font-medium ${
+                        className={`px-4 py-3 text-right font-semibold ${
                           isFastest ? 'text-accent' : 'text-ink'
                         }`}
                       >
                         {formatPace(split.paceSec)} /km
                       </td>
                       <td className="px-4 py-3 text-right text-muted">{split.avgHr} bpm</td>
-                      <td className="pl-4 py-3 text-right text-muted">
+                      <td className="pl-4 pr-5 py-3 text-right text-muted">
                         {split.elevationDelta > 0
                           ? `+${split.elevationDelta} m`
                           : `${split.elevationDelta} m`}
@@ -763,9 +761,11 @@ export function ActivityDetailPage() {
         </section>
       )}
 
-      {shareOpen && (
-        <ActivityShareModal activity={activity} onClose={() => setShareOpen(false)} />
-      )}
-    </div>
+      <AnimatePresence>
+        {shareOpen && (
+          <ActivityShareModal activity={activity} onClose={() => setShareOpen(false)} />
+        )}
+      </AnimatePresence>
+    </PageShell>
   )
 }

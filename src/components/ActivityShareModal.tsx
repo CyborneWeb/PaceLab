@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { motion } from 'motion/react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -16,6 +17,7 @@ import {
   X,
 } from 'lucide-react'
 import type { ActivityItem } from '../data/mockRuns'
+import { EASE_OUT_EXPO, SPRING_SNAPPY } from './MotionPrimitives'
 import {
   ACCENT_PRESETS,
   ASPECT_PRESETS,
@@ -87,12 +89,10 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
   const [copiedText, setCopiedText] = useState(false)
   const [fontsLoadedTick, setFontsLoadedTick] = useState(0)
 
-  // GPX animation playback state
   const [isPlaying, setIsPlaying] = useState<boolean>(true)
   const [animProgress, setAnimProgress] = useState<number>(0)
   const [isRecordingVideo, setIsRecordingVideo] = useState<boolean>(false)
 
-  // Direct pointer drag for repositioning route on canvas
   const dragRef = useRef<{
     active: boolean
     startX: number
@@ -137,7 +137,6 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
     return `pacelab-${activity.date}-${slug || 'activity'}`
   }, [config.customTitle, activity.name, activity.date])
 
-  // Cleanup uploaded photo object URLs on unmount
   useEffect(() => {
     return () => {
       for (const p of photosRef.current) {
@@ -146,7 +145,6 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
     }
   }, [])
 
-  // Wait for web fonts
   useEffect(() => {
     let active = true
     if (document.fonts?.ready) {
@@ -159,7 +157,6 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
     }
   }, [])
 
-  // Escape to close + lock body scroll
   useEffect(() => {
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -173,7 +170,6 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
     }
   }, [onClose, isRecordingVideo])
 
-  // Animation loop
   useEffect(() => {
     if (isRecordingVideo) return
     if (config.animationMode === 'static' || !config.showRoute) {
@@ -210,7 +206,6 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
     return () => cancelAnimationFrame(rafId)
   }, [isPlaying, config.animationMode, config.animationDurationSec, config.showRoute, isRecordingVideo])
 
-  // Redraw canvas on any change
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
@@ -237,7 +232,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
       setAnimProgress(1)
       setIsPlaying(false)
     }
-    setStatusMessage(`Applied "${preset.name}" preset.`)
+    setStatusMessage(`Applied "${preset.name}"`)
   }
 
   const handleReplay = () => {
@@ -288,7 +283,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
           })
           return next
         })
-        setStatusMessage(`Added ${file.name}.`)
+        setStatusMessage(`Added ${file.name}`)
       }
       img.src = url
     })
@@ -313,7 +308,6 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
     })
   }
 
-  // Drag route directly on preview canvas
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (!config.showRoute || isRecordingVideo) return
     e.currentTarget.setPointerCapture(e.pointerId)
@@ -348,7 +342,6 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
   const getStillPngBlob = useCallback(async (): Promise<Blob> => {
     const canvas = canvasRef.current
     if (!canvas) throw new Error('Share preview canvas is not ready.')
-    // Render complete route for still PNG export
     renderShareCardToCanvas(canvas, activity, config, photoImages, normalizedRoutePoints, 1)
     return new Promise((resolve, reject) => {
       canvas.toBlob(
@@ -373,9 +366,9 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
       link.click()
       document.body.removeChild(link)
       URL.revokeObjectURL(url)
-      setStatusMessage('PNG downloaded.')
+      setStatusMessage('PNG downloaded')
     } catch (err) {
-      setStatusMessage(err instanceof Error ? err.message : 'Download failed.')
+      setStatusMessage(err instanceof Error ? err.message : 'Download failed')
     }
   }
 
@@ -387,10 +380,10 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
       const blob = await getStillPngBlob()
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
       setCopiedImage(true)
-      setStatusMessage('Image copied to clipboard.')
+      setStatusMessage('Copied to clipboard')
       setTimeout(() => setCopiedImage(false), 2000)
     } catch (err) {
-      setStatusMessage(err instanceof Error ? err.message : 'Could not copy image.')
+      setStatusMessage(err instanceof Error ? err.message : 'Could not copy image')
     }
   }
 
@@ -398,10 +391,10 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
     try {
       await navigator.clipboard.writeText(captionText)
       setCopiedText(true)
-      setStatusMessage('Caption text copied.')
+      setStatusMessage('Caption copied')
       setTimeout(() => setCopiedText(false), 2000)
     } catch {
-      setStatusMessage('Could not copy caption text.')
+      setStatusMessage('Could not copy caption')
     }
   }
 
@@ -433,13 +426,13 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
   const handleExportVideo = async () => {
     const canvas = canvasRef.current
     if (!canvas || typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
-      setStatusMessage('Animated video recording is not supported in this browser.')
+      setStatusMessage('Video recording not supported in this browser.')
       return
     }
 
     setIsRecordingVideo(true)
     setIsPlaying(false)
-    setStatusMessage('Recording animated route video...')
+    setStatusMessage('Recording animated route...')
 
     try {
       const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
@@ -503,9 +496,9 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
       link.click()
       document.body.removeChild(link)
       URL.revokeObjectURL(url)
-      setStatusMessage('Animated WebM video downloaded.')
+      setStatusMessage('Animated WebM downloaded')
     } catch (err) {
-      setStatusMessage(err instanceof Error ? err.message : 'Video export failed.')
+      setStatusMessage(err instanceof Error ? err.message : 'Video export failed')
     } finally {
       setIsRecordingVideo(false)
     }
@@ -515,8 +508,12 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
     PHOTO_PLACEMENT_OPTIONS.find((opt) => opt.id === config.photoPlacement)?.slots ?? 0
 
   return (
-    <div
-      className="fixed inset-0 z-50 bg-ink/60 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-5 overflow-y-auto"
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.18 }}
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label="Share activity studio"
@@ -524,15 +521,21 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
         if (e.target === e.currentTarget && !isRecordingVideo) onClose()
       }}
     >
-      <div className="w-full max-w-6xl bg-surface text-ink border border-rule flex flex-col max-h-[94vh] overflow-hidden">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 14 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96, y: 10 }}
+        transition={{ duration: 0.26, ease: EASE_OUT_EXPO }}
+        className="w-full max-w-6xl bg-elevated text-ink border border-rule-strong rounded-[16px] flex flex-col max-h-[94vh] overflow-hidden shadow-2xl"
+      >
         {/* Header */}
         <div className="px-5 py-3.5 border-b border-rule flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <p className="font-mono text-[11px] text-faint">
+            <p className="metric-num text-[11px] text-faint">
               Share Studio &middot; {activity.sportLabel} &middot; {activeAspect.width}&times;
               {activeAspect.height}
             </p>
-            <h2 className="font-editorial text-xl sm:text-2xl tracking-[-0.02em] truncate">
+            <h2 className="text-lg sm:text-xl font-bold tracking-[-0.025em] truncate">
               {activity.name}
             </h2>
           </div>
@@ -544,11 +547,10 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                 setConfig(createDefaultShareConfig(activity))
                 setAnimProgress(0)
                 setIsPlaying(true)
-                setStatusMessage('Reset to defaults.')
+                setStatusMessage('Reset to defaults')
               }}
               disabled={isRecordingVideo}
-              title="Reset all customizations"
-              className="h-8 px-2.5 border border-rule font-mono text-[11px] text-muted hover:border-ink hover:text-ink transition-colors cursor-pointer disabled:opacity-40"
+              className="h-8 px-3 rounded-[8px] border border-rule bg-subtle/60 text-xs font-medium text-muted hover:text-ink transition-colors cursor-pointer disabled:opacity-40"
             >
               Reset
             </button>
@@ -557,20 +559,20 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
               onClick={onClose}
               disabled={isRecordingVideo}
               aria-label="Close share studio"
-              className="h-8 w-8 flex items-center justify-center border border-rule text-muted hover:border-ink hover:text-ink transition-colors cursor-pointer disabled:opacity-40"
+              className="h-8 w-8 rounded-[8px] border border-rule bg-subtle/60 flex items-center justify-center text-muted hover:text-ink transition-colors cursor-pointer disabled:opacity-40"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        {/* 2-Column Studio Body */}
+        {/* 2-Column Body */}
         <div className="flex-1 grid lg:grid-cols-12 overflow-y-auto lg:overflow-hidden">
-          {/* Left: Live Interactive Canvas Stage */}
-          <div className="lg:col-span-7 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-rule bg-ink/[0.04]">
+          {/* Left: Live Canvas Stage */}
+          <div className="lg:col-span-7 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-rule bg-surface">
             <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 min-h-[360px] overflow-hidden">
               <div
-                className="relative border border-rule flex items-center justify-center max-h-[54vh]"
+                className="relative rounded-[10px] overflow-hidden border border-rule-strong flex items-center justify-center max-h-[54vh] shadow-md"
                 style={
                   config.surface === 'transparent'
                     ? {
@@ -595,16 +597,15 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
               </div>
 
               {config.showRoute && (
-                <p className="mt-2.5 font-mono text-[11px] text-faint">
+                <p className="mt-2.5 metric-num text-[11px] text-faint">
                   Drag directly on preview to move route &middot; Scale{' '}
                   {Math.round(config.routeScale * 100)}%
                 </p>
               )}
             </div>
 
-            {/* Playback & Export Controls */}
-            <div className="px-5 py-3.5 border-t border-rule bg-surface space-y-3">
-              {/* GPX Animation Scrubber */}
+            {/* Playback & Export Footer */}
+            <div className="px-5 py-3.5 border-t border-rule bg-elevated space-y-3">
               {config.showRoute && (
                 <div className="flex items-center gap-2.5">
                   <button
@@ -621,7 +622,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                       }
                     }}
                     disabled={isRecordingVideo}
-                    className="h-7 px-2.5 border border-rule inline-flex items-center gap-1.5 font-mono text-[11px] text-ink hover:border-ink transition-colors cursor-pointer"
+                    className="h-7 px-2.5 rounded-[7px] border border-rule bg-subtle inline-flex items-center gap-1.5 text-[11px] font-medium text-ink hover:border-ink transition-colors cursor-pointer"
                   >
                     {isPlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
                     {isPlaying ? 'Pause' : 'Animate'}
@@ -631,8 +632,8 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                     type="button"
                     onClick={handleReplay}
                     disabled={isRecordingVideo}
-                    title="Replay GPX path animation"
-                    className="h-7 w-7 border border-rule flex items-center justify-center text-muted hover:border-ink hover:text-ink transition-colors cursor-pointer"
+                    title="Replay GPX animation"
+                    className="h-7 w-7 rounded-[7px] border border-rule bg-subtle flex items-center justify-center text-muted hover:text-ink transition-colors cursor-pointer"
                   >
                     <RotateCcw className="h-3 w-3" />
                   </button>
@@ -661,25 +662,26 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                 </div>
               )}
 
-              {/* Export Actions */}
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <button
+                  <motion.button
+                    whileTap={{ scale: 0.96 }}
                     type="button"
                     onClick={() => void handleDownloadPng()}
                     disabled={isRecordingVideo}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-accent hover:bg-accent-hover text-surface font-mono text-xs transition-colors cursor-pointer disabled:opacity-40"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-40"
                   >
                     <Download className="h-3.5 w-3.5" />
                     PNG
-                  </button>
+                  </motion.button>
 
                   {config.showRoute && (
-                    <button
+                    <motion.button
+                      whileTap={{ scale: 0.96 }}
                       type="button"
                       onClick={() => void handleExportVideo()}
                       disabled={isRecordingVideo}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-ink text-ink hover:bg-ink hover:text-surface font-mono text-xs transition-colors cursor-pointer disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] bg-ink text-surface text-xs font-semibold transition-opacity hover:opacity-90 cursor-pointer disabled:opacity-40"
                     >
                       {isRecordingVideo ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -687,16 +689,20 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                         <Film className="h-3.5 w-3.5" />
                       )}
                       {isRecordingVideo ? 'Recording...' : 'Video (.webm)'}
-                    </button>
+                    </motion.button>
                   )}
 
                   <button
                     type="button"
                     onClick={() => void handleCopyImage()}
                     disabled={isRecordingVideo}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 border border-rule text-muted hover:border-ink hover:text-ink font-mono text-xs transition-colors cursor-pointer disabled:opacity-40"
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[8px] border border-rule bg-subtle/60 text-xs font-medium text-ink hover:border-ink transition-colors cursor-pointer disabled:opacity-40"
                   >
-                    {copiedImage ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedImage ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-500" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
                     {copiedImage ? 'Copied' : 'Copy'}
                   </button>
 
@@ -705,7 +711,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                       type="button"
                       onClick={() => void handleNativeShare()}
                       disabled={isRecordingVideo}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 border border-rule text-muted hover:border-ink hover:text-ink font-mono text-xs transition-colors cursor-pointer disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[8px] border border-rule bg-subtle/60 text-xs font-medium text-ink hover:border-ink transition-colors cursor-pointer disabled:opacity-40"
                     >
                       <Share2 className="h-3.5 w-3.5" />
                       Share
@@ -714,15 +720,15 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                 </div>
 
                 {statusMessage && (
-                  <span className="font-mono text-[11px] text-faint">{statusMessage}</span>
+                  <span className="metric-num text-[11px] text-faint">{statusMessage}</span>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Right: 5-Tab Studio Inspector */}
-          <div className="lg:col-span-5 flex flex-col lg:overflow-hidden bg-surface">
-            <div className="grid grid-cols-5 border-b border-rule font-mono text-[11px]">
+          {/* Right: Spring-Tabbed Inspector */}
+          <div className="lg:col-span-5 flex flex-col lg:overflow-hidden bg-elevated">
+            <div className="p-2 border-b border-rule bg-subtle/40 grid grid-cols-5 gap-1">
               {(
                 [
                   ['presets', 'Presets'],
@@ -731,33 +737,42 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                   ['style', 'Style'],
                   ['data', 'Data'],
                 ] as const
-              ).map(([tabId, label]) => (
-                <button
-                  key={tabId}
-                  type="button"
-                  onClick={() => setActiveTab(tabId)}
-                  className={`py-3 border-b-2 transition-colors cursor-pointer ${
-                    activeTab === tabId
-                      ? 'border-accent text-ink font-medium'
-                      : 'border-transparent text-muted hover:text-ink'
-                  }`}
-                >
-                  {label}
-                  {tabId === 'photos' && photos.length > 0 ? ` (${photos.length})` : ''}
-                </button>
-              ))}
+              ).map(([tabId, label]) => {
+                const isActive = activeTab === tabId
+                return (
+                  <button
+                    key={tabId}
+                    type="button"
+                    onClick={() => setActiveTab(tabId)}
+                    className={`relative py-2 rounded-[7px] text-[11px] font-semibold transition-colors cursor-pointer ${
+                      isActive ? 'text-ink' : 'text-muted hover:text-ink'
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="share-modal-tab-pill"
+                        transition={SPRING_SNAPPY}
+                        className="absolute inset-0 rounded-[7px] bg-elevated border border-rule shadow-xs"
+                      />
+                    )}
+                    <span className="relative z-10">
+                      {label}
+                      {tabId === 'photos' && photos.length > 0 ? ` (${photos.length})` : ''}
+                    </span>
+                  </button>
+                )
+              })}
             </div>
 
-            <div className="p-5 space-y-6 lg:overflow-y-auto flex-1">
-              {/* TAB 1: READY-MADE PRESETS */}
+            <div className="p-5 space-y-5 lg:overflow-y-auto flex-1">
+              {/* TAB 1: PRESETS */}
               {activeTab === 'presets' && (
                 <>
-                  <div className="space-y-3">
+                  <div className="space-y-2.5">
                     <div>
-                      <p className="text-xs font-medium text-ink">Ready-made presets</p>
+                      <p className="text-xs font-bold text-ink">Ready-made presets</p>
                       <p className="text-xs text-muted mt-0.5">
-                        Choose a starting template, then fine-tune route, photos, or data in the
-                        other tabs.
+                        Pick a template, then customize route, photos, or data in the other tabs.
                       </p>
                     </div>
 
@@ -769,19 +784,19 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                             key={preset.id}
                             type="button"
                             onClick={() => applyPreset(preset)}
-                            className={`text-left p-3 border transition-colors cursor-pointer ${
+                            className={`text-left p-3 rounded-[10px] border transition-colors cursor-pointer ${
                               isActive
-                                ? 'border-accent bg-accent/[0.06]'
-                                : 'border-rule hover:border-ink'
+                                ? 'border-accent bg-accent/[0.07]'
+                                : 'border-rule bg-subtle/40 hover:border-rule-strong'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-medium text-ink">{preset.name}</span>
+                              <span className="text-xs font-semibold text-ink">{preset.name}</span>
                               <span
-                                className={`font-mono text-[10px] px-1.5 py-0.5 border ${
+                                className={`metric-num text-[10px] px-1.5 py-0.5 rounded-[5px] ${
                                   isActive
-                                    ? 'border-accent text-accent'
-                                    : 'border-rule text-faint'
+                                    ? 'bg-accent text-white'
+                                    : 'bg-elevated border border-rule text-faint'
                                 }`}
                               >
                                 {preset.badge}
@@ -796,19 +811,18 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                     </div>
                   </div>
 
-                  {/* Quick Aspect Switcher */}
-                  <div className="space-y-2.5 pt-5 border-t border-rule">
-                    <p className="text-xs font-medium text-ink">Canvas format</p>
-                    <div className="grid grid-cols-4 border border-rule divide-x divide-rule font-mono text-[11px]">
+                  <div className="space-y-2.5 pt-4 border-t border-rule">
+                    <p className="text-xs font-bold text-ink">Canvas format</p>
+                    <div className="grid grid-cols-4 gap-1.5 metric-num text-[11px]">
                       {ASPECT_PRESETS.map((ap) => (
                         <button
                           key={ap.id}
                           type="button"
                           onClick={() => setConfig((prev) => ({ ...prev, aspect: ap.id }))}
-                          className={`py-2 flex flex-col items-center cursor-pointer transition-colors ${
+                          className={`py-2 rounded-[8px] flex flex-col items-center cursor-pointer transition-colors ${
                             config.aspect === ap.id
-                              ? 'bg-ink text-surface font-medium'
-                              : 'text-muted hover:text-ink'
+                              ? 'bg-ink text-surface font-semibold'
+                              : 'bg-subtle text-muted hover:text-ink'
                           }`}
                         >
                           <span>{ap.label}</span>
@@ -820,11 +834,11 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                 </>
               )}
 
-              {/* TAB 2: ROUTE SIZE, POSITION & GPX ANIMATION */}
+              {/* TAB 2: ROUTE & ANIMATION */}
               {activeTab === 'route' && (
                 <>
                   <div className="flex items-center justify-between">
-                    <label className="flex items-center gap-2 text-xs font-medium text-ink cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
                       <input
                         type="checkbox"
                         checked={config.showRoute}
@@ -846,18 +860,17 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                           routeRotationDeg: 0,
                         }))
                       }
-                      className="font-mono text-[11px] text-accent hover:underline underline-offset-4 cursor-pointer"
+                      className="metric-num text-[11px] text-accent hover:underline cursor-pointer"
                     >
                       Center &amp; Reset
                     </button>
                   </div>
 
-                  {/* Transform Sliders */}
                   <div className="space-y-4 pt-4 border-t border-rule">
                     <div className="space-y-1.5">
-                      <div className="flex justify-between font-mono text-xs">
+                      <div className="flex justify-between text-xs">
                         <span className="text-muted">Route size</span>
-                        <span className="text-ink font-medium">
+                        <span className="metric-num font-semibold">
                           {Math.round(config.routeScale * 100)}%
                         </span>
                       </div>
@@ -876,9 +889,9 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
 
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <div className="flex justify-between font-mono text-xs">
+                        <div className="flex justify-between text-xs">
                           <span className="text-muted">Position X</span>
-                          <span className="text-ink">{config.routeOffsetX}px</span>
+                          <span className="metric-num">{config.routeOffsetX}px</span>
                         </div>
                         <input
                           type="range"
@@ -897,9 +910,9 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                       </div>
 
                       <div className="space-y-1.5">
-                        <div className="flex justify-between font-mono text-xs">
+                        <div className="flex justify-between text-xs">
                           <span className="text-muted">Position Y</span>
-                          <span className="text-ink">{config.routeOffsetY}px</span>
+                          <span className="metric-num">{config.routeOffsetY}px</span>
                         </div>
                         <input
                           type="range"
@@ -920,9 +933,9 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
 
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <div className="flex justify-between font-mono text-xs">
+                        <div className="flex justify-between text-xs">
                           <span className="text-muted">Rotation</span>
-                          <span className="text-ink">{config.routeRotationDeg}&deg;</span>
+                          <span className="metric-num">{config.routeRotationDeg}&deg;</span>
                         </div>
                         <input
                           type="range"
@@ -941,9 +954,9 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                       </div>
 
                       <div className="space-y-1.5">
-                        <div className="flex justify-between font-mono text-xs">
+                        <div className="flex justify-between text-xs">
                           <span className="text-muted">Line weight</span>
-                          <span className="text-ink">{config.routeStrokeWidth}px</span>
+                          <span className="metric-num">{config.routeStrokeWidth}px</span>
                         </div>
                         <input
                           type="range"
@@ -975,11 +988,10 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                     </label>
                   </div>
 
-                  {/* GPX Animation Settings */}
-                  <div className="space-y-3.5 pt-5 border-t border-rule">
-                    <p className="text-xs font-medium text-ink">GPX path animation</p>
+                  <div className="space-y-3.5 pt-4 border-t border-rule">
+                    <p className="text-xs font-bold text-ink">GPX path animation</p>
 
-                    <div className="grid grid-cols-3 border border-rule divide-x divide-rule font-mono text-xs">
+                    <div className="grid grid-cols-3 gap-1.5 text-xs font-medium">
                       {(
                         [
                           ['draw', 'Draw once'],
@@ -1000,10 +1012,10 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                               setIsPlaying(false)
                             }
                           }}
-                          className={`py-2 cursor-pointer transition-colors ${
+                          className={`py-2 rounded-[8px] cursor-pointer transition-colors ${
                             config.animationMode === mode
-                              ? 'bg-accent text-surface font-medium'
-                              : 'text-muted hover:text-ink'
+                              ? 'bg-accent text-white'
+                              : 'bg-subtle text-muted hover:text-ink'
                           }`}
                         >
                           {label}
@@ -1014,9 +1026,11 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                     {config.animationMode !== 'static' && (
                       <>
                         <div className="space-y-1.5">
-                          <div className="flex justify-between font-mono text-xs">
+                          <div className="flex justify-between text-xs">
                             <span className="text-muted">Draw duration</span>
-                            <span className="text-ink">{config.animationDurationSec.toFixed(1)}s</span>
+                            <span className="metric-num">
+                              {config.animationDurationSec.toFixed(1)}s
+                            </span>
                           </div>
                           <input
                             type="range"
@@ -1035,7 +1049,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                         </div>
 
                         <label className="flex items-center justify-between text-xs cursor-pointer">
-                          <span className="text-muted">Show dashed ghost trail ahead of runner</span>
+                          <span className="text-muted">Dashed guide trail ahead of runner</span>
                           <input
                             type="checkbox"
                             checked={config.showGhostPath}
@@ -1055,7 +1069,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
               {activeTab === 'photos' && (
                 <>
                   <div className="space-y-2.5">
-                    <p className="text-xs font-medium text-ink">Photo &amp; collage layout</p>
+                    <p className="text-xs font-bold text-ink">Photo &amp; collage layout</p>
                     <div className="grid grid-cols-2 gap-1.5">
                       {PHOTO_PLACEMENT_OPTIONS.map((opt) => {
                         const active = config.photoPlacement === opt.id
@@ -1087,16 +1101,18 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                                     : prev.routeScale,
                               }))
                             }
-                            className={`p-2.5 border text-left transition-colors cursor-pointer ${
+                            className={`p-2.5 rounded-[9px] border text-left transition-colors cursor-pointer ${
                               active
-                                ? 'border-accent bg-accent/[0.06]'
-                                : 'border-rule hover:border-ink'
+                                ? 'border-accent bg-accent/[0.07]'
+                                : 'border-rule bg-subtle/40 hover:border-rule-strong'
                             }`}
                           >
-                            <div className="flex items-center justify-between font-mono text-xs">
-                              <span className="font-medium text-ink">{opt.label}</span>
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-semibold text-ink">{opt.label}</span>
                               {opt.slots > 0 && (
-                                <span className="text-[10px] text-faint">{opt.slots}P</span>
+                                <span className="metric-num text-[10px] text-faint">
+                                  {opt.slots}P
+                                </span>
                               )}
                             </div>
                             <p className="text-[11px] text-muted mt-0.5 leading-snug">{opt.hint}</p>
@@ -1106,18 +1122,17 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                     </div>
                   </div>
 
-                  {/* Multi-Photo Manager */}
                   <div className="space-y-3 pt-4 border-t border-rule">
                     <div className="flex items-center justify-between">
-                      <p className="font-mono text-xs text-muted">
+                      <p className="metric-num text-xs text-muted">
                         Uploaded ({photos.length}/4)
-                        {requiredSlots > 0 ? ` · Layout uses ${requiredSlots}` : ''}
+                        {requiredSlots > 0 ? ` · Uses ${requiredSlots}` : ''}
                       </p>
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
                         disabled={photos.length >= 4}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-ink text-surface font-mono text-[11px] cursor-pointer disabled:opacity-40"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-ink text-surface text-xs font-semibold cursor-pointer disabled:opacity-40"
                       >
                         <ImagePlus className="h-3.5 w-3.5" />
                         Add photos
@@ -1139,24 +1154,24 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                       <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="w-full py-6 border border-dashed border-rule text-center font-mono text-xs text-muted hover:border-ink hover:text-ink transition-colors cursor-pointer"
+                        className="w-full py-6 rounded-[10px] border border-dashed border-rule-strong text-center text-xs text-muted hover:border-ink hover:text-ink transition-colors cursor-pointer"
                       >
-                        Select 1–4 photos for backdrop, inset frame, or collage
+                        Upload 1–4 photos for backdrop, inset frame, or collage
                       </button>
                     ) : (
                       <div className="grid grid-cols-2 gap-2">
                         {photos.map((photo, idx) => (
                           <div
                             key={photo.id}
-                            className="border border-rule p-1.5 space-y-1.5 bg-surface"
+                            className="rounded-[9px] border border-rule p-1.5 space-y-1.5 bg-subtle/50"
                           >
-                            <div className="relative h-20 overflow-hidden bg-ink/10">
+                            <div className="relative h-20 rounded-[6px] overflow-hidden bg-ink/10">
                               <img
                                 src={photo.url}
                                 alt={photo.name}
                                 className="w-full h-full object-cover"
                               />
-                              <span className="absolute top-1 left-1 px-1.5 py-0.5 bg-ink/85 text-surface font-mono text-[10px]">
+                              <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded-[4px] bg-black/75 text-white metric-num text-[10px]">
                                 0{idx + 1}
                               </span>
                             </div>
@@ -1166,7 +1181,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                                   type="button"
                                   onClick={() => movePhoto(idx, -1)}
                                   disabled={idx === 0}
-                                  className="p-1 border border-rule text-muted hover:text-ink disabled:opacity-30 cursor-pointer"
+                                  className="p-1 rounded-[5px] border border-rule bg-elevated text-muted hover:text-ink disabled:opacity-30 cursor-pointer"
                                   title="Move earlier"
                                 >
                                   <ArrowLeft className="h-3 w-3" />
@@ -1175,7 +1190,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                                   type="button"
                                   onClick={() => movePhoto(idx, 1)}
                                   disabled={idx === photos.length - 1}
-                                  className="p-1 border border-rule text-muted hover:text-ink disabled:opacity-30 cursor-pointer"
+                                  className="p-1 rounded-[5px] border border-rule bg-elevated text-muted hover:text-ink disabled:opacity-30 cursor-pointer"
                                   title="Move later"
                                 >
                                   <ArrowRight className="h-3 w-3" />
@@ -1184,7 +1199,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                               <button
                                 type="button"
                                 onClick={() => removePhoto(photo.id)}
-                                className="p-1 border border-rule text-muted hover:border-accent hover:text-accent cursor-pointer"
+                                className="p-1 rounded-[5px] border border-rule bg-elevated text-muted hover:text-accent cursor-pointer"
                                 title="Remove photo"
                               >
                                 <Trash2 className="h-3 w-3" />
@@ -1196,13 +1211,12 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                     )}
                   </div>
 
-                  {/* Photo Styling Controls */}
                   {config.photoPlacement !== 'none' && (
                     <div className="space-y-4 pt-4 border-t border-rule">
                       <div className="space-y-1.5">
-                        <div className="flex justify-between font-mono text-xs">
+                        <div className="flex justify-between text-xs">
                           <span className="text-muted">Photo dim / scrim</span>
-                          <span className="text-ink">{config.photoDimPct}%</span>
+                          <span className="metric-num">{config.photoDimPct}%</span>
                         </div>
                         <input
                           type="range"
@@ -1223,9 +1237,9 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                       {(config.photoPlacement.startsWith('collage-') ||
                         config.photoPlacement === 'side-strip') && (
                         <div className="space-y-1.5">
-                          <div className="flex justify-between font-mono text-xs">
+                          <div className="flex justify-between text-xs">
                             <span className="text-muted">Collage spacing</span>
-                            <span className="text-ink">{config.photoGap}px</span>
+                            <span className="metric-num">{config.photoGap}px</span>
                           </div>
                           <input
                             type="range"
@@ -1247,7 +1261,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                       {config.photoPlacement === 'background' ? (
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-muted">Text contrast tone</span>
-                          <div className="inline-flex border border-rule divide-x divide-rule font-mono text-[11px]">
+                          <div className="inline-flex rounded-[7px] p-0.5 bg-subtle border border-rule text-[11px] font-medium">
                             {(['light', 'dark'] as const).map((tone) => (
                               <button
                                 key={tone}
@@ -1255,13 +1269,13 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                                 onClick={() =>
                                   setConfig((prev) => ({ ...prev, photoInkMode: tone }))
                                 }
-                                className={`px-3 py-1 cursor-pointer ${
+                                className={`px-2.5 py-1 rounded-[5px] cursor-pointer ${
                                   config.photoInkMode === tone
                                     ? 'bg-ink text-surface'
                                     : 'text-muted hover:text-ink'
                                 }`}
                               >
-                                {tone === 'light' ? 'Light Ink' : 'Dark Ink'}
+                                {tone === 'light' ? 'Light' : 'Dark'}
                               </button>
                             ))}
                           </div>
@@ -1287,12 +1301,12 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                 </>
               )}
 
-              {/* TAB 4: SURFACE, LAYOUT & TYPOGRAPHY */}
+              {/* TAB 4: STYLE */}
               {activeTab === 'style' && (
                 <>
                   <div className="space-y-2.5">
-                    <p className="text-xs font-medium text-ink">Surface</p>
-                    <div className="grid grid-cols-3 gap-1.5 font-mono text-xs">
+                    <p className="text-xs font-bold text-ink">Surface</p>
+                    <div className="grid grid-cols-3 gap-1.5 text-xs font-medium">
                       {SURFACE_OPTIONS.map((opt) => (
                         <button
                           key={opt.id}
@@ -1309,10 +1323,10 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                                     : prev.photoPlacement,
                             }))
                           }
-                          className={`py-2 px-2 border cursor-pointer transition-colors ${
+                          className={`py-2 px-2 rounded-[8px] cursor-pointer transition-colors ${
                             config.surface === opt.id
-                              ? 'border-ink bg-ink text-surface font-medium'
-                              : 'border-rule text-muted hover:border-ink hover:text-ink'
+                              ? 'bg-ink text-surface'
+                              : 'bg-subtle text-muted hover:text-ink'
                           }`}
                         >
                           {opt.label}
@@ -1322,20 +1336,20 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                   </div>
 
                   <div className="space-y-2.5 pt-4 border-t border-rule">
-                    <p className="text-xs font-medium text-ink">Composition layout</p>
+                    <p className="text-xs font-bold text-ink">Composition layout</p>
                     <div className="space-y-1.5">
                       {LAYOUT_OPTIONS.map((opt) => (
                         <button
                           key={opt.id}
                           type="button"
                           onClick={() => setConfig((prev) => ({ ...prev, layout: opt.id }))}
-                          className={`w-full text-left px-3 py-2.5 border transition-colors cursor-pointer ${
+                          className={`w-full text-left px-3 py-2.5 rounded-[9px] border transition-colors cursor-pointer ${
                             config.layout === opt.id
-                              ? 'border-accent bg-accent/[0.06]'
-                              : 'border-rule hover:border-ink'
+                              ? 'border-accent bg-accent/[0.07]'
+                              : 'border-rule bg-subtle/40 hover:border-rule-strong'
                           }`}
                         >
-                          <p className="text-xs font-medium text-ink">{opt.label}</p>
+                          <p className="text-xs font-semibold text-ink">{opt.label}</p>
                           <p className="text-[11px] text-muted">{opt.hint}</p>
                         </button>
                       ))}
@@ -1343,17 +1357,17 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                   </div>
 
                   <div className="space-y-2.5 pt-4 border-t border-rule">
-                    <p className="text-xs font-medium text-ink">Typography</p>
-                    <div className="grid grid-cols-3 border border-rule divide-x divide-rule font-mono text-[11px]">
+                    <p className="text-xs font-bold text-ink">Typography</p>
+                    <div className="grid grid-cols-3 gap-1.5 text-xs font-medium">
                       {FONT_OPTIONS.map((opt) => (
                         <button
                           key={opt.id}
                           type="button"
                           onClick={() => setConfig((prev) => ({ ...prev, fontStyle: opt.id }))}
-                          className={`py-2 cursor-pointer transition-colors ${
+                          className={`py-2 rounded-[8px] cursor-pointer transition-colors ${
                             config.fontStyle === opt.id
-                              ? 'bg-ink text-surface font-medium'
-                              : 'text-muted hover:text-ink'
+                              ? 'bg-ink text-surface'
+                              : 'bg-subtle text-muted hover:text-ink'
                           }`}
                         >
                           {opt.label.split(' ')[0]}
@@ -1363,7 +1377,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                   </div>
 
                   <div className="space-y-2.5 pt-4 border-t border-rule">
-                    <p className="text-xs font-medium text-ink">Route &amp; accent ink</p>
+                    <p className="text-xs font-bold text-ink">Route &amp; accent ink</p>
                     <div className="flex flex-wrap gap-2">
                       {ACCENT_PRESETS.map((swatch) => (
                         <button
@@ -1373,9 +1387,9 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                           onClick={() =>
                             setConfig((prev) => ({ ...prev, accentColor: swatch.value }))
                           }
-                          className={`h-7 w-7 border-2 cursor-pointer transition-transform ${
+                          className={`h-7 w-7 rounded-full border-2 cursor-pointer transition-transform ${
                             config.accentColor.toUpperCase() === swatch.value.toUpperCase()
-                              ? 'border-ink scale-105'
+                              ? 'border-ink scale-110'
                               : 'border-rule'
                           }`}
                           style={{ backgroundColor: swatch.value }}
@@ -1391,7 +1405,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                 <>
                   <div className="space-y-3">
                     <div className="space-y-1">
-                      <label htmlFor="share-title" className="text-xs font-medium text-ink block">
+                      <label htmlFor="share-title" className="text-xs font-semibold text-ink block">
                         Headline title
                       </label>
                       <input
@@ -1402,14 +1416,14 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                           setConfig((prev) => ({ ...prev, customTitle: e.target.value }))
                         }
                         placeholder={activity.name}
-                        className="w-full px-3 py-2 text-sm bg-surface border border-rule text-ink focus:outline-none focus:border-ink"
+                        className="w-full px-3 py-2 rounded-[8px] text-sm bg-subtle border border-rule text-ink focus:outline-none focus:border-ink"
                       />
                     </div>
 
                     <div className="space-y-1">
                       <label
                         htmlFor="share-subtitle"
-                        className="text-xs font-medium text-ink block"
+                        className="text-xs font-semibold text-ink block"
                       >
                         Subtitle line
                       </label>
@@ -1421,14 +1435,14 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                           setConfig((prev) => ({ ...prev, customSubtitle: e.target.value }))
                         }
                         placeholder="Leave blank to hide"
-                        className="w-full px-3 py-2 text-xs font-mono bg-surface border border-rule text-ink focus:outline-none focus:border-ink"
+                        className="w-full px-3 py-2 rounded-[8px] text-xs font-mono bg-subtle border border-rule text-ink focus:outline-none focus:border-ink"
                       />
                     </div>
 
                     <div className="space-y-1">
                       <label
                         htmlFor="share-caption"
-                        className="text-xs font-medium text-ink block"
+                        className="text-xs font-semibold text-ink block"
                       >
                         Custom note
                       </label>
@@ -1440,18 +1454,18 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                           setConfig((prev) => ({ ...prev, customCaption: e.target.value }))
                         }
                         placeholder="Optional reflection or race block note..."
-                        className="w-full px-3 py-2 text-sm bg-surface border border-rule text-ink focus:outline-none focus:border-ink resize-none"
+                        className="w-full px-3 py-2 rounded-[8px] text-sm bg-subtle border border-rule text-ink focus:outline-none focus:border-ink resize-none"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-2 pt-4 border-t border-rule">
-                    <p className="text-xs font-medium text-ink">Metrics</p>
+                    <p className="text-xs font-bold text-ink">Metrics</p>
                     <div className="grid grid-cols-2 gap-1.5 text-xs">
                       {METRIC_TOGGLES.map(({ key, label }) => (
                         <label
                           key={key}
-                          className="flex items-center justify-between px-2.5 py-2 border border-rule cursor-pointer"
+                          className="flex items-center justify-between px-2.5 py-2 rounded-[8px] bg-subtle/60 border border-rule cursor-pointer"
                         >
                           <span className="text-ink">{label}</span>
                           <input
@@ -1498,16 +1512,16 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
 
                   <div className="space-y-2 pt-1">
                     <div className="flex items-baseline justify-between">
-                      <p className="text-xs font-medium text-ink">Formatted social caption</p>
+                      <p className="text-xs font-bold text-ink">Formatted caption</p>
                       <button
                         type="button"
                         onClick={() => void handleCopyCaption()}
-                        className="font-mono text-[11px] text-accent hover:underline underline-offset-4 cursor-pointer"
+                        className="metric-num text-[11px] text-accent hover:underline cursor-pointer"
                       >
                         {copiedText ? 'Copied' : 'Copy text'}
                       </button>
                     </div>
-                    <pre className="p-3 border border-rule font-mono text-[11px] text-muted whitespace-pre-wrap leading-relaxed">
+                    <pre className="p-3 rounded-[9px] bg-subtle/60 border border-rule font-mono text-[11px] text-muted whitespace-pre-wrap leading-relaxed">
                       {captionText}
                     </pre>
                   </div>
@@ -1516,7 +1530,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
             </div>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   )
 }
