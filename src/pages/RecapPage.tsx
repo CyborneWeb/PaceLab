@@ -47,6 +47,7 @@ import {
 } from '../services/recapCardRenderer'
 import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
+import { useTheme } from '../context/ThemeContext'
 
 type RecapViewMode = 'story' | 'report'
 
@@ -55,9 +56,21 @@ const AUTO_ADVANCE_MS = 6000
 export function RecapPage() {
   const { activities, athlete, isConnected } = useAuth()
   const { lang, bi, sportCategoryLabel } = useLanguage()
+  const { theme: siteTheme } = useTheme()
   const [periodId, setPeriodId] = useState<RecapPeriodId>('1Y')
   const [viewMode, setViewMode] = useState<RecapViewMode>('story')
-  const [themeId, setThemeId] = useState<RecapThemeId>('carbon')
+  const [themeId, setThemeId] = useState<RecapThemeId>(() =>
+    siteTheme === 'dark' ? 'carbon' : 'studio',
+  )
+
+  useEffect(() => {
+    setThemeId((prev) => {
+      if (prev === 'carbon' || prev === 'studio') {
+        return siteTheme === 'dark' ? 'carbon' : 'studio'
+      }
+      return prev
+    })
+  }, [siteTheme])
   const [slideIndex, setSlideIndex] = useState<number>(0)
   const [direction, setDirection] = useState<number>(1)
   const [isAutoPlaying, setIsAutoPlaying] = useState<boolean>(true)

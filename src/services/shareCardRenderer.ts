@@ -7,7 +7,7 @@ import {
 export type ShareAspectRatio = 'story' | 'portrait' | 'square' | 'landscape'
 export type ShareSurfaceTheme = 'paper' | 'carbon' | 'vermilion' | 'transparent' | 'photo'
 export type ShareLayoutStyle = 'monograph' | 'minimal' | 'ledger'
-export type ShareFontStyle = 'editorial' | 'sans' | 'mono'
+export type ShareFontStyle = 'sans' | 'mono' | 'editorial'
 export type SharePhotoPlacement =
   | 'none'
   | 'background'
@@ -83,12 +83,12 @@ export const ASPECT_PRESETS: Array<{
 ]
 
 export const ACCENT_PRESETS: Array<{ label: string; value: string }> = [
-  { label: 'Signal Vermilion', value: '#C83219' },
-  { label: 'Printer Black', value: '#141311' },
-  { label: 'Chalk White', value: '#F5F2EA' },
-  { label: 'Forest Oxide', value: '#1C6B4A' },
-  { label: 'Cobalt Print', value: '#234E8E' },
-  { label: 'Raw Ochre', value: '#B57B1B' },
+  { label: 'PaceLab Signal', value: '#E5481F' },
+  { label: 'Dark Accent', value: '#F0562B' },
+  { label: 'Emerald Zone', value: '#10B981' },
+  { label: 'Graphite Ink', value: '#111211' },
+  { label: 'Stone White', value: '#F2F3F0' },
+  { label: 'Amber Tempo', value: '#F59E0B' },
 ]
 
 export const PHOTO_PLACEMENT_OPTIONS: Array<{
@@ -97,33 +97,33 @@ export const PHOTO_PLACEMENT_OPTIONS: Array<{
   slots: number
   hint: string
 }> = [
-  { id: 'none', label: 'No Photos', slots: 0, hint: 'Clean typographic poster' },
+  { id: 'none', label: 'No Photos', slots: 0, hint: 'Clean PaceLab telemetry card' },
   { id: 'background', label: 'Full Backdrop', slots: 1, hint: 'Edge-to-edge photo with scrim' },
-  { id: 'collage-2', label: '2-Up Split', slots: 2, hint: 'Two side-by-side photos above stats' },
+  { id: 'collage-2', label: '2-Up Split', slots: 2, hint: 'Two side-by-side rounded photos' },
   { id: 'collage-3', label: '3-Photo Grid', slots: 3, hint: 'Hero shot + two detail frames' },
-  { id: 'collage-4', label: '4-Photo Sheet', slots: 4, hint: '2×2 editorial contact sheet' },
-  { id: 'inset-card', label: 'Inset Print', slots: 1, hint: 'Framed photo plate beside route' },
+  { id: 'collage-4', label: '4-Photo Sheet', slots: 4, hint: '2×2 rounded photo grid' },
+  { id: 'inset-card', label: 'Inset Card', slots: 1, hint: 'Framed photo card beside route' },
   { id: 'side-strip', label: 'Film Strip', slots: 3, hint: '3-frame vertical strip beside route' },
 ]
 
 export const SHARE_CARD_PRESETS: SharePresetDefinition[] = [
   {
     id: 'monograph-classic',
-    name: 'Editorial Monograph',
-    description: 'Rag chalk paper, route plate & full splits summary',
+    name: 'PaceLab Light',
+    description: 'Warm stone surface, elevated white cards & crisp trace',
     badge: '4:5',
     patch: {
       aspect: 'portrait',
       surface: 'paper',
       layout: 'monograph',
-      fontStyle: 'editorial',
-      accentColor: '#C83219',
+      fontStyle: 'sans',
+      accentColor: '#E5481F',
       photoPlacement: 'none',
       routeScale: 1,
       routeOffsetX: 0,
       routeOffsetY: 0,
       routeRotationDeg: 0,
-      routeStrokeWidth: 5,
+      routeStrokeWidth: 5.5,
       showRouteFrame: true,
       animationMode: 'draw',
       showElevation: true,
@@ -132,22 +132,22 @@ export const SHARE_CARD_PRESETS: SharePresetDefinition[] = [
   },
   {
     id: 'carbon-story-anim',
-    name: 'Animated Story',
-    description: 'Dark carbon 9:16 with bold animated GPX trace',
+    name: 'PaceLab Dark Story',
+    description: 'Graphite dark 9:16 with animated GPX trace & cards',
     badge: '9:16',
     patch: {
       aspect: 'story',
       surface: 'carbon',
       layout: 'minimal',
-      fontStyle: 'editorial',
-      accentColor: '#C83219',
+      fontStyle: 'sans',
+      accentColor: '#F0562B',
       photoPlacement: 'none',
       routeScale: 1.15,
       routeOffsetX: 0,
       routeOffsetY: 0,
       routeRotationDeg: 0,
       routeStrokeWidth: 6.5,
-      showRouteFrame: false,
+      showRouteFrame: true,
       animationMode: 'loop',
       animationDurationSec: 3.5,
       showElevation: false,
@@ -157,23 +157,23 @@ export const SHARE_CARD_PRESETS: SharePresetDefinition[] = [
   {
     id: 'editorial-collage-3',
     name: '3-Photo Collage',
-    description: 'Hero + 2 detail photos with floating route overlay',
+    description: 'Hero + 2 rounded photos with floating route overlay',
     badge: '3P',
     patch: {
       aspect: 'portrait',
       surface: 'paper',
       layout: 'monograph',
-      fontStyle: 'editorial',
-      accentColor: '#C83219',
+      fontStyle: 'sans',
+      accentColor: '#E5481F',
       photoPlacement: 'collage-3',
-      photoGap: 12,
+      photoGap: 14,
       photoDimPct: 16,
       photoFrameBorder: true,
-      routeScale: 0.72,
+      routeScale: 0.74,
       routeOffsetX: 0,
-      routeOffsetY: 12,
+      routeOffsetY: 8,
       routeRotationDeg: 0,
-      routeStrokeWidth: 5.5,
+      routeStrokeWidth: 6,
       showRouteFrame: false,
       animationMode: 'draw',
       showElevation: false,
@@ -182,24 +182,24 @@ export const SHARE_CARD_PRESETS: SharePresetDefinition[] = [
   },
   {
     id: 'carbon-duet',
-    name: 'Split Duet',
-    description: '2-up photo header on carbon with chalk trace',
+    name: 'Dark Duet',
+    description: '2-up photo header on graphite with clean route trace',
     badge: '2P',
     patch: {
       aspect: 'portrait',
       surface: 'carbon',
       layout: 'monograph',
       fontStyle: 'sans',
-      accentColor: '#F5F2EA',
+      accentColor: '#F0562B',
       photoPlacement: 'collage-2',
-      photoGap: 12,
-      photoDimPct: 12,
-      photoFrameBorder: false,
+      photoGap: 14,
+      photoDimPct: 14,
+      photoFrameBorder: true,
       routeScale: 0.78,
       routeOffsetX: 0,
       routeOffsetY: 0,
       routeRotationDeg: 0,
-      routeStrokeWidth: 5.5,
+      routeStrokeWidth: 6,
       showRouteFrame: false,
       animationMode: 'draw',
       showElevation: false,
@@ -208,17 +208,17 @@ export const SHARE_CARD_PRESETS: SharePresetDefinition[] = [
   },
   {
     id: 'contact-sheet-4',
-    name: 'Contact Sheet',
+    name: 'Photo Grid 2×2',
     description: '2×2 square photo collage with crisp route & stats',
     badge: '4P',
     patch: {
       aspect: 'square',
       surface: 'paper',
       layout: 'minimal',
-      fontStyle: 'mono',
-      accentColor: '#C83219',
+      fontStyle: 'sans',
+      accentColor: '#E5481F',
       photoPlacement: 'collage-4',
-      photoGap: 10,
+      photoGap: 12,
       photoDimPct: 18,
       photoFrameBorder: true,
       routeScale: 0.82,
@@ -234,15 +234,15 @@ export const SHARE_CARD_PRESETS: SharePresetDefinition[] = [
   },
   {
     id: 'inset-polaroid',
-    name: 'Inset Print',
-    description: 'Framed photo card paired beside an offset route',
+    name: 'Inset Card',
+    description: 'Rounded photo card paired beside an offset route',
     badge: '1P',
     patch: {
       aspect: 'portrait',
       surface: 'paper',
       layout: 'monograph',
-      fontStyle: 'editorial',
-      accentColor: '#C83219',
+      fontStyle: 'sans',
+      accentColor: '#E5481F',
       photoPlacement: 'inset-card',
       photoDimPct: 0,
       photoFrameBorder: true,
@@ -260,17 +260,17 @@ export const SHARE_CARD_PRESETS: SharePresetDefinition[] = [
   {
     id: 'film-strip-story',
     name: 'Film Strip Story',
-    description: 'Vertical 3-photo strip + tall route & ledger',
+    description: 'Vertical 3-photo strip + tall route & stat cards',
     badge: '9:16',
     patch: {
       aspect: 'story',
       surface: 'carbon',
       layout: 'monograph',
       fontStyle: 'sans',
-      accentColor: '#C83219',
+      accentColor: '#F0562B',
       photoPlacement: 'side-strip',
-      photoGap: 12,
-      photoDimPct: 8,
+      photoGap: 14,
+      photoDimPct: 10,
       photoFrameBorder: true,
       routeScale: 0.85,
       routeOffsetX: 145,
@@ -292,10 +292,10 @@ export const SHARE_CARD_PRESETS: SharePresetDefinition[] = [
       aspect: 'square',
       surface: 'transparent',
       layout: 'minimal',
-      fontStyle: 'mono',
+      fontStyle: 'sans',
       photoPlacement: 'none',
       photoInkMode: 'light',
-      accentColor: '#F5F2EA',
+      accentColor: '#F0562B',
       routeScale: 1.05,
       routeOffsetX: 0,
       routeOffsetY: 0,
@@ -315,14 +315,14 @@ export function createDefaultShareConfig(activity: ActivityItem): ShareCardConfi
     aspect: 'portrait',
     surface: 'paper',
     layout: 'monograph',
-    fontStyle: 'editorial',
-    accentColor: '#C83219',
+    fontStyle: 'sans',
+    accentColor: '#E5481F',
     photoPlacement: 'none',
     photoInkMode: 'light',
-    photoDimPct: 40,
-    photoGap: 12,
+    photoDimPct: 38,
+    photoGap: 14,
     photoFrameBorder: true,
-    routeStrokeWidth: 5,
+    routeStrokeWidth: 5.5,
     routeScale: 1,
     routeOffsetX: 0,
     routeOffsetY: 0,
@@ -380,18 +380,23 @@ export function buildShareCaptionText(activity: ActivityItem, config: ShareCardC
 
 interface ResolvedPalette {
   bg: string | null
+  panel: string
+  inset: string
   ink: string
   muted: string
   faint: string
   rule: string
   accent: string
+  emerald: string
   slotBg: string
+  badgeBg: string
+  isTransparent: boolean
   zoneBars: [string, string, string, string, string]
 }
 
 function hexToRgba(hex: string, alpha: number): string {
   const clean = hex.replace('#', '')
-  if (clean.length !== 6) return `rgba(20, 19, 17, ${alpha})`
+  if (clean.length !== 6) return `rgba(17, 18, 17, ${alpha})`
   const r = parseInt(clean.slice(0, 2), 16)
   const g = parseInt(clean.slice(2, 4), 16)
   const b = parseInt(clean.slice(4, 6), 16)
@@ -400,62 +405,167 @@ function hexToRgba(hex: string, alpha: number): string {
 
 function resolvePalette(config: ShareCardConfig): ResolvedPalette {
   const isFullBgPhoto = config.surface === 'photo' || config.photoPlacement === 'background'
+  const isTransparent = config.surface === 'transparent'
   const isLightInk =
     config.surface === 'carbon' ||
     config.surface === 'vermilion' ||
-    ((isFullBgPhoto || config.surface === 'transparent') && config.photoInkMode === 'light')
+    ((isFullBgPhoto || isTransparent) && config.photoInkMode === 'light')
 
-  const ink = isLightInk ? '#F5F2EA' : '#141311'
-  const muted = hexToRgba(ink, 0.72)
-  const faint = hexToRgba(ink, 0.48)
-  const rule = hexToRgba(ink, 0.22)
+  const ink = isLightInk ? '#F2F3F0' : '#111211'
+  const muted = hexToRgba(ink, 0.65)
+  const faint = hexToRgba(ink, 0.45)
+  const rule = isLightInk ? 'rgba(242, 243, 240, 0.12)' : 'rgba(17, 18, 17, 0.09)'
 
-  let bg: string | null = '#F5F2EA'
-  let slotBg = '#EBE7DC'
+  let bg: string | null = '#F4F4F1'
+  let panel = '#FFFFFF'
+  let inset = '#EAEAE5'
+  let slotBg = '#EAEAE5'
+  let badgeBg = '#111211'
+
   if (config.surface === 'carbon') {
-    bg = '#111110'
-    slotBg = '#1C1C1A'
+    bg = '#0B0C0B'
+    panel = '#141514'
+    inset = '#1D1F1D'
+    slotBg = '#1D1F1D'
+    badgeBg = '#F2F3F0'
   } else if (config.surface === 'vermilion') {
-    bg = '#C83219'
-    slotBg = '#B32B14'
-  } else if (config.surface === 'transparent' || config.surface === 'photo') {
+    bg = '#E5481F'
+    panel = '#D03C16'
+    inset = '#BD3411'
+    slotBg = '#BD3411'
+    badgeBg = '#FFFFFF'
+  } else if (isTransparent) {
     bg = null
-    slotBg = 'rgba(20, 19, 17, 0.35)'
+    panel = isLightInk ? 'rgba(11, 12, 11, 0.56)' : 'rgba(255, 255, 255, 0.72)'
+    inset = isLightInk ? 'rgba(20, 21, 20, 0.55)' : 'rgba(244, 244, 241, 0.72)'
+    slotBg = 'rgba(20, 21, 20, 0.35)'
+    badgeBg = isLightInk ? '#F2F3F0' : '#111211'
+  } else if (config.surface === 'photo') {
+    bg = null
+    panel = isLightInk ? 'rgba(11, 12, 11, 0.64)' : 'rgba(255, 255, 255, 0.80)'
+    inset = isLightInk ? 'rgba(20, 21, 20, 0.55)' : 'rgba(244, 244, 241, 0.78)'
+    slotBg = 'rgba(20, 21, 20, 0.35)'
+    badgeBg = isLightInk ? '#F2F3F0' : '#111211'
   }
 
   const accent =
-    config.surface === 'vermilion' && config.accentColor.toUpperCase() === '#C83219'
-      ? '#F5F2EA'
+    config.surface === 'vermilion' &&
+    (config.accentColor.toUpperCase() === '#E5481F' || config.accentColor.toUpperCase() === '#C83219')
+      ? '#FFFFFF'
       : config.accentColor
 
+  const emerald = isLightInk ? '#34D399' : '#10B981'
+
   const zoneBars: [string, string, string, string, string] = [
-    hexToRgba(ink, 0.18),
-    hexToRgba(ink, 0.36),
-    hexToRgba(ink, 0.6),
-    hexToRgba(ink, 0.9),
-    accent,
+    '#64748B',
+    '#10B981',
+    '#F59E0B',
+    '#E5481F',
+    '#E11D48',
   ]
 
-  return { bg, ink, muted, faint, rule, accent, slotBg, zoneBars }
+  return {
+    bg,
+    panel,
+    inset,
+    ink,
+    muted,
+    faint,
+    rule,
+    accent,
+    emerald,
+    slotBg,
+    badgeBg,
+    isTransparent,
+    zoneBars,
+  }
 }
 
 function getFontFamilies(style: ShareFontStyle): { display: string; body: string; mono: string } {
-  const mono = '"IBM Plex Mono", ui-monospace, monospace'
-  if (style === 'sans') {
+  const mono = '"JetBrains Mono", ui-monospace, monospace'
+  const sans = '"Instrument Sans", system-ui, -apple-system, sans-serif'
+  if (style === 'mono') {
+    return { display: mono, body: sans, mono }
+  }
+  if (style === 'editorial') {
     return {
-      display: '"IBM Plex Sans", system-ui, sans-serif',
-      body: '"IBM Plex Sans", system-ui, sans-serif',
+      display: '"Newsreader", Georgia, serif',
+      body: sans,
       mono,
     }
   }
-  if (style === 'mono') {
-    return { display: mono, body: mono, mono }
-  }
   return {
-    display: '"Newsreader", Georgia, serif',
-    body: '"IBM Plex Sans", system-ui, sans-serif',
+    display: sans,
+    body: sans,
     mono,
   }
+}
+
+function roundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  const radius = Math.min(r, w / 2, h / 2)
+  ctx.beginPath()
+  ctx.moveTo(x + radius, y)
+  ctx.arcTo(x + w, y, x + w, y + h, radius)
+  ctx.arcTo(x + w, y + h, x, y + h, radius)
+  ctx.arcTo(x, y + h, x, y, radius)
+  ctx.arcTo(x, y, x + w, y, radius)
+  ctx.closePath()
+}
+
+function fillRoundedBox(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  fill: string,
+  stroke?: string,
+  lineWidth = 1.5,
+) {
+  roundedRectPath(ctx, x, y, w, h, r)
+  ctx.fillStyle = fill
+  ctx.fill()
+  if (stroke) {
+    ctx.strokeStyle = stroke
+    ctx.lineWidth = lineWidth
+    ctx.stroke()
+  }
+}
+
+function drawPaceLabMark(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  palette: ResolvedPalette,
+  isVermilionSurface: boolean,
+) {
+  ctx.save()
+  fillRoundedBox(ctx, x, y, size, size, Math.round(size * 0.28), palette.badgeBg)
+  ctx.strokeStyle = isVermilionSurface ? '#E5481F' : palette.accent
+  ctx.lineWidth = Math.max(2.5, size * 0.095)
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  const px = x + size * 0.2
+  const py = y + size * 0.52
+  const pw = size * 0.6
+  ctx.beginPath()
+  ctx.moveTo(px, py)
+  ctx.lineTo(px + pw * 0.22, py)
+  ctx.lineTo(px + pw * 0.38, y + size * 0.24)
+  ctx.lineTo(px + pw * 0.62, y + size * 0.76)
+  ctx.lineTo(px + pw * 0.78, py)
+  ctx.lineTo(px + pw, py)
+  ctx.stroke()
+  ctx.restore()
 }
 
 function wrapTextLines(
@@ -499,13 +609,14 @@ function wrapTextLines(
   return lines
 }
 
-function drawCoverImageInRect(
+function drawCoverImageInRoundedRect(
   ctx: CanvasRenderingContext2D,
   img: HTMLImageElement,
   x: number,
   y: number,
   w: number,
   h: number,
+  r: number,
 ) {
   const imgRatio = img.naturalWidth / Math.max(img.naturalHeight, 1)
   const boxRatio = w / Math.max(h, 1)
@@ -523,8 +634,12 @@ function drawCoverImageInRect(
   }
 
   ctx.save()
-  ctx.beginPath()
-  ctx.rect(x, y, w, h)
+  if (r > 0) {
+    roundedRectPath(ctx, x, y, w, h, r)
+  } else {
+    ctx.beginPath()
+    ctx.rect(x, y, w, h)
+  }
   ctx.clip()
   ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h)
   ctx.restore()
@@ -542,28 +657,21 @@ function drawPhotoSlot(
   dimPct: number,
   frameBorder: boolean,
   monoFont: string,
+  radius = 18,
 ) {
   ctx.save()
   if (img && img.complete && img.naturalWidth > 0) {
-    drawCoverImageInRect(ctx, img, x, y, w, h)
+    drawCoverImageInRoundedRect(ctx, img, x, y, w, h, radius)
     if (dimPct > 0) {
-      ctx.fillStyle = `rgba(14, 14, 13, ${dimPct / 100})`
-      ctx.fillRect(x, y, w, h)
+      roundedRectPath(ctx, x, y, w, h, radius)
+      ctx.fillStyle = `rgba(11, 12, 11, ${dimPct / 100})`
+      ctx.fill()
     }
   } else {
-    ctx.fillStyle = palette.slotBg
-    ctx.fillRect(x, y, w, h)
-    ctx.strokeStyle = palette.rule
-    ctx.lineWidth = 1.5
-    ctx.beginPath()
-    ctx.moveTo(x, y)
-    ctx.lineTo(x + w, y + h)
-    ctx.moveTo(x + w, y)
-    ctx.lineTo(x, y + h)
-    ctx.stroke()
+    fillRoundedBox(ctx, x, y, w, h, radius, palette.slotBg, palette.rule, 1.5)
 
     ctx.fillStyle = palette.faint
-    ctx.font = `400 20px ${monoFont}`
+    ctx.font = `500 18px ${monoFont}`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText(`PHOTO 0${slotIndex + 1}`, x + w / 2, y + h / 2)
@@ -572,9 +680,10 @@ function drawPhotoSlot(
   }
 
   if (frameBorder) {
+    roundedRectPath(ctx, x, y, w, h, radius)
     ctx.strokeStyle = palette.rule
-    ctx.lineWidth = 2.5
-    ctx.strokeRect(x, y, w, h)
+    ctx.lineWidth = 2
+    ctx.stroke()
   }
   ctx.restore()
 }
@@ -593,10 +702,8 @@ export function sampleActivityRoutePoints(
     const pts = activity.gpsPath
     const midLatRad = ((pts[0][0] + pts[pts.length - 1][0]) / 2) * (Math.PI / 180)
     const cosLat = Math.max(Math.cos(midLatRad), 0.2)
-    // Convert to screen-like Y-down coordinates
     const projected = pts.map(([lat, lng]) => [lng * cosLat, -lat] as [number, number])
 
-    // Uniform arc-length resample
     const cum: number[] = [0]
     for (let i = 1; i < projected.length; i++) {
       const dx = projected[i][0] - projected[i - 1][0]
@@ -700,31 +807,28 @@ function drawCollageInBox(
     const cardY = y + Math.round((h - cardH) / 2)
     if (config.photoFrameBorder) {
       ctx.save()
-      ctx.fillStyle = config.surface === 'carbon' ? '#1B1B19' : '#FCFBF8'
-      ctx.fillRect(x, cardY, cardW, cardH)
-      ctx.strokeStyle = palette.rule
-      ctx.lineWidth = 2
-      ctx.strokeRect(x, cardY, cardW, cardH)
+      fillRoundedBox(ctx, x, cardY, cardW, cardH, 22, palette.panel, palette.rule, 1.5)
       drawPhotoSlot(
         ctx,
         images[0],
-        x + 18,
-        cardY + 18,
-        cardW - 36,
-        cardH - 78,
+        x + 16,
+        cardY + 16,
+        cardW - 32,
+        cardH - 74,
         0,
         palette,
         config.photoDimPct,
         false,
         monoFont,
+        14,
       )
       ctx.fillStyle = palette.faint
-      ctx.font = `400 18px ${monoFont}`
+      ctx.font = `500 17px ${monoFont}`
       ctx.textBaseline = 'bottom'
-      ctx.fillText(activity.location.slice(0, 26).toUpperCase(), x + 20, cardY + cardH - 22)
+      ctx.fillText(activity.location.slice(0, 26), x + 20, cardY + cardH - 20)
       ctx.restore()
     } else {
-      drawPhotoSlot(ctx, images[0], x, cardY, cardW, cardH, 0, palette, config.photoDimPct, false, monoFont)
+      drawPhotoSlot(ctx, images[0], x, cardY, cardW, cardH, 0, palette, config.photoDimPct, false, monoFont, 20)
     }
   }
 }
@@ -743,34 +847,19 @@ function drawRouteInBox(
 ) {
   ctx.save()
 
-  if (config.showRouteFrame && !overPhoto) {
-    const tick = Math.min(w, h) * 0.05
-    ctx.strokeStyle = palette.rule
-    ctx.lineWidth = 2
-    ctx.beginPath()
-    ctx.moveTo(x, y + tick)
-    ctx.lineTo(x, y)
-    ctx.lineTo(x + tick, y)
-    ctx.moveTo(x + w - tick, y)
-    ctx.lineTo(x + w, y)
-    ctx.lineTo(x + w, y + tick)
-    ctx.moveTo(x, y + h - tick)
-    ctx.lineTo(x, y + h)
-    ctx.lineTo(x + tick, y + h)
-    ctx.moveTo(x + w - tick, y + h)
-    ctx.lineTo(x + w, y + h)
-    ctx.lineTo(x + w, y + h - tick)
-    ctx.stroke()
+  if (config.showRouteFrame && !overPhoto && !palette.isTransparent) {
+    // Modern PaceLab elevated telemetry plate (matches LandingPage route card)
+    fillRoundedBox(ctx, x, y, w, h, 24, palette.panel, palette.rule, 1.5)
 
     ctx.save()
-    ctx.strokeStyle = hexToRgba(palette.ink, 0.09)
-    ctx.setLineDash([4, 10])
+    ctx.strokeStyle = hexToRgba(palette.ink, 0.08)
+    ctx.setLineDash([4, 9])
     ctx.lineWidth = 1.5
     ctx.beginPath()
-    ctx.moveTo(x + w / 2, y + 18)
-    ctx.lineTo(x + w / 2, y + h - 18)
-    ctx.moveTo(x + 18, y + h / 2)
-    ctx.lineTo(x + w - 18, y + h / 2)
+    ctx.moveTo(x + w / 2, y + 22)
+    ctx.lineTo(x + w / 2, y + h - 22)
+    ctx.moveTo(x + 22, y + h / 2)
+    ctx.lineTo(x + w - 22, y + h / 2)
     ctx.stroke()
     ctx.restore()
   }
@@ -782,7 +871,7 @@ function drawRouteInBox(
 
   const centerX = x + w / 2 + config.routeOffsetX
   const centerY = y + h / 2 + config.routeOffsetY
-  const baseRadius = Math.min(w, h) * 0.4 * config.routeScale
+  const baseRadius = Math.min(w, h) * 0.39 * config.routeScale
   const rotRad = (config.routeRotationDeg * Math.PI) / 180
   const cosR = Math.cos(rotRad)
   const sinR = Math.sin(rotRad)
@@ -799,7 +888,7 @@ function drawRouteInBox(
   const lastIdx = Math.floor(exactIdx)
   const frac = exactIdx - lastIdx
 
-  // Optional subtle ghost full route while animating
+  // Subtle guide silhouette while animating
   if (config.showGhostPath && clampedProgress < 1 && config.animationMode !== 'static') {
     ctx.save()
     ctx.beginPath()
@@ -807,10 +896,11 @@ function drawRouteInBox(
     for (let i = 1; i < canvasPts.length; i++) {
       ctx.lineTo(canvasPts[i][0], canvasPts[i][1])
     }
-    ctx.strokeStyle = palette.accent
-    ctx.globalAlpha = 0.22
-    ctx.lineWidth = Math.max(2, config.routeStrokeWidth * 0.6)
-    ctx.setLineDash([8, 10])
+    ctx.strokeStyle = palette.ink
+    ctx.globalAlpha = 0.14
+    ctx.lineWidth = Math.max(2.5, config.routeStrokeWidth * 0.65)
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
     ctx.stroke()
     ctx.restore()
   }
@@ -831,10 +921,10 @@ function drawRouteInBox(
     ctx.lineTo(headX, headY)
   }
 
-  // Legibility halo when overlaid on photos or transparent stickers
+  // Crisp legibility halo over photos or transparent stickers
   if (overPhoto || config.surface === 'transparent') {
     ctx.save()
-    ctx.strokeStyle = 'rgba(14, 14, 13, 0.52)'
+    ctx.strokeStyle = 'rgba(11, 12, 11, 0.48)'
     ctx.lineWidth = config.routeStrokeWidth + 6
     ctx.lineJoin = 'round'
     ctx.lineCap = 'round'
@@ -848,31 +938,23 @@ function drawRouteInBox(
   ctx.lineCap = 'round'
   ctx.stroke()
 
-  // Start square + moving runner / finish beacon
-  const markerSize = Math.max(config.routeStrokeWidth * 1.5, 9)
-  ctx.fillStyle = palette.ink
-  ctx.strokeStyle = palette.bg ?? '#FCFBF8'
-  ctx.lineWidth = 2.5
-  ctx.fillRect(
-    canvasPts[0][0] - markerSize / 2,
-    canvasPts[0][1] - markerSize / 2,
-    markerSize,
-    markerSize,
-  )
-  ctx.strokeRect(
-    canvasPts[0][0] - markerSize / 2,
-    canvasPts[0][1] - markerSize / 2,
-    markerSize,
-    markerSize,
-  )
+  // Modern circular emerald Start marker + accent Finish beacon (matches LandingPage)
+  const startR = Math.max(config.routeStrokeWidth * 1.15, 7)
+  ctx.beginPath()
+  ctx.arc(canvasPts[0][0], canvasPts[0][1], startR, 0, Math.PI * 2)
+  ctx.fillStyle = palette.emerald
+  ctx.fill()
+  ctx.lineWidth = 3
+  ctx.strokeStyle = palette.panel
+  ctx.stroke()
 
-  const headR = markerSize * 0.65
+  const headR = Math.max(config.routeStrokeWidth * 1.25, 8)
   ctx.beginPath()
   ctx.arc(headX, headY, headR, 0, Math.PI * 2)
   ctx.fillStyle = palette.accent
   ctx.fill()
   ctx.lineWidth = 3
-  ctx.strokeStyle = '#FCFBF8'
+  ctx.strokeStyle = '#FFFFFF'
   ctx.stroke()
 
   ctx.restore()
@@ -886,7 +968,7 @@ function drawElevationInBox(
   w: number,
   h: number,
   palette: ResolvedPalette,
-  monoFont: string,
+  fonts: { display: string; body: string; mono: string },
 ) {
   const safe = profile.length >= 2 ? profile : [0, 0]
   const minVal = Math.min(...safe)
@@ -894,43 +976,43 @@ function drawElevationInBox(
   const span = Math.max(maxVal - minVal, 10)
 
   ctx.save()
-  ctx.font = `400 20px ${monoFont}`
-  ctx.fillStyle = palette.faint
+  fillRoundedBox(ctx, x, y, w, h, 20, palette.panel, palette.rule, 1.5)
+
+  const innerX = x + 24
+  const innerW = w - 48
+  ctx.font = `600 18px ${fonts.body}`
+  ctx.fillStyle = palette.muted
   ctx.textBaseline = 'top'
-  ctx.fillText('ELEVATION PROFILE', x, y)
-  const rangeText = `${minVal}–${maxVal} m`
+  ctx.fillText('Elevation profile', innerX, y + 18)
+
   ctx.textAlign = 'right'
-  ctx.fillText(rangeText, x + w, y)
+  ctx.font = `500 17px ${fonts.mono}`
+  ctx.fillStyle = palette.faint
+  ctx.fillText(`${minVal}–${maxVal} m`, x + w - 24, y + 19)
   ctx.textAlign = 'left'
 
-  const chartY = y + 34
-  const chartH = Math.max(h - 38, 36)
+  const chartY = y + 48
+  const chartH = Math.max(h - 68, 36)
 
   const coords = safe.map((val, idx) => {
-    const px = x + (idx / Math.max(safe.length - 1, 1)) * w
+    const px = innerX + (idx / Math.max(safe.length - 1, 1)) * innerW
     const norm = (val - minVal) / span
     const py = chartY + chartH - norm * (chartH - 8)
     return [px, py] as [number, number]
   })
 
-  ctx.strokeStyle = palette.rule
-  ctx.lineWidth = 1.5
+  ctx.fillStyle = hexToRgba(palette.accent, 0.12)
   ctx.beginPath()
-  ctx.moveTo(x, chartY + chartH)
-  ctx.lineTo(x + w, chartY + chartH)
-  ctx.stroke()
-
-  ctx.fillStyle = hexToRgba(palette.ink, 0.08)
-  ctx.beginPath()
-  ctx.moveTo(x, chartY + chartH)
+  ctx.moveTo(innerX, chartY + chartH)
   coords.forEach(([px, py]) => ctx.lineTo(px, py))
-  ctx.lineTo(x + w, chartY + chartH)
+  ctx.lineTo(innerX + innerW, chartY + chartH)
   ctx.closePath()
   ctx.fill()
 
   ctx.strokeStyle = palette.accent
-  ctx.lineWidth = 3
-  ctx.lineJoin = 'miter'
+  ctx.lineWidth = 3.2
+  ctx.lineJoin = 'round'
+  ctx.lineCap = 'round'
   ctx.beginPath()
   coords.forEach(([px, py], idx) => {
     if (idx === 0) ctx.moveTo(px, py)
@@ -947,7 +1029,7 @@ function drawZonesInBox(
   y: number,
   w: number,
   palette: ResolvedPalette,
-  monoFont: string,
+  fonts: { display: string; body: string; mono: string },
 ) {
   const vals = [
     activity.zones.z1,
@@ -963,26 +1045,36 @@ function drawZonesInBox(
   const aerobicPct = Math.round(((vals[0] + vals[1]) / total) * 100)
 
   ctx.save()
-  ctx.font = `400 20px ${monoFont}`
-  ctx.fillStyle = palette.faint
+  const boxH = 84
+  fillRoundedBox(ctx, x, y, w, boxH, 18, palette.panel, palette.rule, 1.5)
+
+  ctx.font = `600 18px ${fonts.body}`
+  ctx.fillStyle = palette.muted
   ctx.textBaseline = 'top'
-  ctx.fillText('HEART-RATE ZONES (Z1–Z5)', x, y)
+  ctx.fillText('Heart-rate zones (Z1–Z5)', x + 22, y + 16)
+
   ctx.textAlign = 'right'
-  ctx.fillStyle = palette.ink
-  ctx.fillText(`${aerobicPct}% Z1–Z2`, x + w, y)
+  ctx.font = `600 18px ${fonts.mono}`
+  ctx.fillStyle = palette.emerald
+  ctx.fillText(`${aerobicPct}% aerobic`, x + w - 22, y + 16)
   ctx.textAlign = 'left'
 
-  const barY = y + 32
-  const barH = 14
-  ctx.fillStyle = hexToRgba(palette.ink, 0.1)
-  ctx.fillRect(x, barY, w, barH)
+  const barX = x + 22
+  const barY = y + 48
+  const barW = w - 44
+  const barH = 16
 
-  let cursor = x
+  roundedRectPath(ctx, barX, barY, barW, barH, barH / 2)
+  ctx.fillStyle = palette.inset
+  ctx.fill()
+  ctx.clip()
+
+  let cursor = barX
   vals.forEach((v, idx) => {
-    const segW = (v / total) * w
+    const segW = (v / total) * barW
     if (segW > 0) {
       ctx.fillStyle = palette.zoneBars[idx]
-      ctx.fillRect(cursor, barY, segW, barH)
+      ctx.fillRect(cursor, barY, segW + 0.5, barH)
       cursor += segW
     }
   })
@@ -996,39 +1088,39 @@ function buildSelectedMetrics(
 ): Array<{ label: string; value: string; unit?: string; accent?: boolean }> {
   const list: Array<{ label: string; value: string; unit?: string; accent?: boolean }> = []
   if (config.metrics.distance && activity.distanceKm > 0) {
-    list.push({ label: 'DISTANCE', value: activity.distanceKm.toFixed(2), unit: 'km' })
+    list.push({ label: 'Distance', value: activity.distanceKm.toFixed(2), unit: 'km' })
   }
   if (config.metrics.pace && activity.distanceKm > 0) {
     const raw = formatActivityPrimaryMetric(activity)
     const parts = raw.split(' ')
     list.push({
       label: activity.isRun
-        ? 'AVG PACE'
+        ? 'Avg pace'
         : activity.sportCategory === 'Swim'
-          ? 'SWIM PACE'
-          : 'AVG SPEED',
+          ? 'Swim pace'
+          : 'Avg speed',
       value: parts[0],
       unit: parts.slice(1).join(' '),
     })
   }
   if (config.metrics.duration) {
-    list.push({ label: 'MOVING TIME', value: formatDuration(activity.movingTimeSec) })
+    list.push({ label: 'Moving time', value: formatDuration(activity.movingTimeSec) })
   }
   if (config.metrics.hr) {
-    list.push({ label: 'AVG HR', value: String(activity.avgHr), unit: 'bpm', accent: true })
+    list.push({ label: 'Avg HR', value: String(activity.avgHr), unit: 'bpm', accent: true })
   }
   if (config.metrics.elevation && activity.elevationGainM > 0) {
-    list.push({ label: 'ELEVATION', value: `+${activity.elevationGainM}`, unit: 'm' })
+    list.push({ label: 'Elevation', value: `+${activity.elevationGainM}`, unit: 'm' })
   }
   if (config.metrics.cadence) {
     if (activity.cadenceSpm > 0) {
       list.push({
-        label: 'CADENCE',
+        label: 'Cadence',
         value: String(activity.cadenceSpm),
         unit: activity.isRun ? 'spm' : 'rpm',
       })
     } else {
-      list.push({ label: 'MAX HR', value: String(activity.maxHr), unit: 'bpm' })
+      list.push({ label: 'Max HR', value: String(activity.maxHr), unit: 'bpm' })
     }
   }
   return list
@@ -1047,70 +1139,40 @@ function drawMetricsGrid(
   if (items.length === 0) return 0
   const cols = items.length <= 3 ? items.length : Math.min(3, Math.ceil(items.length / 2))
   const rows = Math.ceil(items.length / cols)
-  const cellW = w / cols
-  const rowH = compact ? 104 : 124
+  const gap = 14
+  const cellW = (w - gap * (cols - 1)) / cols
+  const rowH = compact ? 102 : 118
 
   ctx.save()
-  ctx.strokeStyle = palette.rule
-  ctx.lineWidth = 2
-  ctx.beginPath()
-  ctx.moveTo(x, y)
-  ctx.lineTo(x + w, y)
-  ctx.stroke()
 
   items.forEach((item, idx) => {
     const r = Math.floor(idx / cols)
     const c = idx % cols
-    const cx = x + c * cellW
-    const cy = y + r * rowH
+    const cx = x + c * (cellW + gap)
+    const cy = y + r * (rowH + gap)
 
-    if (r > 0 && c === 0) {
-      ctx.strokeStyle = palette.rule
-      ctx.lineWidth = 1.5
-      ctx.beginPath()
-      ctx.moveTo(x, cy)
-      ctx.lineTo(x + w, cy)
-      ctx.stroke()
-    }
+    fillRoundedBox(ctx, cx, cy, cellW, rowH, 18, palette.panel, palette.rule, 1.5)
 
-    if (c > 0) {
-      ctx.strokeStyle = palette.rule
-      ctx.lineWidth = 1.5
-      ctx.beginPath()
-      ctx.moveTo(cx, cy + 16)
-      ctx.lineTo(cx, cy + rowH - 16)
-      ctx.stroke()
-    }
-
-    const padLeft = c === 0 ? 0 : 24
-    ctx.font = `400 20px ${fonts.mono}`
-    ctx.fillStyle = palette.faint
+    ctx.font = `500 ${compact ? 17 : 18}px ${fonts.body}`
+    ctx.fillStyle = palette.muted
     ctx.textBaseline = 'top'
-    ctx.fillText(item.label, cx + padLeft, cy + (compact ? 18 : 22))
+    ctx.fillText(item.label, cx + 22, cy + (compact ? 16 : 18))
 
-    const valueFontSize = compact ? 44 : 54
-    ctx.font = `500 ${valueFontSize}px ${fonts.mono}`
+    const valueFontSize = compact ? 38 : 46
+    ctx.font = `600 ${valueFontSize}px ${fonts.mono}`
     ctx.fillStyle = item.accent ? palette.accent : palette.ink
-    ctx.fillText(item.value, cx + padLeft, cy + (compact ? 46 : 52))
+    ctx.fillText(item.value, cx + 22, cy + (compact ? 42 : 46))
 
     if (item.unit) {
       const valW = ctx.measureText(item.value).width
-      ctx.font = `400 22px ${fonts.mono}`
+      ctx.font = `500 ${compact ? 18 : 20}px ${fonts.mono}`
       ctx.fillStyle = palette.faint
-      ctx.fillText(item.unit, cx + padLeft + valW + 8, cy + (compact ? 66 : 78))
+      ctx.fillText(item.unit, cx + 22 + valW + 7, cy + (compact ? 58 : 66))
     }
   })
 
-  const totalH = rows * rowH
-  ctx.strokeStyle = palette.rule
-  ctx.lineWidth = 2
-  ctx.beginPath()
-  ctx.moveTo(x, y + totalH)
-  ctx.lineTo(x + w, y + totalH)
-  ctx.stroke()
-
   ctx.restore()
-  return totalH
+  return rows * rowH + Math.max(0, rows - 1) * gap
 }
 
 export function renderShareCardToCanvas(
@@ -1147,17 +1209,17 @@ export function renderShareCardToCanvas(
   // 1. Background Surface or Full-Bleed Photo
   if (isFullBgPhoto) {
     if (photoImages[0] && photoImages[0].complete && photoImages[0].naturalWidth > 0) {
-      drawCoverImageInRect(ctx, photoImages[0], 0, 0, W, H)
+      drawCoverImageInRoundedRect(ctx, photoImages[0], 0, 0, W, H, 0)
       const scrimColor =
         config.photoInkMode === 'light'
-          ? `rgba(14, 14, 13, ${config.photoDimPct / 100})`
-          : `rgba(245, 242, 234, ${config.photoDimPct / 100})`
+          ? `rgba(11, 12, 11, ${config.photoDimPct / 100})`
+          : `rgba(244, 244, 241, ${config.photoDimPct / 100})`
       ctx.fillStyle = scrimColor
       ctx.fillRect(0, 0, W, H)
     } else {
-      ctx.fillStyle = config.photoInkMode === 'light' ? '#141311' : '#F5F2EA'
+      ctx.fillStyle = config.photoInkMode === 'light' ? '#0B0C0B' : '#F4F4F1'
       ctx.fillRect(0, 0, W, H)
-      drawPhotoSlot(ctx, undefined, 0, 0, W, H, 0, palette, 0, false, fonts.mono)
+      drawPhotoSlot(ctx, undefined, 0, 0, W, H, 0, palette, 0, false, fonts.mono, 0)
     }
   } else if (palette.bg) {
     ctx.fillStyle = palette.bg
@@ -1165,7 +1227,7 @@ export function renderShareCardToCanvas(
   }
 
   const isLandscape = config.aspect === 'landscape'
-  const margin = isLandscape ? 72 : 84
+  const margin = isLandscape ? 64 : 68
   const contentW = W - margin * 2
   const metrics = buildSelectedMetrics(activity, config)
   const showElev = config.showElevation && activity.elevationProfile.length >= 2
@@ -1209,57 +1271,50 @@ export function renderShareCardToCanvas(
   if (isLandscape) {
     const hasVisual = config.showRoute || hasStageCollage
     const leftW = hasVisual ? Math.round(contentW * 0.52) : contentW
-    const rightX = margin + leftW + 48
-    const rightW = contentW - leftW - 48
+    const rightX = margin + leftW + 36
+    const rightW = contentW - leftW - 36
     let cursorY = margin
 
     if (config.customSubtitle.trim()) {
-      ctx.font = `400 22px ${fonts.mono}`
+      ctx.font = `500 20px ${fonts.mono}`
       ctx.fillStyle = palette.muted
       ctx.textBaseline = 'top'
       ctx.fillText(config.customSubtitle.trim(), margin, cursorY, leftW)
-      cursorY += 44
+      cursorY += 36
     }
 
-    const titleSize = config.fontStyle === 'mono' ? 52 : 66
-    ctx.font = `400 ${titleSize}px ${fonts.display}`
+    const titleSize = config.fontStyle === 'mono' ? 48 : 60
+    ctx.font = `700 ${titleSize}px ${fonts.display}`
     ctx.fillStyle = palette.ink
     ctx.textBaseline = 'top'
     const titleLines = wrapTextLines(ctx, config.customTitle || activity.name, leftW, 2)
     titleLines.forEach((line) => {
       ctx.fillText(line, margin, cursorY)
-      cursorY += titleSize * 1.06
+      cursorY += titleSize * 1.08
     })
 
     if (config.customCaption.trim()) {
-      cursorY += 12
-      ctx.font = `400 24px ${fonts.body}`
+      cursorY += 10
+      ctx.font = `400 22px ${fonts.body}`
       ctx.fillStyle = palette.muted
       const capLines = wrapTextLines(ctx, config.customCaption, leftW, 2)
       capLines.forEach((line) => {
         ctx.fillText(line, margin, cursorY)
-        cursorY += 34
+        cursorY += 32
       })
     }
 
-    cursorY += 28
+    cursorY += 24
     const metricsH = drawMetricsGrid(ctx, metrics, margin, cursorY, leftW, palette, fonts, true)
-    cursorY += metricsH + 28
+    cursorY += metricsH + 20
 
-    if (config.showZones && cursorY + 54 < footerY) {
-      drawZonesInBox(ctx, activity, margin, cursorY, leftW, palette, fonts.mono)
+    if (config.showZones && cursorY + 84 < footerY) {
+      drawZonesInBox(ctx, activity, margin, cursorY, leftW, palette, fonts)
     }
 
     if (hasVisual) {
-      ctx.strokeStyle = palette.rule
-      ctx.lineWidth = 2
-      ctx.beginPath()
-      ctx.moveTo(margin + leftW + 24, margin)
-      ctx.lineTo(margin + leftW + 24, footerY - 24)
-      ctx.stroke()
-
       const elevReserve = showElev ? 148 : 0
-      const stageH = Math.max(footerY - margin - elevReserve - 36, 220)
+      const stageH = Math.max(footerY - margin - elevReserve - 24, 220)
       drawStageMediaAndRoute(rightX, margin, rightW, stageH)
 
       if (showElev) {
@@ -1267,45 +1322,45 @@ export function renderShareCardToCanvas(
           ctx,
           activity.elevationProfile,
           rightX,
-          margin + stageH + 24,
+          margin + stageH + 18,
           rightW,
-          120,
+          126,
           palette,
-          fonts.mono,
+          fonts,
         )
       }
     }
   } else if (config.layout === 'minimal') {
-    // 3. Minimal Telemetry (visual stage on top, crisp metrics below)
+    // 3. Minimal Telemetry (visual stage on top, tactile metric cards below)
     let cursorY = margin
     const hasVisual = config.showRoute || hasStageCollage
 
     if (hasVisual) {
-      const stageH = Math.round(H * (config.aspect === 'story' ? 0.48 : 0.44))
+      const stageH = Math.round(H * (config.aspect === 'story' ? 0.46 : 0.42))
       drawStageMediaAndRoute(margin, cursorY, contentW, stageH)
-      cursorY += stageH + 34
+      cursorY += stageH + 28
     } else {
       cursorY += Math.round(H * 0.14)
     }
 
-    const titleSize = config.aspect === 'story' ? 74 : 58
-    ctx.font = `400 ${titleSize}px ${fonts.display}`
+    const titleSize = config.aspect === 'story' ? 68 : 54
+    ctx.font = `700 ${titleSize}px ${fonts.display}`
     ctx.fillStyle = palette.ink
     ctx.textBaseline = 'top'
     const titleLines = wrapTextLines(ctx, config.customTitle || activity.name, contentW, 2)
     titleLines.forEach((line) => {
       ctx.fillText(line, margin, cursorY)
-      cursorY += titleSize * 1.06
+      cursorY += titleSize * 1.08
     })
 
     if (config.customSubtitle.trim()) {
-      cursorY += 10
-      ctx.font = `400 22px ${fonts.mono}`
+      cursorY += 8
+      ctx.font = `500 20px ${fonts.mono}`
       ctx.fillStyle = palette.muted
       ctx.fillText(config.customSubtitle.trim(), margin, cursorY, contentW)
-      cursorY += 42
+      cursorY += 38
     } else {
-      cursorY += 18
+      cursorY += 16
     }
 
     const metricsH = drawMetricsGrid(
@@ -1318,21 +1373,21 @@ export function renderShareCardToCanvas(
       fonts,
       config.aspect === 'square',
     )
-    cursorY += metricsH + 26
+    cursorY += metricsH + 18
 
-    if (config.showZones && cursorY + 56 < footerY) {
-      drawZonesInBox(ctx, activity, margin, cursorY, contentW, palette, fonts.mono)
+    if (config.showZones && cursorY + 84 < footerY) {
+      drawZonesInBox(ctx, activity, margin, cursorY, contentW, palette, fonts)
     }
   } else if (config.layout === 'ledger') {
-    // 4. Data Ledger (monumental hero figure + structured sheet + stage)
+    // 4. Data Ledger (oversized distance anchor + rounded metric cards + stage)
     let cursorY = margin
 
     if (config.customSubtitle.trim()) {
-      ctx.font = `400 22px ${fonts.mono}`
+      ctx.font = `500 20px ${fonts.mono}`
       ctx.fillStyle = palette.muted
       ctx.textBaseline = 'top'
       ctx.fillText(config.customSubtitle.trim(), margin, cursorY, contentW)
-      cursorY += 44
+      cursorY += 36
     }
 
     const heroValue =
@@ -1340,21 +1395,21 @@ export function renderShareCardToCanvas(
         ? `${activity.distanceKm.toFixed(2)}`
         : formatDuration(activity.movingTimeSec)
     const heroUnit = activity.distanceKm > 0 ? 'km' : ''
-    const heroSize = config.aspect === 'story' ? 168 : 132
-    ctx.font = `400 ${heroSize}px ${fonts.display}`
+    const heroSize = config.aspect === 'story' ? 152 : 120
+    ctx.font = `700 ${heroSize}px ${fonts.mono}`
     ctx.fillStyle = palette.accent
     ctx.textBaseline = 'top'
     ctx.fillText(heroValue, margin, cursorY)
     if (heroUnit) {
       const vw = ctx.measureText(heroValue).width
-      ctx.font = `400 42px ${fonts.mono}`
+      ctx.font = `500 38px ${fonts.mono}`
       ctx.fillStyle = palette.faint
-      ctx.fillText(heroUnit, margin + vw + 16, cursorY + heroSize * 0.56)
+      ctx.fillText(heroUnit, margin + vw + 14, cursorY + heroSize * 0.54)
     }
     cursorY += heroSize * 1.02
 
-    const titleSize = 48
-    ctx.font = `400 ${titleSize}px ${fonts.display}`
+    const titleSize = 44
+    ctx.font = `700 ${titleSize}px ${fonts.display}`
     ctx.fillStyle = palette.ink
     const titleLines = wrapTextLines(ctx, config.customTitle || activity.name, contentW, 2)
     titleLines.forEach((line) => {
@@ -1364,41 +1419,41 @@ export function renderShareCardToCanvas(
 
     if (config.customCaption.trim()) {
       cursorY += 8
-      ctx.font = `400 24px ${fonts.body}`
+      ctx.font = `400 22px ${fonts.body}`
       ctx.fillStyle = palette.muted
       const capLines = wrapTextLines(ctx, config.customCaption, contentW, 2)
       capLines.forEach((line) => {
         ctx.fillText(line, margin, cursorY)
-        cursorY += 34
+        cursorY += 32
       })
     }
 
-    cursorY += 24
+    cursorY += 20
     const metricsH = drawMetricsGrid(ctx, metrics, margin, cursorY, contentW, palette, fonts, true)
-    cursorY += metricsH + 28
+    cursorY += metricsH + 20
 
-    const bottomReserve = (config.showZones ? 76 : 0) + 24
+    const bottomReserve = (config.showZones ? 102 : 0) + 18
     const availH = footerY - cursorY - bottomReserve
     const hasVisual = config.showRoute || hasStageCollage
 
     if (hasVisual && availH > 140) {
       if (showElev && !hasStageCollage && availH > 160) {
-        const halfW = (contentW - 36) / 2
+        const halfW = (contentW - 20) / 2
         drawStageMediaAndRoute(margin, cursorY, halfW, availH)
         drawElevationInBox(
           ctx,
           activity.elevationProfile,
-          margin + halfW + 36,
+          margin + halfW + 20,
           cursorY + Math.max(0, (availH - 160) / 2),
           halfW,
           Math.min(availH, 160),
           palette,
-          fonts.mono,
+          fonts,
         )
       } else {
         drawStageMediaAndRoute(margin, cursorY, contentW, availH)
       }
-      cursorY += availH + 24
+      cursorY += availH + 18
     } else if (showElev && availH > 100) {
       drawElevationInBox(
         ctx,
@@ -1408,60 +1463,61 @@ export function renderShareCardToCanvas(
         contentW,
         Math.min(availH, 150),
         palette,
-        fonts.mono,
+        fonts,
       )
-      cursorY += Math.min(availH, 150) + 24
+      cursorY += Math.min(availH, 150) + 18
     }
 
-    if (config.showZones && cursorY + 54 <= footerY) {
-      drawZonesInBox(ctx, activity, margin, cursorY, contentW, palette, fonts.mono)
+    if (config.showZones && cursorY + 84 <= footerY) {
+      drawZonesInBox(ctx, activity, margin, cursorY, contentW, palette, fonts)
     }
   } else {
-    // 5. Editorial Monograph (flagship studio layout)
+    // 5. Flagship Modern PaceLab Studio Layout
     let cursorY = margin
 
     if (config.customSubtitle.trim()) {
-      ctx.font = `400 22px ${fonts.mono}`
+      ctx.font = `500 20px ${fonts.mono}`
       ctx.fillStyle = palette.muted
       ctx.textBaseline = 'top'
       ctx.fillText(config.customSubtitle.trim(), margin, cursorY, contentW)
-      cursorY += 42
+      cursorY += 36
     }
 
-    const titleSize = config.aspect === 'story' ? 84 : config.aspect === 'square' ? 60 : 72
-    ctx.font = `400 ${titleSize}px ${fonts.display}`
+    const titleSize = config.aspect === 'story' ? 74 : config.aspect === 'square' ? 54 : 64
+    ctx.font = `700 ${titleSize}px ${fonts.display}`
     ctx.fillStyle = palette.ink
     ctx.textBaseline = 'top'
     const titleLines = wrapTextLines(ctx, config.customTitle || activity.name, contentW, 2)
     titleLines.forEach((line) => {
       ctx.fillText(line, margin, cursorY)
-      cursorY += titleSize * 1.04
+      cursorY += titleSize * 1.06
     })
 
     if (config.customCaption.trim()) {
-      cursorY += 12
-      ctx.font = `400 25px ${fonts.body}`
+      cursorY += 10
+      ctx.font = `400 23px ${fonts.body}`
       ctx.fillStyle = palette.muted
       const capLines = wrapTextLines(ctx, config.customCaption, contentW, 2)
       capLines.forEach((line) => {
         ctx.fillText(line, margin, cursorY)
-        cursorY += 35
+        cursorY += 32
       })
     }
 
-    cursorY += 26
+    cursorY += 22
 
     const metricRows = metrics.length === 0 ? 0 : metrics.length <= 3 ? 1 : 2
+    const rowH = config.aspect === 'square' ? 102 : 118
     const metricsReserve =
-      metricRows * (config.aspect === 'square' ? 104 : 124) + (metricRows > 0 ? 26 : 0)
-    const elevReserve = showElev ? 144 : 0
-    const zoneReserve = config.showZones ? 70 : 0
-    const stageAvailH = footerY - cursorY - metricsReserve - elevReserve - zoneReserve - 24
+      metricRows * rowH + Math.max(0, metricRows - 1) * 14 + (metricRows > 0 ? 20 : 0)
+    const elevReserve = showElev ? 142 : 0
+    const zoneReserve = config.showZones ? 102 : 0
+    const stageAvailH = footerY - cursorY - metricsReserve - elevReserve - zoneReserve - 20
     const hasVisual = config.showRoute || hasStageCollage
 
     if (hasVisual && stageAvailH > 140) {
       drawStageMediaAndRoute(margin, cursorY, contentW, stageAvailH)
-      cursorY += stageAvailH + 26
+      cursorY += stageAvailH + 20
     }
 
     if (metrics.length > 0) {
@@ -1475,53 +1531,55 @@ export function renderShareCardToCanvas(
         fonts,
         config.aspect === 'square',
       )
-      cursorY += mh + 24
+      cursorY += mh + 18
     }
 
-    if (showElev && cursorY + 115 <= footerY) {
+    if (showElev && cursorY + 122 <= footerY) {
       drawElevationInBox(
         ctx,
         activity.elevationProfile,
         margin,
         cursorY,
         contentW,
-        122,
+        124,
         palette,
-        fonts.mono,
+        fonts,
       )
-      cursorY += 140
+      cursorY += 142
     }
 
-    if (config.showZones && cursorY + 52 <= footerY) {
-      drawZonesInBox(ctx, activity, margin, cursorY, contentW, palette, fonts.mono)
+    if (config.showZones && cursorY + 84 <= footerY) {
+      drawZonesInBox(ctx, activity, margin, cursorY, contentW, palette, fonts)
     }
   }
 
-  // 6. Editorial Colophon Footer
+  // 6. Modern PaceLab Footer with Pulse Icon Mark
   if (footerH > 0) {
     ctx.save()
-    ctx.strokeStyle = palette.rule
-    ctx.lineWidth = 1.5
-    ctx.beginPath()
-    ctx.moveTo(margin, footerY)
-    ctx.lineTo(W - margin, footerY)
-    ctx.stroke()
+    const markSize = 36
+    const markY = H - margin - markSize
 
-    ctx.textBaseline = 'bottom'
     if (config.showWatermark) {
-      ctx.font = `500 30px ${fonts.display}`
+      drawPaceLabMark(
+        ctx,
+        margin,
+        markY,
+        markSize,
+        palette,
+        config.surface === 'vermilion',
+      )
+      ctx.textBaseline = 'middle'
+      ctx.font = `700 26px ${fonts.body}`
       ctx.fillStyle = palette.ink
-      ctx.fillText('PaceLab', margin, H - margin)
-      const pw = ctx.measureText('PaceLab').width
-      ctx.fillStyle = palette.accent
-      ctx.fillText('.', margin + pw, H - margin)
+      ctx.fillText('PaceLab', margin + markSize + 12, markY + markSize / 2)
     }
 
     if (config.showCoordinates) {
-      ctx.font = `400 20px ${fonts.mono}`
+      ctx.textBaseline = 'middle'
+      ctx.font = `500 18px ${fonts.mono}`
       ctx.fillStyle = palette.faint
       ctx.textAlign = 'right'
-      ctx.fillText(activity.coordinatesLabel, W - margin, H - margin - 4)
+      ctx.fillText(activity.coordinatesLabel, W - margin, markY + markSize / 2)
     }
     ctx.restore()
   }

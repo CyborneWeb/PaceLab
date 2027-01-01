@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import type { ActivityItem } from '../data/mockRuns'
 import { useLanguage } from '../context/LanguageContext'
+import { useTheme } from '../context/ThemeContext'
 import { EASE_OUT_EXPO, SPRING_SNAPPY } from './MotionPrimitives'
 import {
   ACCENT_PRESETS,
@@ -53,23 +54,23 @@ interface UploadedPhoto {
 type InspectorTab = 'presets' | 'route' | 'photos' | 'style' | 'data'
 
 const SURFACE_OPTIONS: Array<{ id: ShareSurfaceTheme; label: string }> = [
-  { id: 'paper', label: 'Rag Chalk' },
-  { id: 'carbon', label: 'Carbon' },
-  { id: 'vermilion', label: 'Vermilion' },
+  { id: 'paper', label: 'Light' },
+  { id: 'carbon', label: 'Dark' },
+  { id: 'vermilion', label: 'Signal' },
   { id: 'transparent', label: 'Sticker PNG' },
   { id: 'photo', label: 'Photo' },
 ]
 
 const LAYOUT_OPTIONS: Array<{ id: ShareLayoutStyle; label: string; hint: string }> = [
-  { id: 'monograph', label: 'Monograph', hint: 'Balanced route plate + hairline grid' },
+  { id: 'monograph', label: 'Studio Cards', hint: 'Rounded route plate + tactile stat cards' },
   { id: 'minimal', label: 'Minimal', hint: 'Clean overlay for photos & stickers' },
-  { id: 'ledger', label: 'Ledger', hint: 'Oversized distance anchor + data sheet' },
+  { id: 'ledger', label: 'Hero Metric', hint: 'Oversized distance anchor + stat cards' },
 ]
 
 const FONT_OPTIONS: Array<{ id: ShareFontStyle; label: string }> = [
+  { id: 'sans', label: 'Instrument Sans' },
+  { id: 'mono', label: 'JetBrains Mono' },
   { id: 'editorial', label: 'Editorial Serif' },
-  { id: 'sans', label: 'Technical Sans' },
-  { id: 'mono', label: 'Stopwatch Mono' },
 ]
 
 const METRIC_TOGGLES: Array<{ key: ShareMetricKey; label: string }> = [
@@ -83,7 +84,19 @@ const METRIC_TOGGLES: Array<{ key: ShareMetricKey; label: string }> = [
 
 export function ActivityShareModal({ activity, onClose }: ActivityShareModalProps) {
   const { bi } = useLanguage()
-  const [config, setConfig] = useState<ShareCardConfig>(() => createDefaultShareConfig(activity))
+  const { theme: siteTheme } = useTheme()
+  const [config, setConfig] = useState<ShareCardConfig>(() => {
+    const base = createDefaultShareConfig(activity)
+    if (siteTheme === 'dark') {
+      return {
+        ...base,
+        presetId: 'carbon-story-anim',
+        surface: 'carbon',
+        accentColor: '#F0562B',
+      }
+    }
+    return base
+  })
   const [activeTab, setActiveTab] = useState<InspectorTab>('presets')
   const [photos, setPhotos] = useState<UploadedPhoto[]>([])
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
