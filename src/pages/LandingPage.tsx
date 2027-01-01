@@ -381,23 +381,56 @@ export function LandingPage() {
                 </p>
               </div>
 
-              {/* Mini Live Bar Spark-Chart */}
+              {/* Mini Live Connected Sparkline */}
               <div className="space-y-3">
-                <div className="h-20 flex items-end gap-1.5 px-3 py-2.5 rounded-[10px] bg-subtle/70 border border-rule">
-                  {weeklySeries.map((w, idx) => {
-                    const pct = Math.max(14, Math.round((w.distanceKm / summary.peakKm) * 100))
-                    const isLast = idx === weeklySeries.length - 1
+                <div className="h-20 px-3 py-2.5 rounded-[10px] bg-subtle/70 border border-rule">
+                  {(() => {
+                    const pts = weeklySeries.map((w, idx) => {
+                      const x =
+                        weeklySeries.length > 1 ? 8 + (idx / (weeklySeries.length - 1)) * 204 : 110
+                      const y = 52 - (w.distanceKm / summary.peakKm) * 42
+                      return [Number(x.toFixed(1)), Number(y.toFixed(1))] as [number, number]
+                    })
+                    const d = pts
+                      .map(([x, y], idx) => `${idx === 0 ? 'M' : 'L'} ${x} ${y}`)
+                      .join(' ')
+                    const area =
+                      pts.length > 0
+                        ? `${d} L ${pts[pts.length - 1][0]} 56 L ${pts[0][0]} 56 Z`
+                        : ''
                     return (
-                      <div key={w.weekLabel} className="flex-1 h-full flex items-end">
-                        <div
-                          style={{ height: `${pct}%` }}
-                          className={`w-full rounded-[3px] transition-all ${
-                            isLast ? 'bg-accent' : 'bg-ink/20 group-hover:bg-ink/35'
-                          }`}
-                        />
-                      </div>
+                      <svg viewBox="0 0 220 60" className="w-full h-full overflow-visible" aria-hidden="true">
+                        <defs>
+                          <linearGradient id="landingSparkFill" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.2" />
+                            <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
+                          </linearGradient>
+                        </defs>
+                        {area && <path d={area} fill="url(#landingSparkFill)" />}
+                        {d && (
+                          <path
+                            d={d}
+                            fill="none"
+                            stroke="var(--accent)"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          />
+                        )}
+                        {pts.map(([x, y], idx) => (
+                          <circle
+                            key={idx}
+                            cx={x}
+                            cy={y}
+                            r={idx === pts.length - 1 ? 3.5 : 2.3}
+                            fill={idx === pts.length - 1 ? 'var(--accent)' : 'var(--surface-elevated)'}
+                            stroke="var(--accent)"
+                            strokeWidth="1.6"
+                          />
+                        ))}
+                      </svg>
                     )
-                  })}
+                  })()}
                 </div>
                 <div className="flex items-baseline justify-between text-xs metric-num">
                   <span className="font-semibold text-ink">{summary.totalRunKm} km</span>

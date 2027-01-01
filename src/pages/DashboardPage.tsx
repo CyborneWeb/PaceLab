@@ -130,6 +130,50 @@ export function DashboardPage() {
 
   const crossTrainCount = activities.length - runs.length
   const maxWeeklyKm = Math.max(...chartSeries.map((w) => w.distanceKm), 1)
+  const yAxisMax = Math.max(10, Math.ceil(maxWeeklyKm / 5) * 5)
+
+  const lineChartGeometry = useMemo(() => {
+    const W = 640
+    const H = 224
+    const padL = 36
+    const padR = 20
+    const padT = 26
+    const padB = 30
+    const plotW = W - padL - padR
+    const plotH = H - padT - padB
+
+    const pts = chartSeries.map((item, idx) => {
+      const x =
+        chartSeries.length > 1
+          ? padL + (idx / (chartSeries.length - 1)) * plotW
+          : padL + plotW / 2
+      const y = padT + plotH - (item.distanceKm / yAxisMax) * plotH
+      return {
+        ...item,
+        idx,
+        x: Number(x.toFixed(1)),
+        y: Number(y.toFixed(1)),
+      }
+    })
+
+    const linePath = pts
+      .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`)
+      .join(' ')
+
+    const baseY = padT + plotH
+    const areaPath =
+      pts.length > 0
+        ? `${linePath} L ${pts[pts.length - 1].x} ${baseY} L ${pts[0].x} ${baseY} Z`
+        : ''
+
+    const yTicks = [0, 1 / 3, 2 / 3, 1].map((frac) => ({
+      value: Math.round(yAxisMax * frac),
+      y: Number((baseY - frac * plotH).toFixed(1)),
+    }))
+
+    return { W, H, padL, padR, padT, padB, plotW, plotH, baseY, pts, linePath, areaPath, yTicks }
+  }, [chartSeries, yAxisMax])
+
   const visibleActivities = showAllActivities
     ? filteredActivities
     : filteredActivities.slice(0, 20)
@@ -269,60 +313,176 @@ export function DashboardPage() {
             />
           </div>
 
-          <div className="relative h-56 pt-2">
-            <div className="pointer-events-none absolute inset-0 flex flex-col justify-between pb-6">
-              {[0, 1, 2, 3].map((row) => (
-                <div key={row} className="border-t border-dashed border-rule" />
-              ))}
-            </div>
+          {/* Connected Interactive Line Graph */}
+          <div className="relative pt-1">
+            {(() => {
+              const { W, H, padL, padR, padT, baseY, pts, linePath, areaPath, yTicks } =
+                lineChartGeometry
+              const activePt =
+                pts.find((p) => p.weekLabel === hoveredWeek) ?? pts[pts.length - 1]
+              const colSpan =
+                pts.length > 1 ? (W - padL - padR) / (pts.length - 1) : W - padL - padR
 
-            <div
-              className="relative z-10 grid gap-2 sm:gap-2.5 items-end h-full"
-              style={{ gridTemplateColumns: `repeat(${chartSeries.length}, minmax(0, 1fr))` }}
-            >
-              {chartSeries.map((week, idx) => {
-                const heightPct = Math.round((week.distanceKm / maxWeeklyKm) * 100)
-                const isHovered = hoveredWeek === week.weekLabel
-                const isLatest = idx === chartSeries.length - 1
-                return (
-                  <div
-                    key={`${chartRange}-${week.weekLabel}`}
-                    onMouseEnter={() => setHoveredWeek(week.weekLabel)}
-                    onMouseLeave={() => setHoveredWeek(null)}
-                    className="flex flex-col items-center h-full justify-end group cursor-pointer"
-                  >
-                    <span
-                      className={`text-[10px] metric-num mb-1.5 transition-colors ${
-                        isHovered || isLatest ? 'text-accent font-semibold' : 'text-faint'
-                      }`}
-                    >
-                      {week.distanceKm.toFixed(0)}
-                    </span>
-                    <div className="w-full flex-1 flex items-end">
-                      <motion.div
-                        initial={{ height: 0 }}
-                        animate={{
-                          height: `${Math.max(heightPct, week.distanceKm > 0 ? 5 : 2)}%`,
-                        }}
-                        transition={{
-                          duration: 0.45,
-                          delay: idx * 0.025,
-                          ease: EASE_OUT_EXPO,
-                        }}
-                        className={`w-full rounded-t-[6px] transition-colors ${
-                          isLatest
-                            ? 'bg-accent'
-                            : isHovered
-                              ? 'bg-ink'
-                              : 'bg-ink/20 group-hover:bg-ink/60'
-                        }`}
+              return (
+                <svg
+                  viewBox={`0 0 ${W} ${H}`}
+                  className="w-full h-56 overflow-visible select-none"
+                  role="img"
+                  aria-label="Running mileage connected line chart"
+                  onMouseLeave={() => setHoveredWeek(null)}
+                >
+                  <defs>
+                    <linearGradient id="mileageLineArea" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.18" />
+                      <stop offset="100%" stopColor="var(--accent)" stopOpacity="0.0" />
+                    </linearGradient>
+                  </defs>
+
+                  {/* Horizontal reference gridlines & Y-axis km ticks */}
+                  {yTicks.map((tick) => (
+                    <g key={tick.value}>
+                      <line
+                        x1={padL}
+                        y1={tick.y}
+                        x2={W - padR}
+                        y2={tick.y}
+                        stroke="var(--rule)"
+                        strokeDasharray={tick.value === 0 ? undefined : '3 5'}
+                        strokeWidth="1"
                       />
-                    </div>
-                    <span className="mt-2 text-[10px] metric-num text-faint">{week.weekLabel}</span>
-                  </div>
-                )
-              })}
-            </div>
+                      <text
+                        x={padL - 8}
+                        y={tick.y + 3.5}
+                        textAnchor="end"
+                        fill="var(--ink)"
+                        fillOpacity="0.42"
+                        fontSize="10"
+                        fontFamily="var(--font-mono)"
+                      >
+                        {tick.value}
+                      </text>
+                    </g>
+                  ))}
+
+                  {/* Subtle area fill */}
+                  {areaPath && (
+                    <motion.path
+                      key={`area-${chartRange}-${pts.length}`}
+                      d={areaPath}
+                      fill="url(#mileageLineArea)"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
+                    />
+                  )}
+
+                  {/* Active point vertical hairline */}
+                  {activePt && (
+                    <line
+                      x1={activePt.x}
+                      y1={padT}
+                      x2={activePt.x}
+                      y2={baseY}
+                      stroke="var(--accent)"
+                      strokeOpacity="0.35"
+                      strokeDasharray="3 4"
+                      strokeWidth="1.25"
+                    />
+                  )}
+
+                  {/* Animated connected line */}
+                  {linePath && (
+                    <motion.path
+                      key={`line-${chartRange}-${linePath}`}
+                      d={linePath}
+                      fill="none"
+                      stroke="var(--accent)"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      initial={{ pathLength: 0, opacity: 0.5 }}
+                      animate={{ pathLength: 1, opacity: 1 }}
+                      transition={{ duration: 0.7, ease: EASE_OUT_EXPO }}
+                    />
+                  )}
+
+                  {/* Data nodes, labels, and full-column hover targets */}
+                  {pts.map((pt, idx) => {
+                    const isActive = activePt?.weekLabel === pt.weekLabel
+                    const isLatest = idx === pts.length - 1
+                    const showValueLabel = isActive || chartSeries.length <= 8
+
+                    return (
+                      <g
+                        key={`${chartRange}-${pt.weekLabel}`}
+                        className="cursor-pointer"
+                        onMouseEnter={() => setHoveredWeek(pt.weekLabel)}
+                      >
+                        {/* Generous invisible hit area */}
+                        <rect
+                          x={pt.x - colSpan / 2}
+                          y={padT - 10}
+                          width={colSpan}
+                          height={baseY - padT + 38}
+                          fill="transparent"
+                        />
+
+                        {/* Value label above node */}
+                        {showValueLabel && (
+                          <text
+                            x={pt.x}
+                            y={Math.max(12, pt.y - 11)}
+                            textAnchor="middle"
+                            fill={isActive ? 'var(--accent)' : 'var(--ink)'}
+                            fillOpacity={isActive ? 1 : 0.48}
+                            fontSize={isActive ? '11' : '10'}
+                            fontWeight={isActive ? '600' : '400'}
+                            fontFamily="var(--font-mono)"
+                          >
+                            {pt.distanceKm.toFixed(0)}
+                          </text>
+                        )}
+
+                        {/* Active halo ring */}
+                        {isActive && (
+                          <circle
+                            cx={pt.x}
+                            cy={pt.y}
+                            r="9"
+                            fill="var(--accent)"
+                            fillOpacity="0.16"
+                          />
+                        )}
+
+                        {/* Point dot */}
+                        <circle
+                          cx={pt.x}
+                          cy={pt.y}
+                          r={isActive ? 4.8 : isLatest ? 4 : 3.2}
+                          fill={isActive || isLatest ? 'var(--accent)' : 'var(--surface-elevated)'}
+                          stroke="var(--accent)"
+                          strokeWidth="2.2"
+                        />
+
+                        {/* X-axis week/month label */}
+                        <text
+                          x={pt.x}
+                          y={H - 8}
+                          textAnchor="middle"
+                          fill={isActive ? 'var(--ink)' : 'var(--ink)'}
+                          fillOpacity={isActive ? 1 : 0.46}
+                          fontSize="10"
+                          fontWeight={isActive ? '600' : '400'}
+                          fontFamily="var(--font-mono)"
+                        >
+                          {pt.weekLabel}
+                        </text>
+                      </g>
+                    )
+                  })}
+                </svg>
+              )
+            })()}
           </div>
 
           <div className="pt-3.5 border-t border-rule flex flex-wrap items-center justify-between gap-3 metric-num text-xs">
