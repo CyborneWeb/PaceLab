@@ -91,29 +91,45 @@ const SPORT_DOT_COLORS: Record<SportCategory, string> = {
 }
 
 type SportScope = 'All' | SportCategory
+type ZoneTimeWindow = '30D' | '90D' | '1Y' | 'All'
+
+const TIME_WINDOWS: Array<{ id: ZoneTimeWindow; label: string; days: number | null }> = [
+  { id: '30D', label: '30 Days', days: 30 },
+  { id: '90D', label: '90 Days', days: 90 },
+  { id: '1Y', label: '1 Year', days: 365 },
+  { id: 'All', label: 'All Synced', days: null },
+]
 
 export function ZonesPage() {
   const { activities, dataSource } = useAuth()
   const [maxHr, setMaxHr] = useState(192)
   const [thresholdPaceSec, setThresholdPaceSec] = useState(250) // 4:10 /km
   const [sportScope, setSportScope] = useState<SportScope>('All')
+  const [timeWindow, setTimeWindow] = useState<ZoneTimeWindow>('90D')
 
-  // Available sport categories present in synced/mock activities
+  const timeFilteredActivities = useMemo(() => {
+    const win = TIME_WINDOWS.find((w) => w.id === timeWindow)
+    if (!win?.days) return activities
+    const cutoff = Date.now() - win.days * 24 * 60 * 60 * 1000
+    return activities.filter((a) => new Date(`${a.date}T12:00:00`).getTime() >= cutoff)
+  }, [activities, timeWindow])
+
+  // Available sport categories present in time-filtered activities
   const availableSports = useMemo(() => {
     const order: SportCategory[] = ['Run', 'Ride', 'Swim', 'Hike', 'Strength', 'Winter', 'Other']
     const counts = new Map<SportCategory, number>()
-    for (const act of activities) {
+    for (const act of timeFilteredActivities) {
       counts.set(act.sportCategory, (counts.get(act.sportCategory) ?? 0) + 1)
     }
     return order
       .filter((cat) => (counts.get(cat) ?? 0) > 0)
       .map((cat) => ({ category: cat, count: counts.get(cat) ?? 0 }))
-  }, [activities])
+  }, [timeFilteredActivities])
 
   const scopedActivities = useMemo(() => {
-    if (sportScope === 'All') return activities
-    return activities.filter((a) => a.sportCategory === sportScope)
-  }, [activities, sportScope])
+    if (sportScope === 'All') return timeFilteredActivities
+    return timeFilteredActivities.filter((a) => a.sportCategory === sportScope)
+  }, [timeFilteredActivities, sportScope])
 
   const zoneAnalytics = useMemo(() => {
     const totals = { z1: 0, z2: 0, z3: 0, z4: 0, z5: 0 }
@@ -182,33 +198,52 @@ export function ZonesPage() {
           </p>
         </div>
 
-        {/* Sport Scope Switcher */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-white dark:bg-surface-900 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800">
-          <button
-            type="button"
-            onClick={() => setSportScope('All')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-              sportScope === 'All'
-                ? 'bg-brand-500 text-white shadow-sm'
-                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            All Sports ({activities.length})
-          </button>
-          {availableSports.map(({ category, count }) => (
+        {/* Time Window & Sport Scope Switchers */}
+        <div className="flex flex-col sm:items-end gap-2">
+          <div className="inline-flex items-center gap-1 bg-white dark:bg-surface-900 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+            {TIME_WINDOWS.map((win) => (
+              <button
+                key={win.id}
+                type="button"
+                onClick={() => setTimeWindow(win.id)}
+                className={`px-2.5 py-1 rounded-lg text-xs font-mono font-semibold transition-colors cursor-pointer ${
+                  timeWindow === win.id
+                    ? 'bg-slate-900 dark:bg-surface-800 text-white'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {win.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 bg-white dark:bg-surface-900 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800">
             <button
-              key={category}
               type="button"
-              onClick={() => setSportScope(category)}
+              onClick={() => setSportScope('All')}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                sportScope === category
+                sportScope === 'All'
                   ? 'bg-brand-500 text-white shadow-sm'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
-              {category} ({count})
+              All Sports ({timeFilteredActivities.length})
             </button>
-          ))}
+            {availableSports.map(({ category, count }) => (
+              <button
+                key={category}
+                type="button"
+                onClick={() => setSportScope(category)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  sportScope === category
+                    ? 'bg-brand-500 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {category} ({count})
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

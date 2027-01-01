@@ -577,14 +577,17 @@ function mapStravaActivity(act: RawStravaActivity): ActivityItem {
 }
 
 /**
- * Builds the 8-week running mileage & pace progression strictly from RUN activities.
+ * Builds an N-week running mileage & pace progression strictly from RUN activities.
  */
-export function buildWeeklyVolumeSeries(runsOnly: ActivityItem[]): WeeklyVolumePoint[] {
+export function buildWeeklyVolumeSeries(
+  runsOnly: ActivityItem[],
+  weekCount = 8,
+): WeeklyVolumePoint[] {
   const runs = runsOnly.filter((a) => a.isRun)
   const now = new Date()
   const weeks: WeeklyVolumePoint[] = []
 
-  for (let i = 7; i >= 0; i--) {
+  for (let i = weekCount - 1; i >= 0; i--) {
     const end = new Date(now)
     end.setDate(now.getDate() - i * 7)
     const start = new Date(end)
@@ -609,7 +612,7 @@ export function buildWeeklyVolumeSeries(runsOnly: ActivityItem[]): WeeklyVolumeP
     }
 
     weeks.push({
-      weekLabel: `W${8 - i}`,
+      weekLabel: `W${weekCount - i}`,
       distanceKm,
       avgPaceSec,
       runsCount: weekRuns.length,
@@ -621,25 +624,96 @@ export function buildWeeklyVolumeSeries(runsOnly: ActivityItem[]): WeeklyVolumeP
 }
 
 /**
- * Fetches ALL recent Strava activities across every sport (Run, Ride, Swim, Hike, Strength, etc.)
- * so zone-based training reflects full multi-sport load while running metrics stay run-only.
+ * Builds an N-month running mileage & pace progression strictly from RUN activities.
+ */
+export function buildMonthlyVolumeSeries(
+  runsOnly: ActivityItem[],
+  monthCount = 12,
+): WeeklyVolumePoint[] {
+  const runs = runsOnly.filter((a) => a.isRun)
+  const now = new Date()
+  const months: WeeklyVolumePoint[] = []
+  const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+  for (let i = monthCount - 1; i >= 0; i--) {
+    const target = new Date(now.getFullYear(), now.getMonth() - i, 1)
+    const year = target.getFullYear()
+    const month = target.getMonth()
+
+    const monthRuns = runs.filter((r) => {
+      const d = new Date(`${r.date}T12:00:00`)
+      return d.getFullYear() === year && d.getMonth() === month
+    })
+
+    const distanceKm = Number(
+      monthRuns.reduce((sum, r) => sum + r.distanceKm, 0).toFixed(1),
+    )
+    const totalSec = monthRuns.reduce((sum, r) => sum + r.movingTimeSec, 0)
+    const avgPaceSec = distanceKm > 0 ? Math.round(totalSec / distanceKm) : 0
+
+    let easyMin = 0
+    let allMin = 0
+    for (const r of monthRuns) {
+      easyMin += r.zones.z1 + r.zones.z2
+      allMin += r.zones.z1 + r.zones.z2 + r.zones.z3 + r.zones.z4 + r.zones.z5
+    }
+
+    months.push({
+      weekLabel: monthNames[month],
+      distanceKm,
+      avgPaceSec,
+      runsCount: monthRuns.length,
+      aerobicSharePct: allMin > 0 ? Math.round((easyMin / allMin) * 100) : 0,
+    })
+  }
+
+  return months
+}
+
+/**
+ * Fetches Strava activities across every sport using `per_page=200` with pagination.
+ * Defaults to the past 365 days (up to 4 pages = 800 activities), stopping as soon
+ * as a partial page is returned so typical accounts only make 1–2 API calls.
  */
 export async function fetchStravaActivities(
   accessToken: string,
-  perPage = 60,
+  options?: { daysBack?: number; maxPages?: number },
 ): Promise<ActivityItem[]> {
-  const res = await fetch(`${STRAVA_API_BASE}/athlete/activities?per_page=${perPage}`, {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
-  })
+  const daysBack = options?.daysBack ?? 365
+  const maxPages = options?.maxPages ?? 4
+  const perPage = 200
+  const afterUnix = Math.floor((Date.now() - daysBack * 24 * 60 * 60 * 1000) / 1000)
 
-  if (!res.ok) {
-    throw new Error(`Failed to load Strava activities (${res.status}).`)
+  const allRaw: RawStravaActivity[] = []
+
+  for (let page = 1; page <= maxPages; page++) {
+    const params = new URLSearchParams({
+      per_page: String(perPage),
+      page: String(page),
+      after: String(afterUnix),
+    })
+
+    const res = await fetch(`${STRAVA_API_BASE}/athlete/activities?${params.toString()}`, {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    })
+
+    if (!res.ok) {
+      throw new Error(`Failed to load Strava activities (${res.status}).`)
+    }
+
+    const batch = (await res.json()) as RawStravaActivity[]
+    allRaw.push(...batch)
+
+    if (batch.length < perPage) {
+      break
+    }
   }
 
-  const raw = (await res.json()) as RawStravaActivity[]
-  return raw.map(mapStravaActivity)
+  // Ensure newest-first ordering across pages
+  allRaw.sort((a, b) => (b.start_date_local > a.start_date_local ? 1 : -1))
+  return allRaw.map(mapStravaActivity)
 }
 
 export function getPreviewFallbackData(): {

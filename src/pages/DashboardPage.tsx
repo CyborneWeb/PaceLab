@@ -19,7 +19,10 @@ import {
   type SportCategory,
   type WorkoutType,
 } from '../data/mockRuns'
+import { buildMonthlyVolumeSeries, buildWeeklyVolumeSeries } from '../services/stravaService'
 import { useAuth } from '../context/AuthContext'
+
+type ChartRange = '8W' | '12W' | '1Y'
 
 type RunWorkoutFilter = 'All' | Exclude<WorkoutType, 'Cross-Train'>
 
@@ -54,9 +57,18 @@ const SPORT_BADGE_STYLES: Record<SportCategory, string> = {
 export function DashboardPage() {
   const { activities, runs, weeklySeries, dataSource, isLoadingRuns } = useAuth()
   const [runFilter, setRunFilter] = useState<RunWorkoutFilter>('All')
+  const [chartRange, setChartRange] = useState<ChartRange>('8W')
   const [sportFeedFilter, setSportFeedFilter] = useState<'All' | SportCategory>('All')
+  const [showAllActivities, setShowAllActivities] = useState<boolean>(false)
   const [selectedActivityId, setSelectedActivityId] = useState<string>(runs[0]?.id ?? activities[0]?.id ?? '')
   const [hoveredWeek, setHoveredWeek] = useState<string | null>(null)
+
+  const chartSeries = useMemo(() => {
+    if (dataSource === 'mock' && chartRange === '8W') return weeklySeries
+    if (chartRange === '8W') return buildWeeklyVolumeSeries(runs, 8)
+    if (chartRange === '12W') return buildWeeklyVolumeSeries(runs, 12)
+    return buildMonthlyVolumeSeries(runs, 12)
+  }, [dataSource, chartRange, weeklySeries, runs])
 
   // Strictly RUN activities for running performance KPIs
   const filteredRuns = useMemo(() => {
@@ -102,7 +114,10 @@ export function DashboardPage() {
   }, [filteredRuns])
 
   const crossTrainCount = activities.length - runs.length
-  const maxWeeklyKm = Math.max(...weeklySeries.map((w) => w.distanceKm), 1)
+  const maxWeeklyKm = Math.max(...chartSeries.map((w) => w.distanceKm), 1)
+  const visibleActivities = showAllActivities
+    ? filteredActivities
+    : filteredActivities.slice(0, 20)
   const fastestSplit =
     selectedActivity?.splits.length > 0
       ? Math.min(...selectedActivity.splits.map((s) => s.paceSec))
@@ -232,23 +247,49 @@ export function DashboardPage() {
             <div>
               <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <TrendingUp className="h-5 w-5 text-brand-500" />
-                8-Week Running Mileage &amp; Pace
+                {chartRange === '1Y'
+                  ? '12-Month Running Mileage & Pace'
+                  : `${chartRange === '12W' ? '12' : '8'}-Week Running Mileage & Pace`}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Strictly running volume. Hover a bar to inspect weekly km, run pace, and aerobic
+                Strictly running volume. Hover a bar to inspect distance, run pace, and aerobic
                 share.
               </p>
             </div>
-            <span className="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-surface-850 text-slate-600 dark:text-slate-300">
-              Peak: {maxWeeklyKm.toFixed(1)} km
-            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-800 p-0.5 bg-slate-50 dark:bg-surface-850 text-[11px] font-mono">
+                {(['8W', '12W', '1Y'] as const).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => {
+                      setChartRange(r)
+                      setHoveredWeek(null)
+                    }}
+                    className={`px-2 py-1 rounded-md font-semibold cursor-pointer transition-colors ${
+                      chartRange === r
+                        ? 'bg-brand-500 text-white'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    }`}
+                  >
+                    {r}
+                  </button>
+                ))}
+              </div>
+              <span className="hidden sm:inline text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-surface-850 text-slate-600 dark:text-slate-300">
+                Peak: {maxWeeklyKm.toFixed(1)} km
+              </span>
+            </div>
           </div>
 
-          <div className="grid grid-cols-8 gap-2 sm:gap-3 items-end h-52 pt-4">
-            {weeklySeries.map((week) => {
+          <div
+            className="grid gap-1.5 sm:gap-2.5 items-end h-52 pt-4"
+            style={{ gridTemplateColumns: `repeat(${chartSeries.length}, minmax(0, 1fr))` }}
+          >
+            {chartSeries.map((week, idx) => {
               const heightPct = Math.round((week.distanceKm / maxWeeklyKm) * 100)
               const isHovered = hoveredWeek === week.weekLabel
-              const isLatest = week.weekLabel === 'W8'
+              const isLatest = idx === chartSeries.length - 1
               return (
                 <div
                   key={week.weekLabel}
@@ -289,8 +330,8 @@ export function DashboardPage() {
           <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
             {(() => {
               const active =
-                weeklySeries.find((w) => w.weekLabel === hoveredWeek) ??
-                weeklySeries[weeklySeries.length - 1]
+                chartSeries.find((w) => w.weekLabel === hoveredWeek) ??
+                chartSeries[chartSeries.length - 1]
               return (
                 <>
                   <span className="font-mono font-semibold text-slate-900 dark:text-white">
@@ -587,7 +628,7 @@ export function DashboardPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
-              {filteredActivities.map((act) => {
+              {visibleActivities.map((act) => {
                 const isSelected = act.id === selectedActivity?.id
                 return (
                   <tr
@@ -638,6 +679,20 @@ export function DashboardPage() {
             </tbody>
           </table>
         </div>
+        {filteredActivities.length > 20 && (
+          <div className="px-6 py-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span>
+              Showing {visibleActivities.length} of {filteredActivities.length} activities
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowAllActivities((prev) => !prev)}
+              className="font-semibold text-brand-500 hover:text-brand-400 cursor-pointer"
+            >
+              {showAllActivities ? 'Show Recent 20' : `Show All ${filteredActivities.length}`}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )
