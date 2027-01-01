@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Copy,
   Download,
+  Eye,
   Flame,
   Footprints,
   Gauge,
@@ -21,6 +22,7 @@ import {
   Route,
   Share2,
   Trophy,
+  X,
 } from 'lucide-react'
 import { SportIcon } from '../components/SportIcon'
 import {
@@ -62,8 +64,10 @@ export function RecapPage() {
   const [copiedText, setCopiedText] = useState<boolean>(false)
   const [copiedImage, setCopiedImage] = useState<boolean>(false)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
+  const [previewFormat, setPreviewFormat] = useState<RecapExportFormat | null>(null)
 
   const exportCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null)
 
   const slideTitles = useMemo(
     () => [
@@ -148,6 +152,42 @@ export function RecapPage() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [viewMode, nextSlide, prevSlide])
 
+  // Render live high-DPI canvas inside the Poster Preview Modal
+  useEffect(() => {
+    if (!previewFormat) return
+    let cancelled = false
+
+    const draw = async () => {
+      if (document.fonts?.ready) {
+        await document.fonts.ready
+      }
+      if (cancelled || !previewCanvasRef.current) return
+      renderRecapPosterToCanvas(
+        previewCanvasRef.current,
+        recap,
+        athleteName,
+        themeId,
+        previewFormat,
+        lang,
+      )
+    }
+
+    void draw()
+
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPreviewFormat(null)
+    }
+    window.addEventListener('keydown', onEsc)
+
+    return () => {
+      cancelled = true
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onEsc)
+    }
+  }, [previewFormat, recap, athleteName, themeId, lang])
+
   const getPosterBlob = useCallback(
     async (format: RecapExportFormat): Promise<Blob> => {
       const canvas = exportCanvasRef.current ?? document.createElement('canvas')
@@ -186,18 +226,23 @@ export function RecapPage() {
     }
   }
 
-  const handleCopyImage = async () => {
+  const handleCopyImage = async (format: RecapExportFormat = 'portrait') => {
     try {
       if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
-        throw new Error('Image clipboard copy is not supported in this browser.')
+        throw new Error(
+          bi(
+            'Image clipboard copy is not supported in this browser.',
+            'Ta brskalnik ne podpira kopiranja slike v odložišče.',
+          ),
+        )
       }
-      const blob = await getPosterBlob('portrait')
+      const blob = await getPosterBlob(format)
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
       setCopiedImage(true)
-      setStatusMessage('Recap image copied to clipboard')
+      setStatusMessage(bi('Recap image copied to clipboard', 'Slika pregleda kopirana v odložišče'))
       setTimeout(() => setCopiedImage(false), 2000)
     } catch (err) {
-      setStatusMessage(err instanceof Error ? err.message : 'Copy image failed')
+      setStatusMessage(err instanceof Error ? err.message : bi('Copy image failed', 'Kopiranje slike ni uspelo'))
     }
   }
 
@@ -212,10 +257,10 @@ export function RecapPage() {
     }
   }
 
-  const handleNativeShare = async () => {
+  const handleNativeShare = async (format: RecapExportFormat = 'story') => {
     try {
-      const blob = await getPosterBlob('story')
-      const file = new File([blob], `pacelab-recap-${periodId.toLowerCase()}.png`, {
+      const blob = await getPosterBlob(format)
+      const file = new File([blob], `pacelab-recap-${periodId.toLowerCase()}-${format}.png`, {
         type: 'image/png',
       })
       const text = buildRecapShareText(recap, athleteName, lang)
@@ -224,7 +269,7 @@ export function RecapPage() {
       } else if (navigator.share) {
         await navigator.share({ title: `PaceLab ${periodHeadline}`, text })
       } else {
-        await handleDownloadPoster('story')
+        await handleDownloadPoster(format)
       }
     } catch (err) {
       if (err instanceof Error && err.name !== 'AbortError') {
@@ -1192,6 +1237,17 @@ export function RecapPage() {
                   whileTap={{ scale: 0.96 }}
                   transition={SPRING_SNAPPY}
                   type="button"
+                  onClick={() => setPreviewFormat('story')}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-[9px] border border-rule-strong bg-elevated hover:border-accent hover:text-accent text-xs font-semibold cursor-pointer transition-colors"
+                >
+                  <Eye className="h-3.5 w-3.5 text-accent" />
+                  {bi('Preview Poster', 'Predogled slike')}
+                </motion.button>
+
+                <motion.button
+                  whileTap={{ scale: 0.96 }}
+                  transition={SPRING_SNAPPY}
+                  type="button"
                   onClick={() => void handleDownloadPoster('story')}
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[9px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer"
                 >
@@ -1262,6 +1318,16 @@ export function RecapPage() {
             </div>
 
             <div className="flex flex-wrap gap-2">
+              <motion.button
+                whileTap={{ scale: 0.96 }}
+                transition={SPRING_SNAPPY}
+                type="button"
+                onClick={() => setPreviewFormat('story')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] border border-accent/50 bg-accent/10 hover:bg-accent/15 text-accent text-xs font-semibold cursor-pointer transition-colors"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                {bi('Preview Story / Post', 'Predogled slike (Story / Post)')}
+              </motion.button>
               <button
                 type="button"
                 onClick={() => void handleDownloadPoster('story')}
@@ -1482,6 +1548,206 @@ export function RecapPage() {
           </div>
         </section>
       )}
+
+      {/* Live Story / Post Poster Preview Modal */}
+      <AnimatePresence>
+        {previewFormat && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={bi('Poster preview', 'Predogled slike za objavo')}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setPreviewFormat(null)
+            }}
+            className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 10 }}
+              transition={{ duration: 0.24, ease: EASE_OUT_EXPO }}
+              className="w-full max-w-4xl bg-elevated text-ink border border-rule-strong rounded-[16px] shadow-2xl overflow-hidden flex flex-col max-h-[94vh]"
+            >
+              {/* Modal Header */}
+              <div className="px-5 py-3.5 border-b border-rule flex items-center justify-between gap-4">
+                <div>
+                  <p className="metric-num text-[11px] text-faint">
+                    {bi('Export Preview', 'Predogled slike za objavo')} &middot;{' '}
+                    {previewFormat === 'story' ? '1080×1920 (9:16)' : '1080×1350 (4:5)'}
+                  </p>
+                  <h2 className="text-base sm:text-lg font-bold tracking-[-0.02em]">
+                    {periodHeadline} — {athleteName}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewFormat(null)}
+                  aria-label={bi('Close preview', 'Zapri predogled')}
+                  className="h-8 w-8 rounded-[8px] border border-rule bg-subtle/60 flex items-center justify-center text-muted hover:text-ink transition-colors cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Modal Body: Live Canvas + Controls */}
+              <div className="flex-1 grid md:grid-cols-12 overflow-y-auto">
+                {/* Left: Crisp Rendered Canvas Preview */}
+                <div className="md:col-span-7 bg-surface p-5 sm:p-6 flex items-center justify-center border-b md:border-b-0 md:border-r border-rule">
+                  <canvas
+                    ref={previewCanvasRef}
+                    className="max-h-[64vh] max-w-full w-auto h-auto rounded-[10px] shadow-xl border border-rule-strong block"
+                  />
+                </div>
+
+                {/* Right: Format, Theme & Direct Export */}
+                <div className="md:col-span-5 p-5 flex flex-col justify-between gap-6 bg-elevated">
+                  <div className="space-y-5">
+                    <div className="space-y-2">
+                      <p className="text-xs font-bold text-ink">
+                        {bi('Format', 'Format objave')}
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewFormat('story')}
+                          className={`p-3 rounded-[9px] border text-left transition-colors cursor-pointer ${
+                            previewFormat === 'story'
+                              ? 'border-accent bg-accent/[0.08]'
+                              : 'border-rule bg-subtle/40 hover:border-rule-strong'
+                          }`}
+                        >
+                          <p className="text-xs font-semibold">
+                            {bi('Story', 'Zgodba (Story)')}
+                          </p>
+                          <p className="metric-num text-[10px] text-faint mt-0.5">
+                            9:16 &middot; 1080×1920
+                          </p>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewFormat('portrait')}
+                          className={`p-3 rounded-[9px] border text-left transition-colors cursor-pointer ${
+                            previewFormat === 'portrait'
+                              ? 'border-accent bg-accent/[0.08]'
+                              : 'border-rule bg-subtle/40 hover:border-rule-strong'
+                          }`}
+                        >
+                          <p className="text-xs font-semibold">
+                            {bi('Post', 'Objava (Post)')}
+                          </p>
+                          <p className="metric-num text-[10px] text-faint mt-0.5">
+                            4:5 &middot; 1080×1350
+                          </p>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <p className="text-xs font-bold text-ink">
+                        {bi('Poster Theme', 'Tema plakata')}
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {(Object.keys(RECAP_THEMES) as RecapThemeId[]).map((id) => {
+                          const t = RECAP_THEMES[id]
+                          const active = id === themeId
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              onClick={() => setThemeId(id)}
+                              className={`p-2.5 rounded-[9px] border text-left transition-colors cursor-pointer flex items-center gap-2 ${
+                                active
+                                  ? 'border-accent bg-accent/[0.08]'
+                                  : 'border-rule bg-subtle/40 hover:border-rule-strong'
+                              }`}
+                            >
+                              <span
+                                className="h-4 w-4 rounded-full border border-white/20 shrink-0"
+                                style={{ backgroundColor: t.bg }}
+                              />
+                              <span
+                                className="h-3.5 w-3.5 rounded-full -ml-3 border border-black/20 shrink-0"
+                                style={{ backgroundColor: t.accent }}
+                              />
+                              <span className="text-xs font-semibold truncate">{t.label}</span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-muted leading-relaxed">
+                      {bi(
+                        'This is the exact 1080px image that will be saved or copied—switch between Story (with standout highlights) and Post at any time.',
+                        'To je natančna 1080px slika, ki se prenese ali kopira — kadarkoli preklopite med formatom Zgodba (z izstopajočimi dosežki) in Objava.',
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="space-y-2.5 pt-4 border-t border-rule">
+                    <motion.button
+                      whileTap={{ scale: 0.97 }}
+                      transition={SPRING_SNAPPY}
+                      type="button"
+                      onClick={() => void handleDownloadPoster(previewFormat)}
+                      className="w-full py-2.5 px-4 rounded-[9px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      {previewFormat === 'story'
+                        ? bi('Download Story PNG', 'Prenesi Zgodbo PNG')
+                        : bi('Download Post PNG', 'Prenesi Objavo PNG')}
+                    </motion.button>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyImage(previewFormat)}
+                        className="py-2 px-3 rounded-[9px] border border-rule bg-subtle text-xs font-medium text-ink hover:border-ink inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        {copiedImage ? (
+                          <Check className="h-3.5 w-3.5 text-emerald-500" />
+                        ) : (
+                          <Copy className="h-3.5 w-3.5" />
+                        )}
+                        {copiedImage ? bi('Copied', 'Kopirano') : bi('Copy Image', 'Kopiraj sliko')}
+                      </button>
+
+                      {typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleNativeShare(previewFormat)}
+                          className="py-2 px-3 rounded-[9px] border border-rule bg-subtle text-xs font-medium text-ink hover:border-ink inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <Share2 className="h-3.5 w-3.5" />
+                          {bi('Share', 'Deli')}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewFormat(null)}
+                          className="py-2 px-3 rounded-[9px] border border-rule bg-subtle text-xs font-medium text-ink hover:border-ink inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          {bi('Close', 'Zapri')}
+                        </button>
+                      )}
+                    </div>
+
+                    {statusMessage && (
+                      <p className="metric-num text-[11px] text-accent text-center">
+                        {statusMessage}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </PageShell>
   )
 }
