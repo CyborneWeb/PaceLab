@@ -130,21 +130,27 @@ export function renderRecapPosterToCanvas(
 
   y += isStory ? 112 : 88
 
-  // 4 Hero Stat Tiles (2x2 grid)
-  const tileGap = 20
+  // 6 Hero Stat Tiles (2x3 grid)
+  const tileGap = isStory ? 16 : 14
   const tileW = (contentW - tileGap) / 2
-  const tileH = isStory ? 170 : 138
+  const tileH = isStory ? 138 : 114
   const heroTiles = [
+    {
+      label: 'TOTAL DISTANCE (ALL)',
+      value: `${recap.totalDistanceKm.toFixed(1)} km`,
+      sub: `${recap.totalSessions} activities · ${recap.sportBreakdown.length} sports`,
+      accent: true,
+    },
     {
       label: 'RUNNING DISTANCE',
       value: `${recap.runDistanceKm.toFixed(1)} km`,
       sub: `${recap.runSessions} runs · ${recap.marathonEquivalents}× marathon`,
-      accent: true,
+      accent: false,
     },
     {
       label: 'TOTAL ACTIVE TIME',
       value: formatDuration(recap.totalMovingSec),
-      sub: `${recap.totalSessions} sessions across ${recap.sportBreakdown.length} sports`,
+      sub: `${recap.longestStreakWeeks} active training weeks`,
       accent: false,
     },
     {
@@ -157,6 +163,12 @@ export function renderRecapPosterToCanvas(
       label: 'ELEVATION GAINED',
       value: `+${recap.totalElevationM.toLocaleString()} m`,
       sub: `${recap.everestRatio}× Mt. Everest`,
+      accent: false,
+    },
+    {
+      label: 'AEROBIC Z1–Z2',
+      value: `${recap.aerobicPct}%`,
+      sub: `Avg ${recap.avgHrAll} bpm · Peak ${recap.peakHrAll} bpm`,
       accent: false,
     },
   ]
@@ -174,22 +186,22 @@ export function renderRecapPosterToCanvas(
     ctx.strokeRect(tx, ty, tileW, tileH)
 
     ctx.fillStyle = t.muted
-    ctx.font = '500 18px "JetBrains Mono", monospace'
-    ctx.fillText(tile.label, tx + 26, ty + 24)
+    ctx.font = `500 ${isStory ? 17 : 15}px "JetBrains Mono", monospace`
+    ctx.fillText(tile.label, tx + 24, ty + (isStory ? 20 : 16))
 
     ctx.fillStyle = tile.accent ? t.accent : t.fg
-    ctx.font = `700 ${isStory ? 52 : 44}px "JetBrains Mono", monospace`
-    ctx.fillText(tile.value, tx + 26, ty + (isStory ? 62 : 52))
+    ctx.font = `700 ${isStory ? 44 : 36}px "JetBrains Mono", monospace`
+    ctx.fillText(tile.value, tx + 24, ty + (isStory ? 48 : 40))
 
     ctx.fillStyle = t.muted
-    ctx.font = '400 19px "Instrument Sans", sans-serif'
-    ctx.fillText(tile.sub.slice(0, 34), tx + 26, ty + tileH - 36)
+    ctx.font = `400 ${isStory ? 18 : 16}px "Instrument Sans", sans-serif`
+    ctx.fillText(tile.sub.slice(0, 36), tx + 24, ty + tileH - (isStory ? 32 : 26))
   })
 
-  y += tileH * 2 + tileGap + (isStory ? 38 : 26)
+  y += tileH * 3 + tileGap * 2 + (isStory ? 30 : 22)
 
   // Signature Route Trace Panel + Archetype Split
-  const midH = isStory ? 390 : 250
+  const midH = isStory ? 350 : 236
   const leftW = Math.round((contentW - tileGap) * 0.52)
   const rightW = contentW - tileGap - leftW
 

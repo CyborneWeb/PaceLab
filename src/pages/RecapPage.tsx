@@ -18,6 +18,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Route,
   Share2,
   Trophy,
 } from 'lucide-react'
@@ -265,16 +266,33 @@ export function RecapPage() {
                 </p>
               </div>
 
-              <div
-                className="p-5 rounded-[12px] border flex items-baseline justify-between"
-                style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
-              >
-                <span className="metric-num text-xs" style={{ color: theme.muted }}>
-                  ACTIVE TIME
-                </span>
-                <span className="metric-num text-2xl font-bold">
-                  {formatDuration(recap.totalMovingSec)}
-                </span>
+              <div className="grid grid-cols-2 gap-3">
+                <div
+                  className="p-4 rounded-[12px] border space-y-1"
+                  style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                >
+                  <p className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
+                    Total Dist (All)
+                  </p>
+                  <p className="metric-num text-2xl font-bold">
+                    {recap.totalDistanceKm.toFixed(1)}
+                    <span className="text-xs font-normal ml-1" style={{ color: theme.muted }}>
+                      km
+                    </span>
+                  </p>
+                </div>
+
+                <div
+                  className="p-4 rounded-[12px] border space-y-1"
+                  style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                >
+                  <p className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
+                    Active Time
+                  </p>
+                  <p className="metric-num text-2xl font-bold">
+                    {formatDuration(recap.totalMovingSec)}
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -297,16 +315,16 @@ export function RecapPage() {
                 style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
               >
                 <p className="metric-num text-[10px] uppercase tracking-[0.12em]" style={{ color: theme.muted }}>
-                  Running Distance (Runs Only)
+                  Total Distance (All Activities)
                 </p>
                 <p className="metric-num text-5xl font-bold leading-none" style={{ color: theme.accent }}>
-                  {recap.runDistanceKm.toFixed(1)}
+                  {recap.totalDistanceKm.toFixed(1)}
                   <span className="text-base font-normal ml-1.5" style={{ color: theme.muted }}>
                     km
                   </span>
                 </p>
                 <p className="text-xs pt-1" style={{ color: theme.secondary }}>
-                  Equivalent to {recap.marathonEquivalents}× full marathons
+                  Across {recap.totalSessions} activities &middot; {recap.sportBreakdown.length} sports
                 </p>
               </div>
 
@@ -316,10 +334,13 @@ export function RecapPage() {
                   style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                 >
                   <p className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
-                    All-Sport Dist
+                    Running Only
                   </p>
                   <p className="metric-num text-2xl font-bold">
-                    {recap.totalDistanceKm.toFixed(1)} <span className="text-xs font-normal">km</span>
+                    {recap.runDistanceKm.toFixed(1)} <span className="text-xs font-normal">km</span>
+                  </p>
+                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>
+                    {recap.marathonEquivalents}× marathon
                   </p>
                 </div>
 
@@ -333,12 +354,11 @@ export function RecapPage() {
                   <p className="metric-num text-2xl font-bold">
                     +{recap.totalElevationM.toLocaleString()} <span className="text-xs font-normal">m</span>
                   </p>
+                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>
+                    {recap.everestRatio}× Everest
+                  </p>
                 </div>
               </div>
-
-              <p className="metric-num text-xs text-center pt-1" style={{ color: theme.muted }}>
-                You climbed <strong style={{ color: theme.fg }}>{recap.everestRatio}×</strong> the height of Mt. Everest (8,849 m)
-              </p>
             </div>
           </div>
         )
@@ -747,41 +767,59 @@ export function RecapPage() {
               </p>
             </div>
 
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-2.5">
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-2 gap-2">
                 <div
-                  className="p-3.5 rounded-[10px] border"
+                  className="p-3 rounded-[10px] border"
+                  style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                >
+                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>ALL-SPORT DIST</p>
+                  <p className="metric-num text-xl font-bold mt-0.5" style={{ color: theme.accent }}>
+                    {recap.totalDistanceKm.toFixed(1)} km
+                  </p>
+                </div>
+                <div
+                  className="p-3 rounded-[10px] border"
                   style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                 >
                   <p className="metric-num text-[10px]" style={{ color: theme.muted }}>RUN VOLUME</p>
-                  <p className="metric-num text-2xl font-bold mt-0.5" style={{ color: theme.accent }}>
+                  <p className="metric-num text-xl font-bold mt-0.5">
                     {recap.runDistanceKm.toFixed(1)} km
                   </p>
                 </div>
                 <div
-                  className="p-3.5 rounded-[10px] border"
+                  className="p-3 rounded-[10px] border"
                   style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                 >
-                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>ALL SESSIONS</p>
-                  <p className="metric-num text-2xl font-bold mt-0.5">
-                    {recap.totalSessions}
+                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>ACTIVE TIME</p>
+                  <p className="metric-num text-xl font-bold mt-0.5">
+                    {formatDuration(recap.totalMovingSec)}
                   </p>
                 </div>
                 <div
-                  className="p-3.5 rounded-[10px] border"
+                  className="p-3 rounded-[10px] border"
                   style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                 >
                   <p className="metric-num text-[10px]" style={{ color: theme.muted }}>RUN PACE</p>
-                  <p className="metric-num text-2xl font-bold mt-0.5">
+                  <p className="metric-num text-xl font-bold mt-0.5">
                     {recap.weightedRunPaceSec > 0 ? formatPace(recap.weightedRunPaceSec) : '--'}
                   </p>
                 </div>
                 <div
-                  className="p-3.5 rounded-[10px] border"
+                  className="p-3 rounded-[10px] border"
+                  style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                >
+                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>SESSIONS</p>
+                  <p className="metric-num text-xl font-bold mt-0.5">
+                    {recap.totalSessions}
+                  </p>
+                </div>
+                <div
+                  className="p-3 rounded-[10px] border"
                   style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                 >
                   <p className="metric-num text-[10px]" style={{ color: theme.muted }}>AEROBIC Z1–Z2</p>
-                  <p className="metric-num text-2xl font-bold mt-0.5" style={{ color: theme.secondary }}>
+                  <p className="metric-num text-xl font-bold mt-0.5" style={{ color: theme.secondary }}>
                     {recap.aerobicPct}%
                   </p>
                 </div>
@@ -1190,18 +1228,47 @@ export function RecapPage() {
             </div>
           </div>
 
-          {/* 4 Headline Metrics */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {/* 6 Headline Metrics */}
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="app-card p-5 space-y-1.5">
+              <p className="inline-flex items-center gap-1.5 text-xs text-faint">
+                <Route className="h-3.5 w-3.5 text-accent" />
+                Total distance (all activities)
+              </p>
+              <p className="metric-num text-3xl font-bold text-accent">
+                {recap.totalDistanceKm.toFixed(1)} <span className="text-xs text-faint">km</span>
+              </p>
+              <p className="text-xs text-muted">
+                {recap.totalSessions} sessions across {recap.sportBreakdown.length} sports
+              </p>
+            </div>
+
             <div className="app-card p-5 space-y-1.5">
               <p className="inline-flex items-center gap-1.5 text-xs text-faint">
                 <Footprints className="h-3.5 w-3.5 text-accent" />
                 Running distance
               </p>
-              <p className="metric-num text-3xl font-bold text-accent">
+              <p className="metric-num text-3xl font-bold">
                 {recap.runDistanceKm.toFixed(1)} <span className="text-xs text-faint">km</span>
               </p>
               <p className="text-xs text-muted">
                 {recap.runSessions} runs &middot; {recap.marathonEquivalents}× marathon
+              </p>
+            </div>
+
+            <div className="app-card p-5 space-y-1.5">
+              <p className="inline-flex items-center gap-1.5 text-xs text-faint">
+                <Gauge className="h-3.5 w-3.5 text-muted" />
+                Weighted run pace
+              </p>
+              <p className="metric-num text-3xl font-bold">
+                {recap.weightedRunPaceSec > 0 ? formatPace(recap.weightedRunPaceSec) : '--'}{' '}
+                <span className="text-xs text-faint">/km</span>
+              </p>
+              <p className="text-xs text-muted">
+                {recap.fastestRun
+                  ? `Fastest: ${formatPace(recap.fastestRun.avgPaceSecPerKm)} /km`
+                  : 'Runs only'}
               </p>
             </div>
 
@@ -1214,7 +1281,7 @@ export function RecapPage() {
                 {formatDuration(recap.totalMovingSec)}
               </p>
               <p className="text-xs text-muted">
-                {recap.totalSessions} sessions &middot; {recap.longestStreakWeeks} active weeks
+                {recap.longestStreakWeeks} active weeks logged
               </p>
             </div>
 

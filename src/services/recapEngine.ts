@@ -331,9 +331,10 @@ export function buildRecapShareText(recap: RecapSummary, athleteName: string): s
     `PaceLab ${recap.period.headline} — ${athleteName}`,
     `Period: ${recap.dateRangeLabel}`,
     `• ${recap.totalSessions} total sessions (${formatDuration(recap.totalMovingSec)})`,
+    `• Total distance (all activities): ${recap.totalDistanceKm.toFixed(1)} km`,
     ...(recap.runDistanceKm > 0
       ? [
-          `• Running: ${recap.runDistanceKm} km across ${recap.runSessions} runs (${formatPace(recap.weightedRunPaceSec)} /km avg)`,
+          `• Running: ${recap.runDistanceKm.toFixed(1)} km across ${recap.runSessions} runs (${formatPace(recap.weightedRunPaceSec)} /km avg)`,
         ]
       : []),
     `• Elevation gained: +${recap.totalElevationM.toLocaleString()} m`,

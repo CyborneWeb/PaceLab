@@ -129,6 +129,13 @@ export function DashboardPage() {
     return { distance, timeSec, elevation, avgHr, avgEfficiency, weightedPace }
   }, [filteredRuns])
 
+  const allActivityTotals = useMemo(() => {
+    const totalDistanceKm = activities.reduce((sum, a) => sum + a.distanceKm, 0)
+    const filteredDistanceKm = filteredActivities.reduce((sum, a) => sum + a.distanceKm, 0)
+    const filteredTimeSec = filteredActivities.reduce((sum, a) => sum + a.movingTimeSec, 0)
+    return { totalDistanceKm, filteredDistanceKm, filteredTimeSec }
+  }, [activities, filteredActivities])
+
   const crossTrainCount = activities.length - runs.length
   const maxWeeklyKm = Math.max(...chartSeries.map((w) => w.distanceKm), 1)
   const yAxisMax = Math.max(10, Math.ceil(maxWeeklyKm / 5) * 5)
@@ -246,7 +253,7 @@ export function DashboardPage() {
             <span className="text-xs font-normal text-faint ml-1">km</span>
           </p>
           <p className="metric-num text-xs text-muted">
-            {filteredRuns.length} runs &middot; {formatDuration(runTotals.timeSec)}
+            {filteredRuns.length} runs &middot; {allActivityTotals.totalDistanceKm.toFixed(1)} km all sports
           </p>
         </div>
 
@@ -785,9 +792,15 @@ export function DashboardPage() {
       <section className="app-card overflow-hidden">
         <div className="p-5 sm:p-6 border-b border-rule flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold tracking-[-0.02em]">
-              {dataSource === 'strava' ? 'All Strava Activities' : 'All Sample Activities'}
-            </h2>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-lg font-bold tracking-[-0.02em]">
+                {dataSource === 'strava' ? 'All Strava Activities' : 'All Sample Activities'}
+              </h2>
+              <span className="metric-num text-[11px] px-2.5 py-0.5 rounded-full bg-subtle border border-rule text-ink font-medium">
+                {allActivityTotals.filteredDistanceKm.toFixed(1)} km &middot;{' '}
+                {formatDuration(allActivityTotals.filteredTimeSec)}
+              </span>
+            </div>
             <p className="text-xs text-muted mt-0.5">
               Click a row to inspect above, or open full telemetry &amp; share studio.
             </p>
