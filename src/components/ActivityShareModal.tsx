@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  ArrowLeft,
+  ArrowRight,
   Check,
   Copy,
   Download,
+  Film,
   ImagePlus,
+  Loader2,
+  Pause,
+  Play,
   RotateCcw,
   Share2,
   Trash2,
@@ -13,13 +19,19 @@ import type { ActivityItem } from '../data/mockRuns'
 import {
   ACCENT_PRESETS,
   ASPECT_PRESETS,
+  PHOTO_PLACEMENT_OPTIONS,
+  SHARE_CARD_PRESETS,
   buildShareCaptionText,
   createDefaultShareConfig,
   renderShareCardToCanvas,
+  sampleActivityRoutePoints,
+  type ShareAnimationMode,
   type ShareCardConfig,
   type ShareFontStyle,
   type ShareLayoutStyle,
   type ShareMetricKey,
+  type SharePhotoPlacement,
+  type SharePresetDefinition,
   type ShareSurfaceTheme,
 } from '../services/shareCardRenderer'
 
@@ -28,7 +40,14 @@ interface ActivityShareModalProps {
   onClose: () => void
 }
 
-type InspectorTab = 'style' | 'data' | 'text'
+interface UploadedPhoto {
+  id: string
+  url: string
+  name: string
+  image: HTMLImageElement
+}
+
+type InspectorTab = 'presets' | 'route' | 'photos' | 'style' | 'data'
 
 const SURFACE_OPTIONS: Array<{ id: ShareSurfaceTheme; label: string }> = [
   { id: 'paper', label: 'Rag Chalk' },
@@ -61,28 +80,73 @@ const METRIC_TOGGLES: Array<{ key: ShareMetricKey; label: string }> = [
 
 export function ActivityShareModal({ activity, onClose }: ActivityShareModalProps) {
   const [config, setConfig] = useState<ShareCardConfig>(() => createDefaultShareConfig(activity))
-  const [activeTab, setActiveTab] = useState<InspectorTab>('style')
-  const [photoImage, setPhotoImage] = useState<HTMLImageElement | null>(null)
-  const [photoFileName, setPhotoFileName] = useState<string>('')
+  const [activeTab, setActiveTab] = useState<InspectorTab>('presets')
+  const [photos, setPhotos] = useState<UploadedPhoto[]>([])
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [copiedImage, setCopiedImage] = useState(false)
   const [copiedText, setCopiedText] = useState(false)
   const [fontsLoadedTick, setFontsLoadedTick] = useState(0)
 
+  // GPX animation playback state
+  const [isPlaying, setIsPlaying] = useState<boolean>(true)
+  const [animProgress, setAnimProgress] = useState<number>(0)
+  const [isRecordingVideo, setIsRecordingVideo] = useState<boolean>(false)
+
+  // Direct pointer drag for repositioning route on canvas
+  const dragRef = useRef<{
+    active: boolean
+    startX: number
+    startY: number
+    originOffsetX: number
+    originOffsetY: number
+  }>({
+    active: false,
+    startX: 0,
+    startY: 0,
+    originOffsetX: 0,
+    originOffsetY: 0,
+  })
+
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const photosRef = useRef<UploadedPhoto[]>([])
+  photosRef.current = photos
 
   const activeAspect = useMemo(
     () => ASPECT_PRESETS.find((p) => p.id === config.aspect) ?? ASPECT_PRESETS[1],
     [config.aspect],
   )
 
+  const normalizedRoutePoints = useMemo(
+    () => sampleActivityRoutePoints(activity, 240),
+    [activity],
+  )
+
+  const photoImages = useMemo(() => photos.map((p) => p.image), [photos])
+
   const captionText = useMemo(
     () => buildShareCaptionText(activity, config),
     [activity, config],
   )
 
-  // Ensure web fonts are loaded before finalizing canvas draw
+  const exportFilename = useMemo(() => {
+    const slug = (config.customTitle || activity.name)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+    return `pacelab-${activity.date}-${slug || 'activity'}`
+  }, [config.customTitle, activity.name, activity.date])
+
+  // Cleanup uploaded photo object URLs on unmount
+  useEffect(() => {
+    return () => {
+      for (const p of photosRef.current) {
+        URL.revokeObjectURL(p.url)
+      }
+    }
+  }, [])
+
+  // Wait for web fonts
   useEffect(() => {
     let active = true
     if (document.fonts?.ready) {
@@ -95,32 +159,197 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
     }
   }, [])
 
-  // Close on Escape and lock body scroll
+  // Escape to close + lock body scroll
   useEffect(() => {
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape' && !isRecordingVideo) onClose()
     }
     window.addEventListener('keydown', onKeyDown)
     return () => {
       document.body.style.overflow = prevOverflow
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [onClose])
+  }, [onClose, isRecordingVideo])
 
-  // Redraw canvas whenever config, photo, or font readiness changes
+  // Animation loop
+  useEffect(() => {
+    if (isRecordingVideo) return
+    if (config.animationMode === 'static' || !config.showRoute) {
+      setAnimProgress(1)
+      return
+    }
+    if (!isPlaying) return
+
+    let rafId = 0
+    const durationMs = config.animationDurationSec * 1000
+    const holdMs = 1100
+    let startTime: number | null = null
+
+    const tick = (now: number) => {
+      if (startTime === null) startTime = now
+      const elapsed = now - startTime
+
+      if (config.animationMode === 'loop') {
+        const cycle = (elapsed % (durationMs + holdMs)) / durationMs
+        setAnimProgress(Math.min(1, cycle))
+        rafId = requestAnimationFrame(tick)
+      } else {
+        const next = Math.min(1, elapsed / durationMs)
+        setAnimProgress(next)
+        if (next < 1) {
+          rafId = requestAnimationFrame(tick)
+        } else {
+          setIsPlaying(false)
+        }
+      }
+    }
+
+    rafId = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(rafId)
+  }, [isPlaying, config.animationMode, config.animationDurationSec, config.showRoute, isRecordingVideo])
+
+  // Redraw canvas on any change
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    renderShareCardToCanvas(canvas, activity, config, photoImage)
-  }, [activity, config, photoImage, fontsLoadedTick])
+    renderShareCardToCanvas(
+      canvas,
+      activity,
+      config,
+      photoImages,
+      normalizedRoutePoints,
+      animProgress,
+    )
+  }, [activity, config, photoImages, normalizedRoutePoints, animProgress, fontsLoadedTick])
 
-  const getCanvasBlob = useCallback(async (): Promise<Blob> => {
-    const canvas = canvasRef.current
-    if (!canvas) {
-      throw new Error('Share preview canvas is not ready.')
+  const applyPreset = (preset: SharePresetDefinition) => {
+    setConfig((prev) => ({
+      ...prev,
+      ...preset.patch,
+      presetId: preset.id,
+    }))
+    if (preset.patch.animationMode && preset.patch.animationMode !== 'static') {
+      setAnimProgress(0)
+      setIsPlaying(true)
+    } else {
+      setAnimProgress(1)
+      setIsPlaying(false)
     }
+    setStatusMessage(`Applied "${preset.name}" preset.`)
+  }
+
+  const handleReplay = () => {
+    if (config.animationMode === 'static') {
+      setConfig((prev) => ({ ...prev, animationMode: 'draw' }))
+    }
+    setAnimProgress(0)
+    setIsPlaying(true)
+  }
+
+  const handleUploadPhotos = (files: FileList | null) => {
+    if (!files || files.length === 0) return
+    const remaining = Math.max(0, 4 - photos.length)
+    const batch = Array.from(files).slice(0, remaining)
+
+    batch.forEach((file) => {
+      const url = URL.createObjectURL(file)
+      const img = new Image()
+      img.onload = () => {
+        setPhotos((prev) => {
+          const next = [
+            ...prev,
+            {
+              id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              url,
+              name: file.name,
+              image: img,
+            },
+          ]
+          setConfig((curr) => {
+            if (curr.photoPlacement === 'none') {
+              const autoPlacement: SharePhotoPlacement =
+                next.length === 1
+                  ? 'inset-card'
+                  : next.length === 2
+                    ? 'collage-2'
+                    : next.length === 3
+                      ? 'collage-3'
+                      : 'collage-4'
+              return {
+                ...curr,
+                photoPlacement: autoPlacement,
+                routeScale: Math.min(curr.routeScale, 0.8),
+                routeOffsetX: autoPlacement === 'inset-card' ? 215 : curr.routeOffsetX,
+              }
+            }
+            return curr
+          })
+          return next
+        })
+        setStatusMessage(`Added ${file.name}.`)
+      }
+      img.src = url
+    })
+  }
+
+  const removePhoto = (id: string) => {
+    setPhotos((prev) => {
+      const target = prev.find((p) => p.id === id)
+      if (target) URL.revokeObjectURL(target.url)
+      return prev.filter((p) => p.id !== id)
+    })
+  }
+
+  const movePhoto = (idx: number, delta: -1 | 1) => {
+    setPhotos((prev) => {
+      const target = idx + delta
+      if (target < 0 || target >= prev.length) return prev
+      const copy = [...prev]
+      const [item] = copy.splice(idx, 1)
+      copy.splice(target, 0, item)
+      return copy
+    })
+  }
+
+  // Drag route directly on preview canvas
+  const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!config.showRoute || isRecordingVideo) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    dragRef.current = {
+      active: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      originOffsetX: config.routeOffsetX,
+      originOffsetY: config.routeOffsetY,
+    }
+  }
+
+  const handleCanvasPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!dragRef.current.active || !canvasRef.current) return
+    const rect = canvasRef.current.getBoundingClientRect()
+    const scaleX = activeAspect.width / Math.max(rect.width, 1)
+    const scaleY = activeAspect.height / Math.max(rect.height, 1)
+    const dx = (e.clientX - dragRef.current.startX) * scaleX
+    const dy = (e.clientY - dragRef.current.startY) * scaleY
+
+    setConfig((prev) => ({
+      ...prev,
+      routeOffsetX: Math.round(Math.max(-360, Math.min(360, dragRef.current.originOffsetX + dx))),
+      routeOffsetY: Math.round(Math.max(-460, Math.min(460, dragRef.current.originOffsetY + dy))),
+    }))
+  }
+
+  const handleCanvasPointerUp = () => {
+    dragRef.current.active = false
+  }
+
+  const getStillPngBlob = useCallback(async (): Promise<Blob> => {
+    const canvas = canvasRef.current
+    if (!canvas) throw new Error('Share preview canvas is not ready.')
+    // Render complete route for still PNG export
+    renderShareCardToCanvas(canvas, activity, config, photoImages, normalizedRoutePoints, 1)
     return new Promise((resolve, reject) => {
       canvas.toBlob(
         (blob) => {
@@ -131,526 +360,596 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
         1,
       )
     })
-  }, [])
-
-  const exportFilename = useMemo(() => {
-    const slug = (config.customTitle || activity.name)
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '')
-    return `pacelab-${activity.date}-${slug || 'activity'}-${config.aspect}.png`
-  }, [activity.date, activity.name, config.customTitle, config.aspect])
-
-  const flashStatus = (msg: string) => {
-    setStatusMessage(msg)
-    window.setTimeout(() => {
-      setStatusMessage((prev) => (prev === msg ? null : prev))
-    }, 3200)
-  }
+  }, [activity, config, photoImages, normalizedRoutePoints])
 
   const handleDownloadPng = async () => {
     try {
-      const blob = await getCanvasBlob()
+      const blob = await getStillPngBlob()
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
-      link.download = exportFilename
+      link.download = `${exportFilename}.png`
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
       URL.revokeObjectURL(url)
-      flashStatus(`Saved ${exportFilename}`)
+      setStatusMessage('PNG downloaded.')
     } catch (err) {
-      flashStatus(err instanceof Error ? err.message : 'Download failed.')
+      setStatusMessage(err instanceof Error ? err.message : 'Download failed.')
     }
   }
 
   const handleCopyImage = async () => {
     try {
-      if (typeof ClipboardItem === 'undefined' || !navigator.clipboard?.write) {
-        flashStatus('Clipboard image copy is not supported in this browser. Use Download PNG.')
-        return
+      if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+        throw new Error('Clipboard image copy is not supported in this browser.')
       }
-      const blob = await getCanvasBlob()
+      const blob = await getStillPngBlob()
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
       setCopiedImage(true)
-      flashStatus('PNG image copied to clipboard.')
-      window.setTimeout(() => setCopiedImage(false), 2000)
-    } catch {
-      flashStatus('Clipboard access blocked. Use Download PNG instead.')
-    }
-  }
-
-  const handleNativeShare = async () => {
-    try {
-      const blob = await getCanvasBlob()
-      const file = new File([blob], exportFilename, { type: 'image/png' })
-      if (navigator.share && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({
-          title: config.customTitle || activity.name,
-          text: captionText,
-          files: [file],
-        })
-        flashStatus('Shared via system sheet.')
-        return
-      }
-      if (navigator.share) {
-        await navigator.share({
-          title: config.customTitle || activity.name,
-          text: captionText,
-        })
-        flashStatus('Shared text via system sheet.')
-        return
-      }
-      await handleDownloadPng()
+      setStatusMessage('Image copied to clipboard.')
+      setTimeout(() => setCopiedImage(false), 2000)
     } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') return
-      flashStatus('Native share unavailable; use Download PNG or Copy image.')
+      setStatusMessage(err instanceof Error ? err.message : 'Could not copy image.')
     }
-  }
-
-  const handleShareToX = () => {
-    const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(captionText)}`
-    window.open(url, '_blank', 'noopener,noreferrer')
   }
 
   const handleCopyCaption = async () => {
     try {
       await navigator.clipboard.writeText(captionText)
       setCopiedText(true)
-      flashStatus('Caption copied to clipboard.')
-      window.setTimeout(() => setCopiedText(false), 2000)
+      setStatusMessage('Caption text copied.')
+      setTimeout(() => setCopiedText(false), 2000)
     } catch {
-      flashStatus('Unable to copy text to clipboard.')
+      setStatusMessage('Could not copy caption text.')
     }
   }
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    const reader = new FileReader()
-    reader.onload = () => {
-      const img = new Image()
-      img.onload = () => {
-        setPhotoImage(img)
-        setPhotoFileName(file.name)
-        setConfig((prev) => ({ ...prev, surface: 'photo' }))
+  const handleNativeShare = async () => {
+    try {
+      const blob = await getStillPngBlob()
+      const file = new File([blob], `${exportFilename}.png`, { type: 'image/png' })
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title: config.customTitle || activity.name,
+          text: captionText,
+          files: [file],
+        })
+      } else if (navigator.share) {
+        await navigator.share({
+          title: config.customTitle || activity.name,
+          text: captionText,
+        })
+      } else {
+        await handleDownloadPng()
       }
-      img.src = String(reader.result)
+    } catch (err) {
+      if (err instanceof Error && err.name !== 'AbortError') {
+        setStatusMessage(err.message)
+      }
     }
-    reader.readAsDataURL(file)
   }
 
-  const handleClearPhoto = () => {
-    setPhotoImage(null)
-    setPhotoFileName('')
-    if (fileInputRef.current) fileInputRef.current.value = ''
-    setConfig((prev) => ({ ...prev, surface: 'paper' }))
+  const handleExportVideo = async () => {
+    const canvas = canvasRef.current
+    if (!canvas || typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
+      setStatusMessage('Animated video recording is not supported in this browser.')
+      return
+    }
+
+    setIsRecordingVideo(true)
+    setIsPlaying(false)
+    setStatusMessage('Recording animated route video...')
+
+    try {
+      const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+        ? 'video/webm;codecs=vp9'
+        : MediaRecorder.isTypeSupported('video/webm')
+          ? 'video/webm'
+          : ''
+
+      const stream = canvas.captureStream(30)
+      const recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 6_500_000 })
+        : new MediaRecorder(stream)
+
+      const chunks: BlobPart[] = []
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunks.push(ev.data)
+      }
+
+      const done = new Promise<Blob>((resolve) => {
+        recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType || 'video/webm' }))
+      })
+
+      recorder.start()
+
+      const drawMs = config.animationDurationSec * 1000
+      const holdMs = 1200
+      const totalMs = drawMs + holdMs
+      const recordConfig: ShareCardConfig = { ...config, animationMode: 'draw' }
+
+      await new Promise<void>((resolve) => {
+        const start = performance.now()
+        const step = (now: number) => {
+          const elapsed = now - start
+          const p = Math.min(1, elapsed / drawMs)
+          setAnimProgress(p)
+          renderShareCardToCanvas(
+            canvas,
+            activity,
+            recordConfig,
+            photoImages,
+            normalizedRoutePoints,
+            p,
+          )
+          setStatusMessage(`Recording ${Math.min(100, Math.round((elapsed / totalMs) * 100))}%...`)
+          if (elapsed < totalMs) {
+            requestAnimationFrame(step)
+          } else {
+            resolve()
+          }
+        }
+        requestAnimationFrame(step)
+      })
+
+      recorder.stop()
+      const blob = await done
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `${exportFilename}-animated.webm`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+      setStatusMessage('Animated WebM video downloaded.')
+    } catch (err) {
+      setStatusMessage(err instanceof Error ? err.message : 'Video export failed.')
+    } finally {
+      setIsRecordingVideo(false)
+    }
   }
 
-  const toggleMetric = (key: ShareMetricKey) => {
-    setConfig((prev) => ({
-      ...prev,
-      metrics: { ...prev.metrics, [key]: !prev.metrics[key] },
-    }))
-  }
-
-  const handleReset = () => {
-    setConfig(createDefaultShareConfig(activity))
-    setPhotoImage(null)
-    setPhotoFileName('')
-    if (fileInputRef.current) fileInputRef.current.value = ''
-  }
+  const requiredSlots =
+    PHOTO_PLACEMENT_OPTIONS.find((opt) => opt.id === config.photoPlacement)?.slots ?? 0
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-3 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-ink/60 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-5 overflow-y-auto"
       role="dialog"
       aria-modal="true"
       aria-label="Share activity studio"
-      onClick={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isRecordingVideo) onClose()
+      }}
     >
-      <div
-        className="w-full max-w-6xl bg-surface text-ink border border-rule flex flex-col max-h-[92vh]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Modal Header */}
-        <div className="px-6 py-4 border-b border-rule flex items-center justify-between gap-4 shrink-0">
-          <div className="flex items-baseline gap-4 min-w-0">
-            <h2 className="font-editorial text-2xl sm:text-[28px] tracking-[-0.025em] leading-none">
-              Share Studio
+      <div className="w-full max-w-6xl bg-surface text-ink border border-rule flex flex-col max-h-[94vh] overflow-hidden">
+        {/* Header */}
+        <div className="px-5 py-3.5 border-b border-rule flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="font-mono text-[11px] text-faint">
+              Share Studio &middot; {activity.sportLabel} &middot; {activeAspect.width}&times;
+              {activeAspect.height}
+            </p>
+            <h2 className="font-editorial text-xl sm:text-2xl tracking-[-0.02em] truncate">
+              {activity.name}
             </h2>
-            <span className="hidden sm:inline metric-num text-xs text-faint truncate">
-              {activeAspect.width} &times; {activeAspect.height} px &middot; PNG
-            </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={handleReset}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-rule font-mono text-xs text-muted hover:border-ink hover:text-ink transition-colors duration-150 cursor-pointer"
+              onClick={() => {
+                setConfig(createDefaultShareConfig(activity))
+                setAnimProgress(0)
+                setIsPlaying(true)
+                setStatusMessage('Reset to defaults.')
+              }}
+              disabled={isRecordingVideo}
+              title="Reset all customizations"
+              className="h-8 px-2.5 border border-rule font-mono text-[11px] text-muted hover:border-ink hover:text-ink transition-colors cursor-pointer disabled:opacity-40"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
               Reset
             </button>
             <button
               type="button"
               onClick={onClose}
+              disabled={isRecordingVideo}
               aria-label="Close share studio"
-              className="h-8 w-8 flex items-center justify-center border border-rule text-muted hover:border-ink hover:text-ink transition-colors duration-150 cursor-pointer"
+              className="h-8 w-8 flex items-center justify-center border border-rule text-muted hover:border-ink hover:text-ink transition-colors cursor-pointer disabled:opacity-40"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        {/* Body Split: Live Canvas Proofing + Inspector */}
-        <div className="grid lg:grid-cols-12 flex-1 min-h-0 overflow-y-auto lg:overflow-hidden">
-          {/* Left 7 Cols: Live Proofing Canvas & Export Bar */}
-          <div className="lg:col-span-7 border-b lg:border-b-0 lg:border-r border-rule flex flex-col justify-between bg-ink/[0.03] min-h-0">
-            <div className="flex-1 flex items-center justify-center p-5 sm:p-8 min-h-[320px] overflow-hidden">
+        {/* 2-Column Studio Body */}
+        <div className="flex-1 grid lg:grid-cols-12 overflow-y-auto lg:overflow-hidden">
+          {/* Left: Live Interactive Canvas Stage */}
+          <div className="lg:col-span-7 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-rule bg-ink/[0.04]">
+            <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 min-h-[360px] overflow-hidden">
               <div
-                className="relative border border-rule flex items-center justify-center"
+                className="relative border border-rule flex items-center justify-center max-h-[54vh]"
                 style={
                   config.surface === 'transparent'
                     ? {
                         backgroundImage:
-                          'linear-gradient(45deg, rgba(128,128,128,0.16) 25%, transparent 25%), linear-gradient(-45deg, rgba(128,128,128,0.16) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(128,128,128,0.16) 75%), linear-gradient(-45deg, transparent 75%, rgba(128,128,128,0.16) 75%)',
+                          'linear-gradient(45deg, rgba(128,128,128,0.22) 25%, transparent 25%), linear-gradient(-45deg, rgba(128,128,128,0.22) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(128,128,128,0.22) 75%), linear-gradient(-45deg, transparent 75%, rgba(128,128,128,0.22) 75%)',
                         backgroundSize: '18px 18px',
-                        backgroundPosition: '0 0, 0 9px, 9px -9px, -9px 0',
+                        backgroundPosition: '0 0, 0 9px, 9px -9px, -9px 0px',
                       }
                     : undefined
                 }
               >
                 <canvas
                   ref={canvasRef}
-                  className="block max-h-[52vh] max-w-full w-auto h-auto object-contain"
+                  onPointerDown={handleCanvasPointerDown}
+                  onPointerMove={handleCanvasPointerMove}
+                  onPointerUp={handleCanvasPointerUp}
+                  onPointerCancel={handleCanvasPointerUp}
+                  className={`max-h-[53vh] max-w-full w-auto h-auto block select-none touch-none ${
+                    config.showRoute ? 'cursor-move' : ''
+                  }`}
                 />
               </div>
+
+              {config.showRoute && (
+                <p className="mt-2.5 font-mono text-[11px] text-faint">
+                  Drag directly on preview to move route &middot; Scale{' '}
+                  {Math.round(config.routeScale * 100)}%
+                </p>
+              )}
             </div>
 
-            {/* Export & Social Share Action Strip */}
-            <div className="px-6 py-4 border-t border-rule bg-surface space-y-3 shrink-0">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => void handleDownloadPng()}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-accent hover:bg-accent-hover text-surface text-xs font-medium transition-colors duration-150 cursor-pointer"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Download PNG
-                </button>
+            {/* Playback & Export Controls */}
+            <div className="px-5 py-3.5 border-t border-rule bg-surface space-y-3">
+              {/* GPX Animation Scrubber */}
+              {config.showRoute && (
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (config.animationMode === 'static') {
+                        handleReplay()
+                        return
+                      }
+                      if (animProgress >= 1 && !isPlaying) {
+                        handleReplay()
+                      } else {
+                        setIsPlaying((prev) => !prev)
+                      }
+                    }}
+                    disabled={isRecordingVideo}
+                    className="h-7 px-2.5 border border-rule inline-flex items-center gap-1.5 font-mono text-[11px] text-ink hover:border-ink transition-colors cursor-pointer"
+                  >
+                    {isPlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                    {isPlaying ? 'Pause' : 'Animate'}
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => void handleCopyImage()}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 border border-ink text-xs font-medium hover:bg-ink hover:text-surface transition-colors duration-150 cursor-pointer"
-                >
-                  {copiedImage ? (
-                    <Check className="h-3.5 w-3.5" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                  {copiedImage ? 'Copied PNG' : 'Copy image'}
-                </button>
+                  <button
+                    type="button"
+                    onClick={handleReplay}
+                    disabled={isRecordingVideo}
+                    title="Replay GPX path animation"
+                    className="h-7 w-7 border border-rule flex items-center justify-center text-muted hover:border-ink hover:text-ink transition-colors cursor-pointer"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => void handleNativeShare()}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 border border-rule text-xs font-mono text-muted hover:border-ink hover:text-ink transition-colors duration-150 cursor-pointer"
-                >
-                  <Share2 className="h-3.5 w-3.5" />
-                  Share
-                </button>
+                  <input
+                    type="range"
+                    min={0.01}
+                    max={1}
+                    step={0.01}
+                    value={animProgress}
+                    disabled={isRecordingVideo}
+                    onChange={(e) => {
+                      setIsPlaying(false)
+                      if (config.animationMode === 'static') {
+                        setConfig((prev) => ({ ...prev, animationMode: 'draw' }))
+                      }
+                      setAnimProgress(Number(e.target.value))
+                    }}
+                    className="flex-1"
+                    aria-label="GPX animation progress"
+                  />
 
-                <button
-                  type="button"
-                  onClick={handleShareToX}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-rule text-xs font-mono text-muted hover:border-ink hover:text-ink transition-colors duration-150 cursor-pointer"
-                >
-                  Post to X
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => void handleCopyCaption()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 border border-rule text-xs font-mono text-muted hover:border-ink hover:text-ink transition-colors duration-150 cursor-pointer"
-                >
-                  {copiedText ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copiedText ? 'Caption copied' : 'Copy caption'}
-                </button>
-              </div>
-
-              {statusMessage && (
-                <p className="metric-num text-[11px] text-accent">{statusMessage}</p>
+                  <span className="metric-num text-[11px] text-faint w-10 text-right">
+                    {Math.round(animProgress * 100)}%
+                  </span>
+                </div>
               )}
+
+              {/* Export Actions */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => void handleDownloadPng()}
+                    disabled={isRecordingVideo}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-accent hover:bg-accent-hover text-surface font-mono text-xs transition-colors cursor-pointer disabled:opacity-40"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    PNG
+                  </button>
+
+                  {config.showRoute && (
+                    <button
+                      type="button"
+                      onClick={() => void handleExportVideo()}
+                      disabled={isRecordingVideo}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-ink text-ink hover:bg-ink hover:text-surface font-mono text-xs transition-colors cursor-pointer disabled:opacity-40"
+                    >
+                      {isRecordingVideo ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Film className="h-3.5 w-3.5" />
+                      )}
+                      {isRecordingVideo ? 'Recording...' : 'Video (.webm)'}
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyImage()}
+                    disabled={isRecordingVideo}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 border border-rule text-muted hover:border-ink hover:text-ink font-mono text-xs transition-colors cursor-pointer disabled:opacity-40"
+                  >
+                    {copiedImage ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                    {copiedImage ? 'Copied' : 'Copy'}
+                  </button>
+
+                  {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
+                    <button
+                      type="button"
+                      onClick={() => void handleNativeShare()}
+                      disabled={isRecordingVideo}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 border border-rule text-muted hover:border-ink hover:text-ink font-mono text-xs transition-colors cursor-pointer disabled:opacity-40"
+                    >
+                      <Share2 className="h-3.5 w-3.5" />
+                      Share
+                    </button>
+                  )}
+                </div>
+
+                {statusMessage && (
+                  <span className="font-mono text-[11px] text-faint">{statusMessage}</span>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Right 5 Cols: Tabbed Customization Inspector */}
-          <div className="lg:col-span-5 flex flex-col min-h-0">
-            {/* Inspector Tabs */}
-            <div className="grid grid-cols-3 border-b border-rule divide-x divide-rule font-mono text-xs shrink-0">
+          {/* Right: 5-Tab Studio Inspector */}
+          <div className="lg:col-span-5 flex flex-col lg:overflow-hidden bg-surface">
+            <div className="grid grid-cols-5 border-b border-rule font-mono text-[11px]">
               {(
                 [
+                  ['presets', 'Presets'],
+                  ['route', 'Route'],
+                  ['photos', 'Photos'],
                   ['style', 'Style'],
-                  ['data', 'Metrics & Layers'],
-                  ['text', 'Text & Caption'],
+                  ['data', 'Data'],
                 ] as const
-              ).map(([id, label]) => (
+              ).map(([tabId, label]) => (
                 <button
-                  key={id}
+                  key={tabId}
                   type="button"
-                  onClick={() => setActiveTab(id)}
-                  className={`py-3 text-center transition-colors duration-150 cursor-pointer ${
-                    activeTab === id
-                      ? 'bg-ink text-surface font-medium'
-                      : 'text-muted hover:text-ink'
+                  onClick={() => setActiveTab(tabId)}
+                  className={`py-3 border-b-2 transition-colors cursor-pointer ${
+                    activeTab === tabId
+                      ? 'border-accent text-ink font-medium'
+                      : 'border-transparent text-muted hover:text-ink'
                   }`}
                 >
                   {label}
+                  {tabId === 'photos' && photos.length > 0 ? ` (${photos.length})` : ''}
                 </button>
               ))}
             </div>
 
-            {/* Scrollable Tab Content */}
-            <div className="p-6 space-y-6 overflow-y-auto flex-1">
-              {activeTab === 'style' && (
+            <div className="p-5 space-y-6 lg:overflow-y-auto flex-1">
+              {/* TAB 1: READY-MADE PRESETS */}
+              {activeTab === 'presets' && (
                 <>
-                  {/* Format / Aspect Ratio */}
-                  <div className="space-y-2.5">
-                    <p className="text-xs font-medium text-ink">Canvas format</p>
-                    <div className="grid grid-cols-2 gap-2 font-mono text-xs">
-                      {ASPECT_PRESETS.map((preset) => (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          onClick={() => setConfig((prev) => ({ ...prev, aspect: preset.id }))}
-                          className={`px-3 py-2 border flex items-baseline justify-between transition-colors duration-150 cursor-pointer ${
-                            config.aspect === preset.id
-                              ? 'border-accent bg-accent text-surface'
-                              : 'border-rule text-muted hover:border-ink hover:text-ink'
-                          }`}
-                        >
-                          <span>{preset.label}</span>
-                          <span className="text-[10px] opacity-80">{preset.ratioLabel}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Surface / Backdrop */}
-                  <div className="space-y-2.5 pt-5 border-t border-rule">
-                    <p className="text-xs font-medium text-ink">Surface &amp; backdrop</p>
-                    <div className="flex flex-wrap gap-1.5 font-mono text-xs">
-                      {SURFACE_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => {
-                            if (opt.id === 'photo' && !photoImage) {
-                              fileInputRef.current?.click()
-                            } else {
-                              setConfig((prev) => ({ ...prev, surface: opt.id }))
-                            }
-                          }}
-                          className={`px-3 py-1.5 border transition-colors duration-150 cursor-pointer ${
-                            config.surface === opt.id
-                              ? 'border-ink bg-ink text-surface'
-                              : 'border-rule text-muted hover:border-ink hover:text-ink'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*"
-                      onChange={handlePhotoUpload}
-                      className="hidden"
-                    />
-
-                    {/* Photo Controls */}
-                    <div className="flex items-center gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        className="inline-flex items-center gap-2 px-3 py-1.5 border border-rule font-mono text-xs text-muted hover:border-ink hover:text-ink transition-colors duration-150 cursor-pointer"
-                      >
-                        <ImagePlus className="h-3.5 w-3.5" />
-                        {photoImage ? 'Replace photo' : 'Upload background photo'}
-                      </button>
-                      {photoImage && (
-                        <button
-                          type="button"
-                          onClick={handleClearPhoto}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-rule font-mono text-xs text-muted hover:border-accent hover:text-accent transition-colors duration-150 cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Remove
-                        </button>
-                      )}
-                    </div>
-
-                    {photoFileName && (
-                      <p className="metric-num text-[11px] text-faint truncate">
-                        Photo: {photoFileName}
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-xs font-medium text-ink">Ready-made presets</p>
+                      <p className="text-xs text-muted mt-0.5">
+                        Choose a starting template, then fine-tune route, photos, or data in the
+                        other tabs.
                       </p>
-                    )}
-
-                    {(config.surface === 'photo' || config.surface === 'transparent') && (
-                      <div className="space-y-4 pt-3">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs text-muted">Ink polarity</span>
-                          <div className="inline-flex border border-rule divide-x divide-rule font-mono text-[11px]">
-                            {(['light', 'dark'] as const).map((mode) => (
-                              <button
-                                key={mode}
-                                type="button"
-                                onClick={() =>
-                                  setConfig((prev) => ({ ...prev, photoInkMode: mode }))
-                                }
-                                className={`px-3 py-1 cursor-pointer transition-colors duration-150 ${
-                                  config.photoInkMode === mode
-                                    ? 'bg-ink text-surface'
-                                    : 'text-muted hover:text-ink'
-                                }`}
-                              >
-                                {mode === 'light' ? 'Light ink' : 'Dark ink'}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
-                        {config.surface === 'photo' && (
-                          <div className="space-y-2">
-                            <div className="flex justify-between text-xs">
-                              <span className="text-muted">Photo scrim opacity</span>
-                              <span className="metric-num">{config.photoDimPct}%</span>
-                            </div>
-                            <input
-                              type="range"
-                              min={0}
-                              max={85}
-                              step={5}
-                              value={config.photoDimPct}
-                              onChange={(e) =>
-                                setConfig((prev) => ({
-                                  ...prev,
-                                  photoDimPct: Number(e.target.value),
-                                }))
-                              }
-                              className="w-full"
-                            />
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Layout Style */}
-                  <div className="space-y-2.5 pt-5 border-t border-rule">
-                    <p className="text-xs font-medium text-ink">Composition layout</p>
-                    <div className="space-y-1.5">
-                      {LAYOUT_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.id}
-                          type="button"
-                          onClick={() => setConfig((prev) => ({ ...prev, layout: opt.id }))}
-                          className={`w-full text-left px-3.5 py-2.5 border transition-colors duration-150 cursor-pointer flex items-baseline justify-between gap-3 ${
-                            config.layout === opt.id
-                              ? 'border-accent bg-accent/8'
-                              : 'border-rule hover:border-ink'
-                          }`}
-                        >
-                          <span className="font-mono text-xs font-medium text-ink">
-                            {opt.label}
-                          </span>
-                          <span className="text-[11px] text-muted">{opt.hint}</span>
-                        </button>
-                      ))}
                     </div>
-                  </div>
 
-                  {/* Typography & Accent Color */}
-                  <div className="space-y-4 pt-5 border-t border-rule">
-                    <div className="space-y-2.5">
-                      <p className="text-xs font-medium text-ink">Typography</p>
-                      <div className="grid grid-cols-3 border border-rule divide-x divide-rule font-mono text-[11px]">
-                        {FONT_OPTIONS.map((opt) => (
+                    <div className="grid grid-cols-2 gap-2">
+                      {SHARE_CARD_PRESETS.map((preset) => {
+                        const isActive = config.presetId === preset.id
+                        return (
                           <button
-                            key={opt.id}
+                            key={preset.id}
                             type="button"
-                            onClick={() => setConfig((prev) => ({ ...prev, fontStyle: opt.id }))}
-                            className={`py-2 px-1.5 cursor-pointer transition-colors duration-150 ${
-                              config.fontStyle === opt.id
-                                ? 'bg-ink text-surface'
-                                : 'text-muted hover:text-ink'
+                            onClick={() => applyPreset(preset)}
+                            className={`text-left p-3 border transition-colors cursor-pointer ${
+                              isActive
+                                ? 'border-accent bg-accent/[0.06]'
+                                : 'border-rule hover:border-ink'
                             }`}
                           >
-                            {opt.label}
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-medium text-ink">{preset.name}</span>
+                              <span
+                                className={`font-mono text-[10px] px-1.5 py-0.5 border ${
+                                  isActive
+                                    ? 'border-accent text-accent'
+                                    : 'border-rule text-faint'
+                                }`}
+                              >
+                                {preset.badge}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-muted mt-1 leading-snug">
+                              {preset.description}
+                            </p>
                           </button>
-                        ))}
-                      </div>
+                        )
+                      })}
                     </div>
+                  </div>
 
-                    <div className="space-y-2.5">
-                      <div className="flex items-baseline justify-between">
-                        <p className="text-xs font-medium text-ink">Accent ink</p>
-                        <span className="metric-num text-[11px] text-faint uppercase">
-                          {config.accentColor}
+                  {/* Quick Aspect Switcher */}
+                  <div className="space-y-2.5 pt-5 border-t border-rule">
+                    <p className="text-xs font-medium text-ink">Canvas format</p>
+                    <div className="grid grid-cols-4 border border-rule divide-x divide-rule font-mono text-[11px]">
+                      {ASPECT_PRESETS.map((ap) => (
+                        <button
+                          key={ap.id}
+                          type="button"
+                          onClick={() => setConfig((prev) => ({ ...prev, aspect: ap.id }))}
+                          className={`py-2 flex flex-col items-center cursor-pointer transition-colors ${
+                            config.aspect === ap.id
+                              ? 'bg-ink text-surface font-medium'
+                              : 'text-muted hover:text-ink'
+                          }`}
+                        >
+                          <span>{ap.label}</span>
+                          <span className="text-[10px] opacity-70">{ap.ratioLabel}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* TAB 2: ROUTE SIZE, POSITION & GPX ANIMATION */}
+              {activeTab === 'route' && (
+                <>
+                  <div className="flex items-center justify-between">
+                    <label className="flex items-center gap-2 text-xs font-medium text-ink cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={config.showRoute}
+                        onChange={(e) =>
+                          setConfig((prev) => ({ ...prev, showRoute: e.target.checked }))
+                        }
+                        className="h-4 w-4 accent-[var(--accent)] cursor-pointer"
+                      />
+                      Show GPS route trace
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setConfig((prev) => ({
+                          ...prev,
+                          routeScale: 1,
+                          routeOffsetX: 0,
+                          routeOffsetY: 0,
+                          routeRotationDeg: 0,
+                        }))
+                      }
+                      className="font-mono text-[11px] text-accent hover:underline underline-offset-4 cursor-pointer"
+                    >
+                      Center &amp; Reset
+                    </button>
+                  </div>
+
+                  {/* Transform Sliders */}
+                  <div className="space-y-4 pt-4 border-t border-rule">
+                    <div className="space-y-1.5">
+                      <div className="flex justify-between font-mono text-xs">
+                        <span className="text-muted">Route size</span>
+                        <span className="text-ink font-medium">
+                          {Math.round(config.routeScale * 100)}%
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {ACCENT_PRESETS.map((swatch) => (
-                          <button
-                            key={swatch.value}
-                            type="button"
-                            title={swatch.label}
-                            aria-label={swatch.label}
-                            onClick={() =>
-                              setConfig((prev) => ({ ...prev, accentColor: swatch.value }))
-                            }
-                            className={`h-7 w-7 border cursor-pointer transition-transform duration-150 ${
-                              config.accentColor.toUpperCase() === swatch.value.toUpperCase()
-                                ? 'border-ink scale-110 ring-1 ring-ink'
-                                : 'border-rule'
-                            }`}
-                            style={{ backgroundColor: swatch.value }}
-                          />
-                        ))}
-                        <label
-                          className="h-7 px-2 border border-rule inline-flex items-center gap-1.5 font-mono text-[11px] text-muted hover:border-ink cursor-pointer"
-                          title="Pick custom hex color"
-                        >
-                          Custom
-                          <input
-                            type="color"
-                            value={config.accentColor}
-                            onChange={(e) =>
-                              setConfig((prev) => ({ ...prev, accentColor: e.target.value }))
-                            }
-                            className="h-4 w-4 border-0 bg-transparent p-0 cursor-pointer"
-                          />
-                        </label>
+                      <input
+                        type="range"
+                        min={0.35}
+                        max={1.9}
+                        step={0.05}
+                        value={config.routeScale}
+                        onChange={(e) =>
+                          setConfig((prev) => ({ ...prev, routeScale: Number(e.target.value) }))
+                        }
+                        className="w-full"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <div className="flex justify-between font-mono text-xs">
+                          <span className="text-muted">Position X</span>
+                          <span className="text-ink">{config.routeOffsetX}px</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={-360}
+                          max={360}
+                          step={5}
+                          value={config.routeOffsetX}
+                          onChange={(e) =>
+                            setConfig((prev) => ({
+                              ...prev,
+                              routeOffsetX: Number(e.target.value),
+                            }))
+                          }
+                          className="w-full"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex justify-between font-mono text-xs">
+                          <span className="text-muted">Position Y</span>
+                          <span className="text-ink">{config.routeOffsetY}px</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={-460}
+                          max={460}
+                          step={5}
+                          value={config.routeOffsetY}
+                          onChange={(e) =>
+                            setConfig((prev) => ({
+                              ...prev,
+                              routeOffsetY: Number(e.target.value),
+                            }))
+                          }
+                          className="w-full"
+                        />
                       </div>
                     </div>
 
-                    {config.showRoute && (
-                      <div className="space-y-2 pt-2">
-                        <div className="flex justify-between text-xs">
-                          <span className="text-muted">Route trace stroke</span>
-                          <span className="metric-num">{config.routeStrokeWidth} px</span>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <div className="flex justify-between font-mono text-xs">
+                          <span className="text-muted">Rotation</span>
+                          <span className="text-ink">{config.routeRotationDeg}&deg;</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={-180}
+                          max={180}
+                          step={5}
+                          value={config.routeRotationDeg}
+                          onChange={(e) =>
+                            setConfig((prev) => ({
+                              ...prev,
+                              routeRotationDeg: Number(e.target.value),
+                            }))
+                          }
+                          className="w-full"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex justify-between font-mono text-xs">
+                          <span className="text-muted">Line weight</span>
+                          <span className="text-ink">{config.routeStrokeWidth}px</span>
                         </div>
                         <input
                           type="range"
                           min={2}
-                          max={12}
-                          step={1}
+                          max={14}
+                          step={0.5}
                           value={config.routeStrokeWidth}
                           onChange={(e) =>
                             setConfig((prev) => ({
@@ -661,75 +960,437 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                           className="w-full"
                         />
                       </div>
+                    </div>
+
+                    <label className="flex items-center justify-between pt-1 text-xs cursor-pointer">
+                      <span className="text-muted">Cartographic registration frame</span>
+                      <input
+                        type="checkbox"
+                        checked={config.showRouteFrame}
+                        onChange={(e) =>
+                          setConfig((prev) => ({ ...prev, showRouteFrame: e.target.checked }))
+                        }
+                        className="h-4 w-4 accent-[var(--accent)] cursor-pointer"
+                      />
+                    </label>
+                  </div>
+
+                  {/* GPX Animation Settings */}
+                  <div className="space-y-3.5 pt-5 border-t border-rule">
+                    <p className="text-xs font-medium text-ink">GPX path animation</p>
+
+                    <div className="grid grid-cols-3 border border-rule divide-x divide-rule font-mono text-xs">
+                      {(
+                        [
+                          ['draw', 'Draw once'],
+                          ['loop', 'Loop'],
+                          ['static', 'Static'],
+                        ] as Array<[ShareAnimationMode, string]>
+                      ).map(([mode, label]) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          onClick={() => {
+                            setConfig((prev) => ({ ...prev, animationMode: mode }))
+                            if (mode !== 'static') {
+                              setAnimProgress(0)
+                              setIsPlaying(true)
+                            } else {
+                              setAnimProgress(1)
+                              setIsPlaying(false)
+                            }
+                          }}
+                          className={`py-2 cursor-pointer transition-colors ${
+                            config.animationMode === mode
+                              ? 'bg-accent text-surface font-medium'
+                              : 'text-muted hover:text-ink'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {config.animationMode !== 'static' && (
+                      <>
+                        <div className="space-y-1.5">
+                          <div className="flex justify-between font-mono text-xs">
+                            <span className="text-muted">Draw duration</span>
+                            <span className="text-ink">{config.animationDurationSec.toFixed(1)}s</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={2}
+                            max={8}
+                            step={0.5}
+                            value={config.animationDurationSec}
+                            onChange={(e) =>
+                              setConfig((prev) => ({
+                                ...prev,
+                                animationDurationSec: Number(e.target.value),
+                              }))
+                            }
+                            className="w-full"
+                          />
+                        </div>
+
+                        <label className="flex items-center justify-between text-xs cursor-pointer">
+                          <span className="text-muted">Show dashed ghost trail ahead of runner</span>
+                          <input
+                            type="checkbox"
+                            checked={config.showGhostPath}
+                            onChange={(e) =>
+                              setConfig((prev) => ({ ...prev, showGhostPath: e.target.checked }))
+                            }
+                            className="h-4 w-4 accent-[var(--accent)] cursor-pointer"
+                          />
+                        </label>
+                      </>
                     )}
                   </div>
                 </>
               )}
 
-              {activeTab === 'data' && (
+              {/* TAB 3: PHOTOS & COLLAGES */}
+              {activeTab === 'photos' && (
                 <>
-                  <div className="space-y-3">
-                    <p className="text-xs font-medium text-ink">Displayed metrics</p>
-                    <p className="text-xs text-muted">
-                      Toggle which telemetry values print in the card ledger.
-                    </p>
-                    <div className="border-t border-rule divide-y divide-rule">
-                      {METRIC_TOGGLES.map((item) => {
-                        const checked = config.metrics[item.key]
+                  <div className="space-y-2.5">
+                    <p className="text-xs font-medium text-ink">Photo &amp; collage layout</p>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {PHOTO_PLACEMENT_OPTIONS.map((opt) => {
+                        const active = config.photoPlacement === opt.id
                         return (
-                          <label
-                            key={item.key}
-                            className="py-3 flex items-center justify-between cursor-pointer text-sm"
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() =>
+                              setConfig((prev) => ({
+                                ...prev,
+                                photoPlacement: opt.id,
+                                surface:
+                                  opt.id === 'background'
+                                    ? 'photo'
+                                    : prev.surface === 'photo'
+                                      ? 'paper'
+                                      : prev.surface,
+                                routeOffsetX:
+                                  opt.id === 'inset-card'
+                                    ? 215
+                                    : opt.id === 'side-strip'
+                                      ? 145
+                                      : 0,
+                                routeScale:
+                                  opt.id === 'inset-card' ||
+                                  opt.id === 'side-strip' ||
+                                  opt.id.startsWith('collage-')
+                                    ? Math.min(prev.routeScale, 0.82)
+                                    : prev.routeScale,
+                              }))
+                            }
+                            className={`p-2.5 border text-left transition-colors cursor-pointer ${
+                              active
+                                ? 'border-accent bg-accent/[0.06]'
+                                : 'border-rule hover:border-ink'
+                            }`}
                           >
-                            <span className="text-ink">{item.label}</span>
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() => toggleMetric(item.key)}
-                              className="h-4 w-4 accent-[var(--accent)] cursor-pointer"
-                            />
-                          </label>
+                            <div className="flex items-center justify-between font-mono text-xs">
+                              <span className="font-medium text-ink">{opt.label}</span>
+                              {opt.slots > 0 && (
+                                <span className="text-[10px] text-faint">{opt.slots}P</span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-muted mt-0.5 leading-snug">{opt.hint}</p>
+                          </button>
                         )
                       })}
                     </div>
                   </div>
 
+                  {/* Multi-Photo Manager */}
                   <div className="space-y-3 pt-4 border-t border-rule">
-                    <p className="text-xs font-medium text-ink">Graphic &amp; colophon layers</p>
-                    <div className="border-t border-rule divide-y divide-rule">
-                      {(
-                        [
-                          ['showRoute', 'GPS route trace'],
-                          ['showElevation', 'Elevation contour chart'],
-                          ['showZones', 'Z1–Z5 heart-rate zone bar'],
-                          ['showCoordinates', 'GPS coordinates'],
-                          ['showWatermark', 'PaceLab wordmark'],
-                        ] as const
-                      ).map(([field, label]) => (
-                        <label
-                          key={field}
-                          className="py-3 flex items-center justify-between cursor-pointer text-sm"
-                        >
-                          <span className="text-ink">{label}</span>
+                    <div className="flex items-center justify-between">
+                      <p className="font-mono text-xs text-muted">
+                        Uploaded ({photos.length}/4)
+                        {requiredSlots > 0 ? ` · Layout uses ${requiredSlots}` : ''}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={photos.length >= 4}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-ink text-surface font-mono text-[11px] cursor-pointer disabled:opacity-40"
+                      >
+                        <ImagePlus className="h-3.5 w-3.5" />
+                        Add photos
+                      </button>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={(e) => {
+                          handleUploadPhotos(e.target.files)
+                          e.target.value = ''
+                        }}
+                        className="hidden"
+                      />
+                    </div>
+
+                    {photos.length === 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="w-full py-6 border border-dashed border-rule text-center font-mono text-xs text-muted hover:border-ink hover:text-ink transition-colors cursor-pointer"
+                      >
+                        Select 1–4 photos for backdrop, inset frame, or collage
+                      </button>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2">
+                        {photos.map((photo, idx) => (
+                          <div
+                            key={photo.id}
+                            className="border border-rule p-1.5 space-y-1.5 bg-surface"
+                          >
+                            <div className="relative h-20 overflow-hidden bg-ink/10">
+                              <img
+                                src={photo.url}
+                                alt={photo.name}
+                                className="w-full h-full object-cover"
+                              />
+                              <span className="absolute top-1 left-1 px-1.5 py-0.5 bg-ink/85 text-surface font-mono text-[10px]">
+                                0{idx + 1}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between">
+                              <div className="flex gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => movePhoto(idx, -1)}
+                                  disabled={idx === 0}
+                                  className="p-1 border border-rule text-muted hover:text-ink disabled:opacity-30 cursor-pointer"
+                                  title="Move earlier"
+                                >
+                                  <ArrowLeft className="h-3 w-3" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => movePhoto(idx, 1)}
+                                  disabled={idx === photos.length - 1}
+                                  className="p-1 border border-rule text-muted hover:text-ink disabled:opacity-30 cursor-pointer"
+                                  title="Move later"
+                                >
+                                  <ArrowRight className="h-3 w-3" />
+                                </button>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => removePhoto(photo.id)}
+                                className="p-1 border border-rule text-muted hover:border-accent hover:text-accent cursor-pointer"
+                                title="Remove photo"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Photo Styling Controls */}
+                  {config.photoPlacement !== 'none' && (
+                    <div className="space-y-4 pt-4 border-t border-rule">
+                      <div className="space-y-1.5">
+                        <div className="flex justify-between font-mono text-xs">
+                          <span className="text-muted">Photo dim / scrim</span>
+                          <span className="text-ink">{config.photoDimPct}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={80}
+                          step={2}
+                          value={config.photoDimPct}
+                          onChange={(e) =>
+                            setConfig((prev) => ({
+                              ...prev,
+                              photoDimPct: Number(e.target.value),
+                            }))
+                          }
+                          className="w-full"
+                        />
+                      </div>
+
+                      {(config.photoPlacement.startsWith('collage-') ||
+                        config.photoPlacement === 'side-strip') && (
+                        <div className="space-y-1.5">
+                          <div className="flex justify-between font-mono text-xs">
+                            <span className="text-muted">Collage spacing</span>
+                            <span className="text-ink">{config.photoGap}px</span>
+                          </div>
+                          <input
+                            type="range"
+                            min={0}
+                            max={28}
+                            step={2}
+                            value={config.photoGap}
+                            onChange={(e) =>
+                              setConfig((prev) => ({
+                                ...prev,
+                                photoGap: Number(e.target.value),
+                              }))
+                            }
+                            className="w-full"
+                          />
+                        </div>
+                      )}
+
+                      {config.photoPlacement === 'background' ? (
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-muted">Text contrast tone</span>
+                          <div className="inline-flex border border-rule divide-x divide-rule font-mono text-[11px]">
+                            {(['light', 'dark'] as const).map((tone) => (
+                              <button
+                                key={tone}
+                                type="button"
+                                onClick={() =>
+                                  setConfig((prev) => ({ ...prev, photoInkMode: tone }))
+                                }
+                                className={`px-3 py-1 cursor-pointer ${
+                                  config.photoInkMode === tone
+                                    ? 'bg-ink text-surface'
+                                    : 'text-muted hover:text-ink'
+                                }`}
+                              >
+                                {tone === 'light' ? 'Light Ink' : 'Dark Ink'}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ) : (
+                        <label className="flex items-center justify-between text-xs cursor-pointer">
+                          <span className="text-muted">Archival frame border</span>
                           <input
                             type="checkbox"
-                            checked={config[field]}
-                            onChange={() =>
-                              setConfig((prev) => ({ ...prev, [field]: !prev[field] }))
+                            checked={config.photoFrameBorder}
+                            onChange={(e) =>
+                              setConfig((prev) => ({
+                                ...prev,
+                                photoFrameBorder: e.target.checked,
+                              }))
                             }
                             className="h-4 w-4 accent-[var(--accent)] cursor-pointer"
                           />
                         </label>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* TAB 4: SURFACE, LAYOUT & TYPOGRAPHY */}
+              {activeTab === 'style' && (
+                <>
+                  <div className="space-y-2.5">
+                    <p className="text-xs font-medium text-ink">Surface</p>
+                    <div className="grid grid-cols-3 gap-1.5 font-mono text-xs">
+                      {SURFACE_OPTIONS.map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() =>
+                            setConfig((prev) => ({
+                              ...prev,
+                              surface: opt.id,
+                              photoPlacement:
+                                opt.id === 'photo'
+                                  ? 'background'
+                                  : prev.photoPlacement === 'background'
+                                    ? 'none'
+                                    : prev.photoPlacement,
+                            }))
+                          }
+                          className={`py-2 px-2 border cursor-pointer transition-colors ${
+                            config.surface === opt.id
+                              ? 'border-ink bg-ink text-surface font-medium'
+                              : 'border-rule text-muted hover:border-ink hover:text-ink'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5 pt-4 border-t border-rule">
+                    <p className="text-xs font-medium text-ink">Composition layout</p>
+                    <div className="space-y-1.5">
+                      {LAYOUT_OPTIONS.map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setConfig((prev) => ({ ...prev, layout: opt.id }))}
+                          className={`w-full text-left px-3 py-2.5 border transition-colors cursor-pointer ${
+                            config.layout === opt.id
+                              ? 'border-accent bg-accent/[0.06]'
+                              : 'border-rule hover:border-ink'
+                          }`}
+                        >
+                          <p className="text-xs font-medium text-ink">{opt.label}</p>
+                          <p className="text-[11px] text-muted">{opt.hint}</p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5 pt-4 border-t border-rule">
+                    <p className="text-xs font-medium text-ink">Typography</p>
+                    <div className="grid grid-cols-3 border border-rule divide-x divide-rule font-mono text-[11px]">
+                      {FONT_OPTIONS.map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setConfig((prev) => ({ ...prev, fontStyle: opt.id }))}
+                          className={`py-2 cursor-pointer transition-colors ${
+                            config.fontStyle === opt.id
+                              ? 'bg-ink text-surface font-medium'
+                              : 'text-muted hover:text-ink'
+                          }`}
+                        >
+                          {opt.label.split(' ')[0]}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-2.5 pt-4 border-t border-rule">
+                    <p className="text-xs font-medium text-ink">Route &amp; accent ink</p>
+                    <div className="flex flex-wrap gap-2">
+                      {ACCENT_PRESETS.map((swatch) => (
+                        <button
+                          key={swatch.value}
+                          type="button"
+                          title={swatch.label}
+                          onClick={() =>
+                            setConfig((prev) => ({ ...prev, accentColor: swatch.value }))
+                          }
+                          className={`h-7 w-7 border-2 cursor-pointer transition-transform ${
+                            config.accentColor.toUpperCase() === swatch.value.toUpperCase()
+                              ? 'border-ink scale-105'
+                              : 'border-rule'
+                          }`}
+                          style={{ backgroundColor: swatch.value }}
+                        />
                       ))}
                     </div>
                   </div>
                 </>
               )}
 
-              {activeTab === 'text' && (
+              {/* TAB 5: DATA & COPY */}
+              {activeTab === 'data' && (
                 <>
-                  <div className="space-y-4">
-                    <div className="space-y-1.5">
+                  <div className="space-y-3">
+                    <div className="space-y-1">
                       <label htmlFor="share-title" className="text-xs font-medium text-ink block">
                         Headline title
                       </label>
@@ -745,12 +1406,12 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                       />
                     </div>
 
-                    <div className="space-y-1.5">
+                    <div className="space-y-1">
                       <label
                         htmlFor="share-subtitle"
                         className="text-xs font-medium text-ink block"
                       >
-                        Subtitle line (sport, date, location)
+                        Subtitle line
                       </label>
                       <input
                         id="share-subtitle"
@@ -764,27 +1425,78 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                       />
                     </div>
 
-                    <div className="space-y-1.5">
+                    <div className="space-y-1">
                       <label
                         htmlFor="share-caption"
                         className="text-xs font-medium text-ink block"
                       >
-                        Custom note (printed on card &amp; caption)
+                        Custom note
                       </label>
                       <textarea
                         id="share-caption"
-                        rows={3}
+                        rows={2}
                         value={config.customCaption}
                         onChange={(e) =>
                           setConfig((prev) => ({ ...prev, customCaption: e.target.value }))
                         }
-                        placeholder="Optional reflection, race block note, or split highlight..."
+                        placeholder="Optional reflection or race block note..."
                         className="w-full px-3 py-2 text-sm bg-surface border border-rule text-ink focus:outline-none focus:border-ink resize-none"
                       />
                     </div>
                   </div>
 
-                  <div className="space-y-2.5 pt-5 border-t border-rule">
+                  <div className="space-y-2 pt-4 border-t border-rule">
+                    <p className="text-xs font-medium text-ink">Metrics</p>
+                    <div className="grid grid-cols-2 gap-1.5 text-xs">
+                      {METRIC_TOGGLES.map(({ key, label }) => (
+                        <label
+                          key={key}
+                          className="flex items-center justify-between px-2.5 py-2 border border-rule cursor-pointer"
+                        >
+                          <span className="text-ink">{label}</span>
+                          <input
+                            type="checkbox"
+                            checked={config.metrics[key]}
+                            onChange={() =>
+                              setConfig((prev) => ({
+                                ...prev,
+                                metrics: { ...prev.metrics, [key]: !prev.metrics[key] },
+                              }))
+                            }
+                            className="h-3.5 w-3.5 accent-[var(--accent)] cursor-pointer"
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="divide-y divide-rule border-y border-rule text-xs">
+                    {(
+                      [
+                        ['showElevation', 'Elevation contour chart'],
+                        ['showZones', 'Z1–Z5 heart-rate zone bar'],
+                        ['showCoordinates', 'GPS coordinates'],
+                        ['showWatermark', 'PaceLab wordmark'],
+                      ] as const
+                    ).map(([field, label]) => (
+                      <label
+                        key={field}
+                        className="py-2.5 flex items-center justify-between cursor-pointer"
+                      >
+                        <span className="text-ink">{label}</span>
+                        <input
+                          type="checkbox"
+                          checked={config[field]}
+                          onChange={() =>
+                            setConfig((prev) => ({ ...prev, [field]: !prev[field] }))
+                          }
+                          className="h-3.5 w-3.5 accent-[var(--accent)] cursor-pointer"
+                        />
+                      </label>
+                    ))}
+                  </div>
+
+                  <div className="space-y-2 pt-1">
                     <div className="flex items-baseline justify-between">
                       <p className="text-xs font-medium text-ink">Formatted social caption</p>
                       <button
@@ -795,7 +1507,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                         {copiedText ? 'Copied' : 'Copy text'}
                       </button>
                     </div>
-                    <pre className="p-3.5 border border-rule font-mono text-xs text-muted whitespace-pre-wrap leading-relaxed">
+                    <pre className="p-3 border border-rule font-mono text-[11px] text-muted whitespace-pre-wrap leading-relaxed">
                       {captionText}
                     </pre>
                   </div>
