@@ -12,6 +12,7 @@ import {
   Moon,
   RefreshCw,
   Sun,
+  Trophy,
   X,
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
@@ -22,6 +23,7 @@ const navItems = [
   { to: '/dashboard', label: 'Performance', icon: BarChart3 },
   { to: '/zones', label: 'Zones', icon: HeartPulse },
   { to: '/map-art', label: 'Route Art', icon: Map },
+  { to: '/recap', label: 'Recap', icon: Trophy },
 ]
 
 export function Layout() {
@@ -291,6 +293,9 @@ export function Layout() {
             </Link>
             <Link to="/map-art" className="hover:text-ink transition-colors">
               Route Art
+            </Link>
+            <Link to="/recap" className="hover:text-ink transition-colors">
+              Recap
             </Link>
             <Link to="/privacy" className="hover:text-ink transition-colors">
               Privacy

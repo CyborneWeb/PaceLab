@@ -13,6 +13,7 @@ import {
   Route,
   Share2,
   TrendingUp,
+  Trophy,
 } from 'lucide-react'
 import { ActivityShareModal } from '../components/ActivityShareModal'
 import { SportIcon } from '../components/SportIcon'
@@ -215,13 +216,22 @@ export function DashboardPage() {
           </p>
         </div>
 
-        <SlidingTabs
-          options={RUN_WORKOUT_OPTIONS}
-          value={runFilter}
-          onChange={setRunFilter}
-          layoutGroupId="dashboard-run-filter"
-          size="xs"
-        />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            to="/recap"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] border border-rule-strong bg-elevated hover:border-accent hover:text-accent text-xs font-semibold transition-colors"
+          >
+            <Trophy className="h-3.5 w-3.5 text-accent" />
+            Generate Recap
+          </Link>
+          <SlidingTabs
+            options={RUN_WORKOUT_OPTIONS}
+            value={runFilter}
+            onChange={setRunFilter}
+            layoutGroupId="dashboard-run-filter"
+            size="xs"
+          />
+        </div>
       </header>
 
       {/* 4-Card Live Animated KPI Strip */}

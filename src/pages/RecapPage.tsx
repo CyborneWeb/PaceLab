@@ -1,0 +1,1351 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { AnimatePresence, motion } from 'motion/react'
+import {
+  ArrowUpRight,
+  Calendar,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Download,
+  Flame,
+  Footprints,
+  Gauge,
+  HeartPulse,
+  Layers,
+  Mountain,
+  Pause,
+  Play,
+  RotateCcw,
+  Share2,
+  Trophy,
+} from 'lucide-react'
+import { SportIcon } from '../components/SportIcon'
+import {
+  AnimatedNumber,
+  EASE_OUT_EXPO,
+  PageShell,
+  SPRING_SNAPPY,
+  SlidingTabs,
+} from '../components/MotionPrimitives'
+import { formatDuration, formatPace } from '../data/mockRuns'
+import {
+  RECAP_PERIODS,
+  buildRecapShareText,
+  generateRecapSummary,
+  type RecapPeriodId,
+} from '../services/recapEngine'
+import {
+  RECAP_THEMES,
+  renderRecapPosterToCanvas,
+  type RecapExportFormat,
+  type RecapThemeId,
+} from '../services/recapCardRenderer'
+import { useAuth } from '../context/AuthContext'
+
+type RecapViewMode = 'story' | 'report'
+
+const SLIDE_TITLES = [
+  'Overview',
+  'Distance & Climb',
+  'Multi-Sport Mix',
+  'Speed & Records',
+  'Zones & Archetype',
+  'Weekly Rhythm',
+  'Signature Route',
+  'Share Summary',
+]
+
+const AUTO_ADVANCE_MS = 6000
+
+export function RecapPage() {
+  const { activities, athlete, isConnected } = useAuth()
+  const [periodId, setPeriodId] = useState<RecapPeriodId>('1Y')
+  const [viewMode, setViewMode] = useState<RecapViewMode>('story')
+  const [themeId, setThemeId] = useState<RecapThemeId>('carbon')
+  const [slideIndex, setSlideIndex] = useState<number>(0)
+  const [direction, setDirection] = useState<number>(1)
+  const [isAutoPlaying, setIsAutoPlaying] = useState<boolean>(true)
+  const [copiedText, setCopiedText] = useState<boolean>(false)
+  const [copiedImage, setCopiedImage] = useState<boolean>(false)
+  const [statusMessage, setStatusMessage] = useState<string | null>(null)
+
+  const exportCanvasRef = useRef<HTMLCanvasElement | null>(null)
+
+  const athleteName = athlete
+    ? `${athlete.firstname} ${athlete.lastname}`.trim()
+    : 'PaceLab Athlete'
+
+  const recap = useMemo(
+    () => generateRecapSummary(activities, periodId),
+    [activities, periodId],
+  )
+
+  const theme = RECAP_THEMES[themeId]
+  const totalSlides = SLIDE_TITLES.length
+
+  const goToSlide = useCallback(
+    (nextIdx: number) => {
+      const clamped = Math.max(0, Math.min(totalSlides - 1, nextIdx))
+      setDirection(clamped >= slideIndex ? 1 : -1)
+      setSlideIndex(clamped)
+    },
+    [slideIndex, totalSlides],
+  )
+
+  const nextSlide = useCallback(() => {
+    if (slideIndex < totalSlides - 1) {
+      setDirection(1)
+      setSlideIndex((prev) => prev + 1)
+    } else {
+      setIsAutoPlaying(false)
+    }
+  }, [slideIndex, totalSlides])
+
+  const prevSlide = useCallback(() => {
+    if (slideIndex > 0) {
+      setDirection(-1)
+      setSlideIndex((prev) => prev - 1)
+    }
+  }, [slideIndex])
+
+  // Auto-advance slides in Story mode
+  useEffect(() => {
+    if (viewMode !== 'story' || !isAutoPlaying || recap.totalSessions === 0) return
+    if (slideIndex >= totalSlides - 1) return
+
+    const timer = window.setTimeout(() => {
+      setDirection(1)
+      setSlideIndex((prev) => Math.min(totalSlides - 1, prev + 1))
+    }, AUTO_ADVANCE_MS)
+
+    return () => window.clearTimeout(timer)
+  }, [viewMode, isAutoPlaying, slideIndex, totalSlides, recap.totalSessions])
+
+  // Keyboard navigation in Story mode
+  useEffect(() => {
+    if (viewMode !== 'story') return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      if (e.key === 'ArrowRight') nextSlide()
+      else if (e.key === 'ArrowLeft') prevSlide()
+      else if (e.key === ' ') {
+        e.preventDefault()
+        setIsAutoPlaying((prev) => !prev)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [viewMode, nextSlide, prevSlide])
+
+  const getPosterBlob = useCallback(
+    async (format: RecapExportFormat): Promise<Blob> => {
+      const canvas = exportCanvasRef.current ?? document.createElement('canvas')
+      if (document.fonts?.ready) {
+        await document.fonts.ready
+      }
+      renderRecapPosterToCanvas(canvas, recap, athleteName, themeId, format)
+      return new Promise((resolve, reject) => {
+        canvas.toBlob(
+          (blob) => {
+            if (blob) resolve(blob)
+            else reject(new Error('Could not encode recap PNG.'))
+          },
+          'image/png',
+          1,
+        )
+      })
+    },
+    [recap, athleteName, themeId],
+  )
+
+  const handleDownloadPoster = async (format: RecapExportFormat) => {
+    try {
+      const blob = await getPosterBlob(format)
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `pacelab-recap-${periodId.toLowerCase()}-${format}.png`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+      setStatusMessage(`Downloaded ${format === 'story' ? '9:16 Story' : '4:5 Post'} PNG`)
+    } catch (err) {
+      setStatusMessage(err instanceof Error ? err.message : 'Download failed')
+    }
+  }
+
+  const handleCopyImage = async () => {
+    try {
+      if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+        throw new Error('Image clipboard copy is not supported in this browser.')
+      }
+      const blob = await getPosterBlob('portrait')
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+      setCopiedImage(true)
+      setStatusMessage('Recap image copied to clipboard')
+      setTimeout(() => setCopiedImage(false), 2000)
+    } catch (err) {
+      setStatusMessage(err instanceof Error ? err.message : 'Copy image failed')
+    }
+  }
+
+  const handleCopyText = async () => {
+    try {
+      await navigator.clipboard.writeText(buildRecapShareText(recap, athleteName))
+      setCopiedText(true)
+      setStatusMessage('Text recap copied')
+      setTimeout(() => setCopiedText(false), 2000)
+    } catch {
+      setStatusMessage('Could not copy text recap')
+    }
+  }
+
+  const handleNativeShare = async () => {
+    try {
+      const blob = await getPosterBlob('story')
+      const file = new File([blob], `pacelab-recap-${periodId.toLowerCase()}.png`, {
+        type: 'image/png',
+      })
+      const text = buildRecapShareText(recap, athleteName)
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ title: `PaceLab ${recap.period.headline}`, text, files: [file] })
+      } else if (navigator.share) {
+        await navigator.share({ title: `PaceLab ${recap.period.headline}`, text })
+      } else {
+        await handleDownloadPoster('story')
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name !== 'AbortError') {
+        setStatusMessage(err.message)
+      }
+    }
+  }
+
+  const maxDayMins = Math.max(...recap.dayOfWeekStats.map((d) => d.minutes), 1)
+  const zTotal = Math.max(recap.totalZoneMins, 1)
+
+  const renderActiveSlide = () => {
+    switch (slideIndex) {
+      // SLIDE 0: COVER
+      case 0:
+        return (
+          <div className="h-full flex flex-col justify-between">
+            <div className="space-y-2">
+              <p
+                className="metric-num text-[11px] uppercase tracking-[0.14em]"
+                style={{ color: theme.accent }}
+              >
+                {athleteName}
+              </p>
+              <h2 className="text-4xl sm:text-5xl font-bold tracking-[-0.04em] leading-[0.98]">
+                {recap.period.headline}
+              </h2>
+              <p className="metric-num text-xs" style={{ color: theme.muted }}>
+                {recap.dateRangeLabel}
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <div
+                className="p-5 rounded-[12px] border space-y-1"
+                style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+              >
+                <p className="metric-num text-[10px] uppercase tracking-[0.12em]" style={{ color: theme.muted }}>
+                  Total Sessions Logged
+                </p>
+                <p className="metric-num text-5xl font-bold leading-none" style={{ color: theme.accent }}>
+                  <AnimatedNumber value={recap.totalSessions} />
+                </p>
+                <p className="text-xs pt-1" style={{ color: theme.muted }}>
+                  {recap.runSessions} runs &middot; {recap.crossSessions} cross-training across{' '}
+                  {recap.sportBreakdown.length} sports
+                </p>
+              </div>
+
+              <div
+                className="p-5 rounded-[12px] border flex items-baseline justify-between"
+                style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+              >
+                <span className="metric-num text-xs" style={{ color: theme.muted }}>
+                  ACTIVE TIME
+                </span>
+                <span className="metric-num text-2xl font-bold">
+                  {formatDuration(recap.totalMovingSec)}
+                </span>
+              </div>
+            </div>
+          </div>
+        )
+
+      // SLIDE 1: DISTANCE & CLIMB
+      case 1:
+        return (
+          <div className="h-full flex flex-col justify-between">
+            <div className="space-y-1">
+              <p className="metric-num text-[11px] uppercase tracking-[0.14em]" style={{ color: theme.muted }}>
+                02 / Volume &amp; Vertical
+              </p>
+              <h2 className="text-3xl font-bold tracking-[-0.03em]">Ground Covered</h2>
+            </div>
+
+            <div className="space-y-3.5">
+              <div
+                className="p-5 rounded-[12px] border space-y-1.5"
+                style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+              >
+                <p className="metric-num text-[10px] uppercase tracking-[0.12em]" style={{ color: theme.muted }}>
+                  Running Distance (Runs Only)
+                </p>
+                <p className="metric-num text-5xl font-bold leading-none" style={{ color: theme.accent }}>
+                  {recap.runDistanceKm.toFixed(1)}
+                  <span className="text-base font-normal ml-1.5" style={{ color: theme.muted }}>
+                    km
+                  </span>
+                </p>
+                <p className="text-xs pt-1" style={{ color: theme.secondary }}>
+                  Equivalent to {recap.marathonEquivalents}× full marathons
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div
+                  className="p-4 rounded-[12px] border space-y-1"
+                  style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                >
+                  <p className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
+                    All-Sport Dist
+                  </p>
+                  <p className="metric-num text-2xl font-bold">
+                    {recap.totalDistanceKm.toFixed(1)} <span className="text-xs font-normal">km</span>
+                  </p>
+                </div>
+
+                <div
+                  className="p-4 rounded-[12px] border space-y-1"
+                  style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                >
+                  <p className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
+                    Elevation Gain
+                  </p>
+                  <p className="metric-num text-2xl font-bold">
+                    +{recap.totalElevationM.toLocaleString()} <span className="text-xs font-normal">m</span>
+                  </p>
+                </div>
+              </div>
+
+              <p className="metric-num text-xs text-center pt-1" style={{ color: theme.muted }}>
+                You climbed <strong style={{ color: theme.fg }}>{recap.everestRatio}×</strong> the height of Mt. Everest (8,849 m)
+              </p>
+            </div>
+          </div>
+        )
+
+      // SLIDE 2: MULTI-SPORT MIX
+      case 2:
+        return (
+          <div className="h-full flex flex-col justify-between">
+            <div className="space-y-1">
+              <p className="metric-num text-[11px] uppercase tracking-[0.14em]" style={{ color: theme.muted }}>
+                03 / Multi-Sport Split
+              </p>
+              <h2 className="text-3xl font-bold tracking-[-0.03em]">
+                {recap.topSport ? `${recap.topSport.category} led the way` : 'Your Sport Mix'}
+              </h2>
+              <p className="text-xs" style={{ color: theme.muted }}>
+                Share of total training time across every sport synced from Strava
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {recap.sportBreakdown.slice(0, 5).map((row, idx) => (
+                <div
+                  key={row.category}
+                  className="p-3.5 rounded-[10px] border space-y-2"
+                  style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="inline-flex items-center gap-2 font-semibold">
+                      <SportIcon category={row.category} className="h-3.5 w-3.5" />
+                      {row.category}
+                    </span>
+                    <span className="metric-num" style={{ color: theme.muted }}>
+                      {row.sessions}× &middot; {row.minutes} min &middot;{' '}
+                      <strong style={{ color: idx === 0 ? theme.accent : theme.fg }}>
+                        {row.pctTime}%
+                      </strong>
+                    </span>
+                  </div>
+                  <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: theme.rule }}>
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${Math.max(row.pctTime, 4)}%` }}
+                      transition={{ duration: 0.55, delay: idx * 0.08, ease: EASE_OUT_EXPO }}
+                      className="h-full rounded-full"
+                      style={{ backgroundColor: idx === 0 ? theme.accent : theme.secondary }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+
+      // SLIDE 3: RUNNING SPEED & STANDOUT RECORDS
+      case 3:
+        return (
+          <div className="h-full flex flex-col justify-between">
+            <div className="space-y-1">
+              <p className="metric-num text-[11px] uppercase tracking-[0.14em]" style={{ color: theme.muted }}>
+                04 / Standout Sessions
+              </p>
+              <h2 className="text-3xl font-bold tracking-[-0.03em]">Peak Performances</h2>
+            </div>
+
+            <div className="space-y-3">
+              <div
+                className="p-4 rounded-[12px] border flex items-center justify-between"
+                style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+              >
+                <div>
+                  <p className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
+                    Weighted Avg Run Pace
+                  </p>
+                  <p className="metric-num text-3xl font-bold mt-0.5" style={{ color: theme.accent }}>
+                    {recap.weightedRunPaceSec > 0 ? formatPace(recap.weightedRunPaceSec) : '--'}
+                    <span className="text-xs font-normal ml-1" style={{ color: theme.muted }}>
+                      /km
+                    </span>
+                  </p>
+                </div>
+                <Gauge className="h-6 w-6 opacity-40" />
+              </div>
+
+              {recap.fastestRun && (
+                <Link
+                  to={`/activity/${recap.fastestRun.id}`}
+                  className="block p-4 rounded-[12px] border transition-opacity hover:opacity-90"
+                  style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="metric-num text-[10px] uppercase" style={{ color: theme.secondary }}>
+                      Fastest Run
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5" style={{ color: theme.muted }} />
+                  </div>
+                  <p className="font-semibold text-sm mt-1 truncate">{recap.fastestRun.name}</p>
+                  <p className="metric-num text-xs mt-0.5" style={{ color: theme.muted }}>
+                    {formatPace(recap.fastestRun.avgPaceSecPerKm)} /km &middot;{' '}
+                    {recap.fastestRun.distanceKm.toFixed(1)} km &middot; {recap.fastestRun.date}
+                  </p>
+                </Link>
+              )}
+
+              {recap.longestRun && (
+                <Link
+                  to={`/activity/${recap.longestRun.id}`}
+                  className="block p-4 rounded-[12px] border transition-opacity hover:opacity-90"
+                  style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="metric-num text-[10px] uppercase" style={{ color: theme.accent }}>
+                      Longest Run
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5" style={{ color: theme.muted }} />
+                  </div>
+                  <p className="font-semibold text-sm mt-1 truncate">{recap.longestRun.name}</p>
+                  <p className="metric-num text-xs mt-0.5" style={{ color: theme.muted }}>
+                    {recap.longestRun.distanceKm.toFixed(1)} km &middot;{' '}
+                    {formatDuration(recap.longestRun.movingTimeSec)} &middot; {recap.longestRun.date}
+                  </p>
+                </Link>
+              )}
+
+              {recap.biggestClimb && recap.biggestClimb.elevationGainM > 0 && (
+                <Link
+                  to={`/activity/${recap.biggestClimb.id}`}
+                  className="block p-4 rounded-[12px] border transition-opacity hover:opacity-90"
+                  style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
+                      Biggest Climb ({recap.biggestClimb.sportLabel})
+                    </span>
+                    <ArrowUpRight className="h-3.5 w-3.5" style={{ color: theme.muted }} />
+                  </div>
+                  <p className="font-semibold text-sm mt-1 truncate">{recap.biggestClimb.name}</p>
+                  <p className="metric-num text-xs mt-0.5" style={{ color: theme.muted }}>
+                    +{recap.biggestClimb.elevationGainM} m elevation &middot;{' '}
+                    {recap.biggestClimb.date}
+                  </p>
+                </Link>
+              )}
+            </div>
+          </div>
+        )
+
+      // SLIDE 4: HEART-RATE ENGINE & ATHLETE ARCHETYPE
+      case 4:
+        return (
+          <div className="h-full flex flex-col justify-between">
+            <div className="space-y-1">
+              <p className="metric-num text-[11px] uppercase tracking-[0.14em]" style={{ color: theme.muted }}>
+                05 / Engine Identity
+              </p>
+              <h2 className="text-3xl font-bold tracking-[-0.03em]" style={{ color: theme.secondary }}>
+                {recap.archetype.title}
+              </h2>
+              <p className="text-xs" style={{ color: theme.muted }}>
+                {recap.archetype.subtitle}
+              </p>
+            </div>
+
+            <div className="space-y-4">
+              <p
+                className="p-4 rounded-[12px] border text-sm leading-relaxed"
+                style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+              >
+                {recap.archetype.reason}
+              </p>
+
+              <div className="space-y-2">
+                <div className="flex justify-between metric-num text-xs">
+                  <span style={{ color: theme.muted }}>Z1–Z2 Aerobic</span>
+                  <span style={{ color: theme.secondary }}>{recap.aerobicPct}%</span>
+                </div>
+                <div className="h-3 rounded-full overflow-hidden flex" style={{ backgroundColor: theme.rule }}>
+                  {[
+                    { v: recap.zones.z1, c: '#64748B' },
+                    { v: recap.zones.z2, c: '#10B981' },
+                    { v: recap.zones.z3, c: '#F59E0B' },
+                    { v: recap.zones.z4, c: '#E5481F' },
+                    { v: recap.zones.z5, c: '#E11D48' },
+                  ].map((seg, i) => (
+                    <motion.div
+                      key={i}
+                      initial={{ width: 0 }}
+                      animate={{ width: `${(seg.v / zTotal) * 100}%` }}
+                      transition={{ duration: 0.55, delay: i * 0.06, ease: EASE_OUT_EXPO }}
+                      style={{ backgroundColor: seg.c }}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div
+                  className="p-3.5 rounded-[10px] border"
+                  style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                >
+                  <p className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
+                    Avg HR (All)
+                  </p>
+                  <p className="metric-num text-2xl font-bold mt-0.5">{recap.avgHrAll} bpm</p>
+                </div>
+                <div
+                  className="p-3.5 rounded-[10px] border"
+                  style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                >
+                  <p className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
+                    Peak HR Reached
+                  </p>
+                  <p className="metric-num text-2xl font-bold mt-0.5" style={{ color: theme.accent }}>
+                    {recap.peakHrAll} bpm
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+
+      // SLIDE 5: WEEKLY RHYTHM & CONSISTENCY
+      case 5:
+        return (
+          <div className="h-full flex flex-col justify-between">
+            <div className="space-y-1">
+              <p className="metric-num text-[11px] uppercase tracking-[0.14em]" style={{ color: theme.muted }}>
+                06 / Training Rhythm
+              </p>
+              <h2 className="text-3xl font-bold tracking-[-0.03em]">
+                {recap.mostActiveDay
+                  ? `${recap.mostActiveDay.label}s were your prime day`
+                  : 'Your Training Rhythm'}
+              </h2>
+              {recap.mostActiveDay && (
+                <p className="text-xs" style={{ color: theme.muted }}>
+                  {recap.mostActiveDay.sessions} sessions &middot; {recap.mostActiveDay.minutes} active
+                  minutes logged on {recap.mostActiveDay.label}s
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-4">
+              <div
+                className="p-4 rounded-[12px] border h-44 flex items-end gap-2"
+                style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+              >
+                {recap.dayOfWeekStats.map((day, i) => {
+                  const pct = Math.round((day.minutes / maxDayMins) * 100)
+                  const isTop = recap.mostActiveDay?.dayIndex === day.dayIndex
+                  return (
+                    <div key={day.label} className="flex-1 h-full flex flex-col items-center justify-end gap-1.5">
+                      <span className="metric-num text-[10px]" style={{ color: isTop ? theme.accent : theme.muted }}>
+                        {day.sessions}
+                      </span>
+                      <div className="w-full flex-1 flex items-end">
+                        <motion.div
+                          initial={{ height: 0 }}
+                          animate={{ height: `${Math.max(pct, day.minutes > 0 ? 8 : 3)}%` }}
+                          transition={{ duration: 0.45, delay: i * 0.05, ease: EASE_OUT_EXPO }}
+                          className="w-full rounded-t-[5px]"
+                          style={{
+                            backgroundColor: isTop ? theme.accent : theme.rule,
+                          }}
+                        />
+                      </div>
+                      <span className="metric-num text-[10px]" style={{ color: isTop ? theme.fg : theme.muted }}>
+                        {day.label}
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div
+                  className="p-3.5 rounded-[10px] border"
+                  style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                >
+                  <p className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
+                    Active Weeks
+                  </p>
+                  <p className="metric-num text-2xl font-bold mt-0.5">{recap.longestStreakWeeks}</p>
+                </div>
+                <div
+                  className="p-3.5 rounded-[10px] border"
+                  style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                >
+                  <p className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
+                    Peak Run Week
+                  </p>
+                  <p className="metric-num text-2xl font-bold mt-0.5" style={{ color: theme.accent }}>
+                    {recap.peakWeekKm.toFixed(1)} km
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )
+
+      // SLIDE 6: SIGNATURE ROUTE TRACE
+      case 6:
+        return (
+          <div className="h-full flex flex-col justify-between">
+            <div className="space-y-1">
+              <p className="metric-num text-[11px] uppercase tracking-[0.14em]" style={{ color: theme.muted }}>
+                07 / Signature Trace
+              </p>
+              <h2 className="text-3xl font-bold tracking-[-0.03em] truncate">
+                {recap.signatureActivity?.name ?? 'Your Best Route'}
+              </h2>
+              {recap.signatureActivity && (
+                <p className="metric-num text-xs" style={{ color: theme.muted }}>
+                  {recap.signatureActivity.location} &middot; {recap.signatureActivity.date}
+                </p>
+              )}
+            </div>
+
+            {recap.signatureActivity && (
+              <div className="space-y-4">
+                <div
+                  className="p-4 rounded-[12px] border"
+                  style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                >
+                  <svg viewBox="0 0 400 300" className="w-full h-56" aria-label="Signature GPS route">
+                    <path
+                      d={recap.signatureActivity.svgPath}
+                      fill="none"
+                      stroke={theme.rule}
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                    />
+                    <motion.path
+                      key={recap.signatureActivity.id}
+                      d={recap.signatureActivity.svgPath}
+                      fill="none"
+                      stroke={theme.accent}
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      initial={{ pathLength: 0 }}
+                      animate={{ pathLength: 1 }}
+                      transition={{ duration: 1.8, ease: EASE_OUT_EXPO }}
+                    />
+                    <circle
+                      cx={recap.signatureActivity.startPoint[0]}
+                      cy={recap.signatureActivity.startPoint[1]}
+                      r="5"
+                      fill={theme.secondary}
+                    />
+                    <circle
+                      cx={recap.signatureActivity.endPoint[0]}
+                      cy={recap.signatureActivity.endPoint[1]}
+                      r="5"
+                      fill={theme.accent}
+                    />
+                  </svg>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div
+                    className="p-3 rounded-[10px] border"
+                    style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                  >
+                    <p className="metric-num text-[10px]" style={{ color: theme.muted }}>DIST</p>
+                    <p className="metric-num text-base font-bold mt-0.5">
+                      {recap.signatureActivity.distanceKm.toFixed(1)}k
+                    </p>
+                  </div>
+                  <div
+                    className="p-3 rounded-[10px] border"
+                    style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                  >
+                    <p className="metric-num text-[10px]" style={{ color: theme.muted }}>TIME</p>
+                    <p className="metric-num text-base font-bold mt-0.5">
+                      {formatDuration(recap.signatureActivity.movingTimeSec)}
+                    </p>
+                  </div>
+                  <div
+                    className="p-3 rounded-[10px] border"
+                    style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                  >
+                    <p className="metric-num text-[10px]" style={{ color: theme.muted }}>ELEV</p>
+                    <p className="metric-num text-base font-bold mt-0.5">
+                      +{recap.signatureActivity.elevationGainM}m
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )
+
+      // SLIDE 7: FINAL SHAREABLE SUMMARY
+      case 7:
+      default:
+        return (
+          <div className="h-full flex flex-col justify-between">
+            <div className="space-y-1">
+              <p className="metric-num text-[11px] uppercase tracking-[0.14em]" style={{ color: theme.accent }}>
+                PaceLab {recap.period.headline}
+              </p>
+              <h2 className="text-3xl font-bold tracking-[-0.03em]">{athleteName}</h2>
+              <p className="metric-num text-xs" style={{ color: theme.muted }}>
+                {recap.dateRangeLabel}
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-2.5">
+                <div
+                  className="p-3.5 rounded-[10px] border"
+                  style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                >
+                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>RUN VOLUME</p>
+                  <p className="metric-num text-2xl font-bold mt-0.5" style={{ color: theme.accent }}>
+                    {recap.runDistanceKm.toFixed(1)} km
+                  </p>
+                </div>
+                <div
+                  className="p-3.5 rounded-[10px] border"
+                  style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                >
+                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>ALL SESSIONS</p>
+                  <p className="metric-num text-2xl font-bold mt-0.5">
+                    {recap.totalSessions}
+                  </p>
+                </div>
+                <div
+                  className="p-3.5 rounded-[10px] border"
+                  style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                >
+                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>RUN PACE</p>
+                  <p className="metric-num text-2xl font-bold mt-0.5">
+                    {recap.weightedRunPaceSec > 0 ? formatPace(recap.weightedRunPaceSec) : '--'}
+                  </p>
+                </div>
+                <div
+                  className="p-3.5 rounded-[10px] border"
+                  style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+                >
+                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>AEROBIC Z1–Z2</p>
+                  <p className="metric-num text-2xl font-bold mt-0.5" style={{ color: theme.secondary }}>
+                    {recap.aerobicPct}%
+                  </p>
+                </div>
+              </div>
+
+              <div
+                className="p-3.5 rounded-[10px] border flex items-center justify-between"
+                style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
+              >
+                <div>
+                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>ARCHETYPE</p>
+                  <p className="font-bold text-base" style={{ color: theme.secondary }}>
+                    {recap.archetype.title}
+                  </p>
+                </div>
+                <Trophy className="h-5 w-5" style={{ color: theme.accent }} />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => void handleDownloadPoster('story')}
+                  className="py-2.5 px-3 rounded-[9px] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  style={{ backgroundColor: theme.accent, color: theme.id === 'vermilion' ? '#111211' : '#FFFFFF' }}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Story PNG
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleDownloadPoster('portrait')}
+                  className="py-2.5 px-3 rounded-[9px] border text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  style={{ borderColor: theme.rule, backgroundColor: theme.panel, color: theme.fg }}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Post PNG
+                </button>
+              </div>
+            </div>
+          </div>
+        )
+    }
+  }
+
+  return (
+    <PageShell className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
+      {/* Hidden high-DPI poster export canvas */}
+      <canvas ref={exportCanvasRef} className="hidden" />
+
+      {/* Header + Controls */}
+      <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="space-y-1">
+          <p className="metric-num text-[11px] text-faint">
+            {isConnected ? `Generated from ${athleteName}'s Strava archive` : 'Generated from sample multi-sport log'}
+          </p>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.035em]">
+            Training Recap
+          </h1>
+          <p className="text-sm text-muted max-w-2xl">
+            Concrete, shareable recaps of your running performance and multi-sport training load—view
+            as an animated story deck or export a 1080px summary poster.
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:items-end gap-2">
+          <SlidingTabs
+            options={RECAP_PERIODS.map((p) => ({ id: p.id, label: p.label }))}
+            value={periodId}
+            onChange={(next) => {
+              setPeriodId(next)
+              setSlideIndex(0)
+              setIsAutoPlaying(true)
+            }}
+            layoutGroupId="recap-period-tabs"
+            size="xs"
+          />
+
+          <SlidingTabs
+            options={[
+              { id: 'story' as const, label: 'Story Deck', icon: <Play className="h-3 w-3" /> },
+              { id: 'report' as const, label: 'Full Report', icon: <Layers className="h-3 w-3" /> },
+            ]}
+            value={viewMode}
+            onChange={setViewMode}
+            layoutGroupId="recap-view-mode"
+            variant="accent"
+            size="xs"
+          />
+        </div>
+      </header>
+
+      {/* Empty Period Guard */}
+      {recap.totalSessions === 0 ? (
+        <div className="app-card p-10 text-center space-y-3">
+          <Calendar className="h-8 w-8 text-faint mx-auto" />
+          <h2 className="text-lg font-bold">No activities logged in {recap.period.label}</h2>
+          <p className="text-sm text-muted max-w-md mx-auto">
+            Switch to a wider timeframe like <strong>90 Days</strong>, <strong>Past Year</strong>,
+            or <strong>All Synced</strong> to generate your full recap.
+          </p>
+          <button
+            type="button"
+            onClick={() => setPeriodId('1Y')}
+            className="mt-2 px-4 py-2 rounded-[9px] bg-accent text-white text-xs font-semibold cursor-pointer"
+          >
+            View Past Year Recap
+          </button>
+        </div>
+      ) : viewMode === 'story' ? (
+        /* INTERACTIVE WRAPPED STORY DECK MODE */
+        <section className="grid lg:grid-cols-12 gap-6 items-start">
+          {/* Centerpiece Story Card Player */}
+          <div className="lg:col-span-6 flex flex-col items-center">
+            <div
+              className="w-full max-w-[430px] aspect-[9/15] rounded-[20px] border shadow-2xl overflow-hidden flex flex-col relative select-none"
+              style={{
+                backgroundColor: theme.bg,
+                color: theme.fg,
+                borderColor: theme.rule,
+              }}
+            >
+              {/* Segmented Progress Bars */}
+              <div className="px-4 pt-4 pb-2 flex gap-1.5 z-20">
+                {SLIDE_TITLES.map((title, idx) => (
+                  <button
+                    key={title}
+                    type="button"
+                    onClick={() => goToSlide(idx)}
+                    aria-label={`Jump to slide ${idx + 1}: ${title}`}
+                    className="flex-1 h-1 rounded-full overflow-hidden cursor-pointer"
+                    style={{ backgroundColor: theme.rule }}
+                  >
+                    {idx < slideIndex ? (
+                      <div className="h-full w-full" style={{ backgroundColor: theme.accent }} />
+                    ) : idx === slideIndex ? (
+                      <motion.div
+                        key={`prog-${slideIndex}-${periodId}-${isAutoPlaying}`}
+                        initial={{ width: '0%' }}
+                        animate={{ width: isAutoPlaying ? '100%' : '100%' }}
+                        transition={{
+                          duration: isAutoPlaying ? AUTO_ADVANCE_MS / 1000 : 0.3,
+                          ease: 'linear',
+                        }}
+                        className="h-full"
+                        style={{ backgroundColor: theme.accent }}
+                      />
+                    ) : null}
+                  </button>
+                ))}
+              </div>
+
+              {/* Slide Top Meta + Play/Pause */}
+              <div className="px-5 py-1.5 flex items-center justify-between text-[11px] metric-num z-20">
+                <span style={{ color: theme.muted }}>
+                  {String(slideIndex + 1).padStart(2, '0')} / {String(totalSlides).padStart(2, '0')}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setIsAutoPlaying((p) => !p)}
+                    className="p-1.5 rounded-md cursor-pointer transition-opacity hover:opacity-80"
+                    style={{ backgroundColor: theme.panel, color: theme.fg }}
+                    aria-label={isAutoPlaying ? 'Pause autoplay' : 'Resume autoplay'}
+                  >
+                    {isAutoPlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDirection(-1)
+                      setSlideIndex(0)
+                      setIsAutoPlaying(true)
+                    }}
+                    className="p-1.5 rounded-md cursor-pointer transition-opacity hover:opacity-80"
+                    style={{ backgroundColor: theme.panel, color: theme.fg }}
+                    aria-label="Restart recap"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Animated Slide Viewport */}
+              <div className="flex-1 px-6 py-5 overflow-hidden relative">
+                <AnimatePresence mode="wait" custom={direction}>
+                  <motion.div
+                    key={`${periodId}-${slideIndex}`}
+                    custom={direction}
+                    initial={{ opacity: 0, x: direction * 34 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -direction * 34 }}
+                    transition={{ duration: 0.28, ease: EASE_OUT_EXPO }}
+                    className="h-full"
+                  >
+                    {renderActiveSlide()}
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              {/* Bottom Slide Navigation Bar */}
+              <div
+                className="px-5 py-3.5 border-t flex items-center justify-between text-xs z-20"
+                style={{ borderColor: theme.rule }}
+              >
+                <button
+                  type="button"
+                  onClick={prevSlide}
+                  disabled={slideIndex === 0}
+                  className="inline-flex items-center gap-1 font-medium disabled:opacity-30 cursor-pointer"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Prev
+                </button>
+                <span className="metric-num text-[11px]" style={{ color: theme.muted }}>
+                  {SLIDE_TITLES[slideIndex]}
+                </span>
+                <button
+                  type="button"
+                  onClick={nextSlide}
+                  disabled={slideIndex === totalSlides - 1}
+                  className="inline-flex items-center gap-1 font-medium disabled:opacity-30 cursor-pointer"
+                >
+                  Next
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: Chapters, Theme Switcher & Share Exporter */}
+          <div className="lg:col-span-6 space-y-5">
+            {/* Chapter Jump List */}
+            <div className="app-card p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold">Recap Chapters</h2>
+                <span className="metric-num text-[11px] text-faint">
+                  Use &larr; / &rarr; keys or Space
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {SLIDE_TITLES.map((title, idx) => {
+                  const active = idx === slideIndex
+                  return (
+                    <button
+                      key={title}
+                      type="button"
+                      onClick={() => goToSlide(idx)}
+                      className={`px-3 py-2 rounded-[9px] text-left text-xs font-medium transition-colors flex items-center justify-between cursor-pointer ${
+                        active
+                          ? 'bg-accent text-white'
+                          : 'bg-subtle text-muted hover:text-ink'
+                      }`}
+                    >
+                      <span>{title}</span>
+                      <span className="metric-num text-[10px] opacity-75">
+                        0{idx + 1}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Theme Palette Selector */}
+            <div className="app-card p-5 space-y-3">
+              <h2 className="text-sm font-bold">Recap Theme</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {(Object.keys(RECAP_THEMES) as RecapThemeId[]).map((id) => {
+                  const t = RECAP_THEMES[id]
+                  const active = id === themeId
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setThemeId(id)}
+                      className={`p-2.5 rounded-[10px] border text-left transition-colors cursor-pointer ${
+                        active ? 'border-accent bg-accent/[0.06]' : 'border-rule bg-subtle/40 hover:border-rule-strong'
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5 mb-1.5">
+                        <span
+                          className="h-4 w-4 rounded-full border border-white/20"
+                          style={{ backgroundColor: t.bg }}
+                        />
+                        <span
+                          className="h-4 w-4 rounded-full"
+                          style={{ backgroundColor: t.accent }}
+                        />
+                      </div>
+                      <p className="text-xs font-semibold">{t.label}</p>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Share & Export Card */}
+            <div className="app-card p-5 space-y-4">
+              <div>
+                <h2 className="text-sm font-bold">Export &amp; Share Recap</h2>
+                <p className="text-xs text-muted mt-0.5">
+                  Download a crisp 1080px poster with your real stats, sport split, archetype, and
+                  signature route trace.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <motion.button
+                  whileTap={{ scale: 0.96 }}
+                  transition={SPRING_SNAPPY}
+                  type="button"
+                  onClick={() => void handleDownloadPoster('story')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[9px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Story PNG (9:16)
+                </motion.button>
+
+                <motion.button
+                  whileTap={{ scale: 0.96 }}
+                  transition={SPRING_SNAPPY}
+                  type="button"
+                  onClick={() => void handleDownloadPoster('portrait')}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[9px] bg-ink text-surface text-xs font-semibold cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Post PNG (4:5)
+                </motion.button>
+
+                <button
+                  type="button"
+                  onClick={() => void handleCopyImage()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-[9px] border border-rule bg-subtle text-xs font-medium text-ink hover:border-ink cursor-pointer"
+                >
+                  {copiedImage ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copiedImage ? 'Copied' : 'Copy Image'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => void handleCopyText()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-[9px] border border-rule bg-subtle text-xs font-medium text-ink hover:border-ink cursor-pointer"
+                >
+                  {copiedText ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copiedText ? 'Copied Text' : 'Copy Text'}
+                </button>
+
+                {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
+                  <button
+                    type="button"
+                    onClick={() => void handleNativeShare()}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-[9px] border border-rule bg-subtle text-xs font-medium text-ink hover:border-ink cursor-pointer"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    Share
+                  </button>
+                )}
+              </div>
+
+              {statusMessage && (
+                <p className="metric-num text-xs text-accent">{statusMessage}</p>
+              )}
+            </div>
+          </div>
+        </section>
+      ) : (
+        /* FULL CONCRETE REPORT SHEET MODE */
+        <section className="space-y-6">
+          {/* Top Export Bar */}
+          <div className="app-card p-5 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="metric-num text-xs text-accent font-medium">
+                {recap.period.headline} &middot; {recap.dateRangeLabel}
+              </p>
+              <h2 className="text-xl font-bold mt-0.5">
+                {athleteName} — <span className="text-emerald-600 dark:text-emerald-400">{recap.archetype.title}</span>
+              </h2>
+              <p className="text-xs text-muted mt-0.5">{recap.archetype.reason}</p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void handleDownloadPoster('story')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Story PNG
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleDownloadPoster('portrait')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] bg-ink text-surface text-xs font-semibold cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Post PNG
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCopyText()}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[8px] border border-rule bg-subtle text-xs font-medium cursor-pointer"
+              >
+                {copiedText ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedText ? 'Copied' : 'Copy Text'}
+              </button>
+            </div>
+          </div>
+
+          {/* 4 Headline Metrics */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="app-card p-5 space-y-1.5">
+              <p className="inline-flex items-center gap-1.5 text-xs text-faint">
+                <Footprints className="h-3.5 w-3.5 text-accent" />
+                Running distance
+              </p>
+              <p className="metric-num text-3xl font-bold text-accent">
+                {recap.runDistanceKm.toFixed(1)} <span className="text-xs text-faint">km</span>
+              </p>
+              <p className="text-xs text-muted">
+                {recap.runSessions} runs &middot; {recap.marathonEquivalents}× marathon
+              </p>
+            </div>
+
+            <div className="app-card p-5 space-y-1.5">
+              <p className="inline-flex items-center gap-1.5 text-xs text-faint">
+                <Flame className="h-3.5 w-3.5 text-amber-500" />
+                Active time (all sports)
+              </p>
+              <p className="metric-num text-3xl font-bold">
+                {formatDuration(recap.totalMovingSec)}
+              </p>
+              <p className="text-xs text-muted">
+                {recap.totalSessions} sessions &middot; {recap.longestStreakWeeks} active weeks
+              </p>
+            </div>
+
+            <div className="app-card p-5 space-y-1.5">
+              <p className="inline-flex items-center gap-1.5 text-xs text-faint">
+                <Mountain className="h-3.5 w-3.5 text-emerald-500" />
+                Total elevation
+              </p>
+              <p className="metric-num text-3xl font-bold">
+                +{recap.totalElevationM.toLocaleString()} <span className="text-xs text-faint">m</span>
+              </p>
+              <p className="text-xs text-muted">{recap.everestRatio}× Mt. Everest</p>
+            </div>
+
+            <div className="app-card p-5 space-y-1.5">
+              <p className="inline-flex items-center gap-1.5 text-xs text-faint">
+                <HeartPulse className="h-3.5 w-3.5 text-rose-500" />
+                Aerobic balance
+              </p>
+              <p className="metric-num text-3xl font-bold text-emerald-600 dark:text-emerald-400">
+                {recap.aerobicPct}%
+              </p>
+              <p className="text-xs text-muted">
+                Avg {recap.avgHrAll} bpm &middot; Peak {recap.peakHrAll} bpm
+              </p>
+            </div>
+          </div>
+
+          {/* Multi-Sport Mix + Day of Week Rhythm */}
+          <div className="grid lg:grid-cols-12 gap-5">
+            <div className="lg:col-span-6 app-card p-6 space-y-4">
+              <h3 className="text-base font-bold">Multi-Sport Breakdown</h3>
+              <div className="space-y-3">
+                {recap.sportBreakdown.map((sp, i) => (
+                  <div key={sp.category} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="inline-flex items-center gap-2 font-semibold">
+                        <SportIcon category={sp.category} className="h-3.5 w-3.5 text-accent" />
+                        {sp.category}
+                      </span>
+                      <span className="metric-num text-muted">
+                        {sp.sessions} sessions &middot; {sp.minutes}m{' '}
+                        {sp.distanceKm > 0 ? `· ${sp.distanceKm} km` : ''} ({sp.pctTime}%)
+                      </span>
+                    </div>
+                    <div className="h-2 rounded-full bg-subtle overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${i === 0 ? 'bg-accent' : 'bg-emerald-500'}`}
+                        style={{ width: `${Math.max(sp.pctTime, 3)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 app-card p-6 space-y-4">
+              <div className="flex items-baseline justify-between">
+                <h3 className="text-base font-bold">Day-of-Week Rhythm</h3>
+                {recap.mostActiveDay && (
+                  <span className="metric-num text-xs text-accent font-medium">
+                    Peak: {recap.mostActiveDay.label}
+                  </span>
+                )}
+              </div>
+              <div className="h-44 flex items-end gap-2.5 pt-2">
+                {recap.dayOfWeekStats.map((day) => {
+                  const pct = Math.round((day.minutes / maxDayMins) * 100)
+                  const isTop = recap.mostActiveDay?.dayIndex === day.dayIndex
+                  return (
+                    <div key={day.label} className="flex-1 h-full flex flex-col items-center justify-end gap-1.5">
+                      <span className="metric-num text-[10px] text-faint">{day.sessions}×</span>
+                      <div className="w-full flex-1 flex items-end">
+                        <div
+                          className={`w-full rounded-t-[6px] ${isTop ? 'bg-accent' : 'bg-ink/20'}`}
+                          style={{ height: `${Math.max(pct, day.minutes > 0 ? 8 : 3)}%` }}
+                        />
+                      </div>
+                      <span className="metric-num text-[11px] text-muted">{day.label}</span>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Standout Sessions Row */}
+          <div className="grid md:grid-cols-3 gap-4">
+            {recap.fastestRun && (
+              <Link to={`/activity/${recap.fastestRun.id}`} className="app-card p-5 space-y-1.5 hover:border-accent transition-colors">
+                <p className="metric-num text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                  FASTEST RUN
+                </p>
+                <p className="font-bold text-base truncate">{recap.fastestRun.name}</p>
+                <p className="metric-num text-sm font-semibold text-accent">
+                  {formatPace(recap.fastestRun.avgPaceSecPerKm)} /km
+                </p>
+                <p className="metric-num text-xs text-faint">
+                  {recap.fastestRun.distanceKm.toFixed(1)} km &middot; {recap.fastestRun.date}
+                </p>
+              </Link>
+            )}
+
+            {recap.longestRun && (
+              <Link to={`/activity/${recap.longestRun.id}`} className="app-card p-5 space-y-1.5 hover:border-accent transition-colors">
+                <p className="metric-num text-[11px] text-accent font-semibold">LONGEST RUN</p>
+                <p className="font-bold text-base truncate">{recap.longestRun.name}</p>
+                <p className="metric-num text-sm font-semibold">
+                  {recap.longestRun.distanceKm.toFixed(1)} km
+                </p>
+                <p className="metric-num text-xs text-faint">
+                  {formatDuration(recap.longestRun.movingTimeSec)} &middot; {recap.longestRun.date}
+                </p>
+              </Link>
+            )}
+
+            {recap.biggestClimb && recap.biggestClimb.elevationGainM > 0 && (
+              <Link to={`/activity/${recap.biggestClimb.id}`} className="app-card p-5 space-y-1.5 hover:border-accent transition-colors">
+                <p className="metric-num text-[11px] text-muted font-semibold">
+                  BIGGEST CLIMB ({recap.biggestClimb.sportLabel.toUpperCase()})
+                </p>
+                <p className="font-bold text-base truncate">{recap.biggestClimb.name}</p>
+                <p className="metric-num text-sm font-semibold">
+                  +{recap.biggestClimb.elevationGainM} m
+                </p>
+                <p className="metric-num text-xs text-faint">{recap.biggestClimb.date}</p>
+              </Link>
+            )}
+          </div>
+        </section>
+      )}
+    </PageShell>
+  )
+}

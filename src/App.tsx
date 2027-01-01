@@ -7,6 +7,7 @@ import { DashboardPage } from './pages/DashboardPage'
 import { ActivityDetailPage } from './pages/ActivityDetailPage'
 import { ZonesPage } from './pages/ZonesPage'
 import { MapArtPage } from './pages/MapArtPage'
+import { RecapPage } from './pages/RecapPage'
 import { PrivacyPage } from './pages/PrivacyPage'
 import { TermsPage } from './pages/TermsPage'
 import { StravaCallbackPage } from './pages/StravaCallbackPage'
@@ -23,6 +24,7 @@ export default function App() {
               <Route path="/activity/:activityId" element={<ActivityDetailPage />} />
               <Route path="/zones" element={<ZonesPage />} />
               <Route path="/map-art" element={<MapArtPage />} />
+              <Route path="/recap" element={<RecapPage />} />
               <Route path="/auth/strava/callback" element={<StravaCallbackPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/terms" element={<TermsPage />} />
