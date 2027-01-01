@@ -221,9 +221,13 @@ export function LandingPage() {
             </div>
 
             <div className="flex items-baseline justify-between gap-4 pt-3 border-t border-rule">
-              <p className="font-editorial text-xl tracking-[-0.02em] truncate">
-                {featuredRun.name}
-              </p>
+              <Link
+                to={`/activity/${featuredRun.id}`}
+                className="font-editorial text-xl tracking-[-0.02em] truncate hover:text-accent transition-colors duration-150 inline-flex items-center gap-1.5"
+              >
+                <span className="truncate">{featuredRun.name}</span>
+                <ArrowUpRight className="h-4 w-4 text-accent shrink-0" />
+              </Link>
               <p className="metric-num text-[11px] text-faint shrink-0">
                 {featuredRun.coordinatesLabel}
               </p>

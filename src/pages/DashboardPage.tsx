@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowUpRight } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowUpRight, Share2 } from 'lucide-react'
+import { ActivityShareModal } from '../components/ActivityShareModal'
 import {
   formatActivityPrimaryMetric,
   formatDuration,
   formatPace,
+  type ActivityItem,
   type SportCategory,
   type WorkoutType,
 } from '../data/mockRuns'
@@ -24,6 +26,7 @@ const RUN_WORKOUT_FILTERS: RunWorkoutFilter[] = [
 ]
 
 export function DashboardPage() {
+  const navigate = useNavigate()
   const { activities, runs, weeklySeries, dataSource, isLoadingRuns } = useAuth()
   const [runFilter, setRunFilter] = useState<RunWorkoutFilter>('All')
   const [chartRange, setChartRange] = useState<ChartRange>('8W')
@@ -32,6 +35,7 @@ export function DashboardPage() {
   const [selectedActivityId, setSelectedActivityId] = useState<string>(
     runs[0]?.id ?? activities[0]?.id ?? '',
   )
+  const [shareActivity, setShareActivity] = useState<ActivityItem | null>(null)
   const [hoveredWeek, setHoveredWeek] = useState<string | null>(null)
 
   const chartSeries = useMemo(() => {
@@ -329,18 +333,34 @@ export function DashboardPage() {
                     <span className="text-faint">{selectedActivity.date}</span>
                   </div>
                   <h2 className="mt-2.5 font-editorial text-2xl sm:text-[28px] tracking-[-0.025em] leading-tight truncate">
-                    {selectedActivity.name}
+                    <Link
+                      to={`/activity/${selectedActivity.id}`}
+                      className="hover:text-accent transition-colors duration-150"
+                    >
+                      {selectedActivity.name}
+                    </Link>
                   </h2>
                   <p className="mt-1 text-xs text-muted truncate">{selectedActivity.location}</p>
                 </div>
 
-                <Link
-                  to={selectedActivity.isRun ? '/map-art' : '/zones'}
-                  className="inline-flex items-center gap-1 text-xs font-mono text-accent hover:underline underline-offset-4 shrink-0"
-                >
-                  {selectedActivity.isRun ? 'Route Art' : 'Zones'}
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </Link>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShareActivity(selectedActivity)}
+                    title="Customize and share activity"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-rule font-mono text-xs text-muted hover:border-ink hover:text-ink transition-colors duration-150 cursor-pointer"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    Share
+                  </button>
+                  <Link
+                    to={`/activity/${selectedActivity.id}`}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 border border-rule font-mono text-xs text-ink hover:border-accent hover:text-accent transition-colors duration-150"
+                  >
+                    Open
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
               </div>
 
               {selectedActivity.isRun ? (
@@ -512,7 +532,8 @@ export function DashboardPage() {
               {dataSource === 'strava' ? 'All Strava activities' : 'All sample activities'}
             </h2>
             <p className="mt-1 text-xs text-muted">
-              Select any row to inspect kilometer splits or cross-training zone contribution.
+              Click a row to preview above, or click any activity title or Open to view its full
+              route, elevation, zones, and splits.
             </p>
           </div>
 
@@ -555,7 +576,8 @@ export function DashboardPage() {
                 <th className="px-4 py-3.5 font-normal text-right">Duration</th>
                 <th className="px-4 py-3.5 font-normal text-right">Pace / Speed</th>
                 <th className="px-4 py-3.5 font-normal text-right">Avg HR</th>
-                <th className="pl-4 py-3.5 font-normal text-right">Ledger scope</th>
+                <th className="px-4 py-3.5 font-normal text-right">Ledger scope</th>
+                <th className="pl-4 py-3.5 font-normal text-right">Details</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-rule">
@@ -565,12 +587,19 @@ export function DashboardPage() {
                   <tr
                     key={act.id}
                     onClick={() => setSelectedActivityId(act.id)}
+                    onDoubleClick={() => navigate(`/activity/${act.id}`)}
                     className={`cursor-pointer transition-colors duration-150 ${
                       isSelected ? 'bg-accent/6' : 'hover:bg-ink/[0.03]'
                     }`}
                   >
                     <td className="py-3.5 pr-4">
-                      <p className="font-medium text-sm text-ink">{act.name}</p>
+                      <Link
+                        to={`/activity/${act.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="font-medium text-sm text-ink hover:text-accent hover:underline underline-offset-4 transition-colors duration-150"
+                      >
+                        {act.name}
+                      </Link>
                       <p className="metric-num text-[11px] text-faint">
                         {act.date} &middot; {act.location}
                       </p>
@@ -599,8 +628,32 @@ export function DashboardPage() {
                         <span className="ml-1 text-[10px] text-faint">est</span>
                       )}
                     </td>
-                    <td className="pl-4 py-3.5 text-right metric-num text-xs text-faint">
+                    <td className="px-4 py-3.5 text-right metric-num text-xs text-faint">
                       {act.isRun ? 'Run KPIs + Zones' : 'Zones only'}
+                    </td>
+                    <td className="pl-4 py-3.5 text-right">
+                      <div className="inline-flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setShareActivity(act)
+                          }}
+                          title="Customize and share"
+                          aria-label={`Share ${act.name}`}
+                          className="text-muted hover:text-ink transition-colors duration-150 cursor-pointer"
+                        >
+                          <Share2 className="h-3.5 w-3.5" />
+                        </button>
+                        <Link
+                          to={`/activity/${act.id}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1 font-mono text-xs text-ink hover:text-accent transition-colors duration-150"
+                        >
+                          Open
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 )
@@ -624,6 +677,13 @@ export function DashboardPage() {
           </div>
         )}
       </section>
+
+      {shareActivity && (
+        <ActivityShareModal
+          activity={shareActivity}
+          onClose={() => setShareActivity(null)}
+        />
+      )}
     </div>
   )
 }

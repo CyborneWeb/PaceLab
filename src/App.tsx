@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext'
 import { Layout } from './components/Layout'
 import { LandingPage } from './pages/LandingPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { ActivityDetailPage } from './pages/ActivityDetailPage'
 import { ZonesPage } from './pages/ZonesPage'
 import { MapArtPage } from './pages/MapArtPage'
 import { PrivacyPage } from './pages/PrivacyPage'
@@ -19,6 +20,7 @@ export default function App() {
             <Route element={<Layout />}>
               <Route path="/" element={<LandingPage />} />
               <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/activity/:activityId" element={<ActivityDetailPage />} />
               <Route path="/zones" element={<ZonesPage />} />
               <Route path="/map-art" element={<MapArtPage />} />
               <Route path="/auth/strava/callback" element={<StravaCallbackPage />} />
