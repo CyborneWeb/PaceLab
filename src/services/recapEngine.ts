@@ -5,22 +5,25 @@ import {
   type SportCategory,
   type ZoneDistribution,
 } from '../data/mockRuns'
+import { translateDayLabel, type Language } from '../context/LanguageContext'
 
 export type RecapPeriodId = '7D' | '30D' | '90D' | '1Y' | 'ALL'
 
 export interface RecapPeriodOption {
   id: RecapPeriodId
   label: string
+  labelSl: string
   headline: string
+  headlineSl: string
   days: number | null
 }
 
 export const RECAP_PERIODS: RecapPeriodOption[] = [
-  { id: '7D', label: '7 Days', headline: 'Weekly Recap', days: 7 },
-  { id: '30D', label: '30 Days', headline: 'Monthly Recap', days: 30 },
-  { id: '90D', label: '90 Days', headline: 'Training Block', days: 90 },
-  { id: '1Y', label: 'Past Year', headline: 'Year in Motion', days: 365 },
-  { id: 'ALL', label: 'All Synced', headline: 'All-Time Recap', days: null },
+  { id: '7D', label: '7 Days', labelSl: '7 dni', headline: 'Weekly Recap', headlineSl: 'Tedenski pregled', days: 7 },
+  { id: '30D', label: '30 Days', labelSl: '30 dni', headline: 'Monthly Recap', headlineSl: 'Mesečni pregled', days: 30 },
+  { id: '90D', label: '90 Days', labelSl: '90 dni', headline: 'Training Block', headlineSl: 'Cikel treninga', days: 90 },
+  { id: '1Y', label: 'Past Year', labelSl: 'Zadnje leto', headline: 'Year in Motion', headlineSl: 'Leto v gibanju', days: 365 },
+  { id: 'ALL', label: 'All Synced', labelSl: 'Vsi podatki', headline: 'All-Time Recap', headlineSl: 'Celotni pregled', days: null },
 ]
 
 export interface SportRecapRow {
@@ -98,6 +101,7 @@ function deriveArchetype(params: {
   runElevationPerKm: number
   weightedRunPaceSec: number
   longestStreakWeeks: number
+  lang: Language
 }): AthleteArchetype {
   const {
     aerobicPct,
@@ -107,53 +111,68 @@ function deriveArchetype(params: {
     runElevationPerKm,
     weightedRunPaceSec,
     longestStreakWeeks,
+    lang,
   } = params
+  const sl = lang === 'sl'
 
   if (sportCount >= 3 && crossSharePct >= 28) {
     return {
-      title: 'Hybrid Endurance',
-      subtitle: 'Multi-discipline engine builder',
-      reason: `${crossSharePct}% of your training time came from cross-training across ${sportCount} sports.`,
+      title: sl ? 'Hibridni vzdržljivostnik' : 'Hybrid Endurance',
+      subtitle: sl ? 'Graditelj večšportne kondicije' : 'Multi-discipline engine builder',
+      reason: sl
+        ? `${crossSharePct} % vašega časa treninga je predstavljala vadba v ${sportCount} različnih športih.`
+        : `${crossSharePct}% of your training time came from cross-training across ${sportCount} sports.`,
     }
   }
   if (runElevationPerKm >= 16) {
     return {
-      title: 'Vertical Climber',
-      subtitle: 'Gravity-defying trail runner',
-      reason: `Averaged ${Math.round(runElevationPerKm)} m of climbing per kilometer of running.`,
+      title: sl ? 'Gorski plezalec' : 'Vertical Climber',
+      subtitle: sl ? 'Trail tekač, ki kljubuje gravitaciji' : 'Gravity-defying trail runner',
+      reason: sl
+        ? `V povprečju ste premagali ${Math.round(runElevationPerKm)} m vzpona na vsak kilometer teka.`
+        : `Averaged ${Math.round(runElevationPerKm)} m of climbing per kilometer of running.`,
     }
   }
   if (aerobicPct >= 76) {
     return {
-      title: 'Aerobic Machine',
-      subtitle: 'Disciplined Zone 1–2 base builder',
-      reason: `${aerobicPct}% of your heart-rate minutes stayed in the aerobic base zones.`,
+      title: sl ? 'Aerobni stroj' : 'Aerobic Machine',
+      subtitle: sl ? 'Discipliniran graditelj cone 1–2' : 'Disciplined Zone 1–2 base builder',
+      reason: sl
+        ? `${aerobicPct} % vseh minut srčnega utripa ste preživeli v aerobni bazi Z1–Z2.`
+        : `${aerobicPct}% of your heart-rate minutes stayed in the aerobic base zones.`,
     }
   }
   if (weightedRunPaceSec > 0 && weightedRunPaceSec <= 270) {
     return {
-      title: 'Threshold Chaser',
-      subtitle: 'High-tempo road performer',
-      reason: `Held a sharp ${formatPace(weightedRunPaceSec)} /km weighted running pace across the block.`,
+      title: sl ? 'Lovec na tempo' : 'Threshold Chaser',
+      subtitle: sl ? 'Hiter cestni tekač' : 'High-tempo road performer',
+      reason: sl
+        ? `Ohranili ste oster povprečni tekaški tempo ${formatPace(weightedRunPaceSec)} /km.`
+        : `Held a sharp ${formatPace(weightedRunPaceSec)} /km weighted running pace across the block.`,
     }
   }
   if (highIntensityPct >= 38) {
     return {
-      title: 'Intensity Hunter',
-      subtitle: 'Threshold & VO2 specialist',
-      reason: `${highIntensityPct}% of total heart-rate load was spent in Zones 3–5.`,
+      title: sl ? 'Lovec na intenzivnost' : 'Intensity Hunter',
+      subtitle: sl ? 'Specialist za prag in VO2 max' : 'Threshold & VO2 specialist',
+      reason: sl
+        ? `${highIntensityPct} % celotne obremenitve srčnega utripa je bilo v conah Z3–Z5.`
+        : `${highIntensityPct}% of total heart-rate load was spent in Zones 3–5.`,
     }
   }
   return {
-    title: 'Steady Metronome',
-    subtitle: 'Consistent week-over-week performer',
-    reason: `Built momentum with ${Math.max(longestStreakWeeks, 1)} active training week${longestStreakWeeks === 1 ? '' : 's'} logged.`,
+    title: sl ? 'Zanesljivi metronom' : 'Steady Metronome',
+    subtitle: sl ? 'Dosleden napredek iz tedna v teden' : 'Consistent week-over-week performer',
+    reason: sl
+      ? `Ohranili ste ritem z ${Math.max(longestStreakWeeks, 1)} aktivnimi tedni treninga.`
+      : `Built momentum with ${Math.max(longestStreakWeeks, 1)} active training week${longestStreakWeeks === 1 ? '' : 's'} logged.`,
   }
 }
 
 export function generateRecapSummary(
   allActivities: ActivityItem[],
   periodId: RecapPeriodId,
+  lang: Language = 'en',
 ): RecapSummary {
   const period = RECAP_PERIODS.find((p) => p.id === periodId) ?? RECAP_PERIODS[3]
 
@@ -226,9 +245,9 @@ export function generateRecapSummary(
     .sort((a, b) => b.minutes - a.minutes)
 
   // Day-of-week rhythm
-  const dayBuckets: DayOfWeekStat[] = DAY_LABELS.map((label, idx) => ({
+  const dayBuckets: DayOfWeekStat[] = DAY_LABELS.map((_, idx) => ({
     dayIndex: idx,
-    label,
+    label: translateDayLabel(idx, lang),
     sessions: 0,
     minutes: 0,
   }))
@@ -289,6 +308,7 @@ export function generateRecapSummary(
     runElevationPerKm,
     weightedRunPaceSec,
     longestStreakWeeks,
+    lang,
   })
 
   return {
@@ -326,7 +346,32 @@ export function generateRecapSummary(
   }
 }
 
-export function buildRecapShareText(recap: RecapSummary, athleteName: string): string {
+export function buildRecapShareText(
+  recap: RecapSummary,
+  athleteName: string,
+  lang: Language = 'en',
+): string {
+  if (lang === 'sl') {
+    const lines = [
+      `PaceLab ${recap.period.headlineSl} — ${athleteName}`,
+      `Obdobje: ${recap.dateRangeLabel}`,
+      `• ${recap.totalSessions} treningov skupaj (${formatDuration(recap.totalMovingSec)})`,
+      `• Skupna razdalja (vsi športi): ${recap.totalDistanceKm.toFixed(1)} km`,
+      ...(recap.runDistanceKm > 0
+        ? [
+            `• Tek: ${recap.runDistanceKm.toFixed(1)} km v ${recap.runSessions} tekih (povp. ${formatPace(recap.weightedRunPaceSec)} /km)`,
+          ]
+        : []),
+      `• Premagani vzpon: +${recap.totalElevationM.toLocaleString()} m`,
+      `• Ravnovesje con (vsi športi): ${recap.aerobicPct} % aerobno Z1–Z2 · ${recap.highIntensityPct} % Z3–Z5`,
+      `• Profil športnika: ${recap.archetype.title} — ${recap.archetype.subtitle}`,
+      ...(recap.longestRun
+        ? [`• Najdaljši tek: ${recap.longestRun.name} (${recap.longestRun.distanceKm} km)`]
+        : []),
+    ]
+    return lines.join('\n')
+  }
+
   const lines = [
     `PaceLab ${recap.period.headline} — ${athleteName}`,
     `Period: ${recap.dateRangeLabel}`,

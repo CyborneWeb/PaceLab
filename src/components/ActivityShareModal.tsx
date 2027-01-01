@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react'
 import type { ActivityItem } from '../data/mockRuns'
+import { useLanguage } from '../context/LanguageContext'
 import { EASE_OUT_EXPO, SPRING_SNAPPY } from './MotionPrimitives'
 import {
   ACCENT_PRESETS,
@@ -81,6 +82,7 @@ const METRIC_TOGGLES: Array<{ key: ShareMetricKey; label: string }> = [
 ]
 
 export function ActivityShareModal({ activity, onClose }: ActivityShareModalProps) {
+  const { bi } = useLanguage()
   const [config, setConfig] = useState<ShareCardConfig>(() => createDefaultShareConfig(activity))
   const [activeTab, setActiveTab] = useState<InspectorTab>('presets')
   const [photos, setPhotos] = useState<UploadedPhoto[]>([])
@@ -532,8 +534,8 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
         <div className="px-5 py-3.5 border-b border-rule flex items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="metric-num text-[11px] text-faint">
-              Share Studio &middot; {activity.sportLabel} &middot; {activeAspect.width}&times;
-              {activeAspect.height}
+              {bi('Share Studio', 'Studio za deljenje')} &middot; {activity.sportLabel} &middot;{' '}
+              {activeAspect.width}&times;{activeAspect.height}
             </p>
             <h2 className="text-lg sm:text-xl font-bold tracking-[-0.025em] truncate">
               {activity.name}
@@ -547,18 +549,18 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                 setConfig(createDefaultShareConfig(activity))
                 setAnimProgress(0)
                 setIsPlaying(true)
-                setStatusMessage('Reset to defaults')
+                setStatusMessage(bi('Reset to defaults', 'Ponastavljeno na privzeto'))
               }}
               disabled={isRecordingVideo}
               className="h-8 px-3 rounded-[8px] border border-rule bg-subtle/60 text-xs font-medium text-muted hover:text-ink transition-colors cursor-pointer disabled:opacity-40"
             >
-              Reset
+              {bi('Reset', 'Ponastavi')}
             </button>
             <button
               type="button"
               onClick={onClose}
               disabled={isRecordingVideo}
-              aria-label="Close share studio"
+              aria-label={bi('Close share studio', 'Zapri studio za deljenje')}
               className="h-8 w-8 rounded-[8px] border border-rule bg-subtle/60 flex items-center justify-center text-muted hover:text-ink transition-colors cursor-pointer disabled:opacity-40"
             >
               <X className="h-4 w-4" />
@@ -598,8 +600,8 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
 
               {config.showRoute && (
                 <p className="mt-2.5 metric-num text-[11px] text-faint">
-                  Drag directly on preview to move route &middot; Scale{' '}
-                  {Math.round(config.routeScale * 100)}%
+                  {bi('Drag directly on preview to move route', 'Povlecite neposredno na predogledu za premik poti')} &middot;{' '}
+                  {bi('Scale', 'Merilo')} {Math.round(config.routeScale * 100)}%
                 </p>
               )}
             </div>
@@ -625,7 +627,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                     className="h-7 px-2.5 rounded-[7px] border border-rule bg-subtle inline-flex items-center gap-1.5 text-[11px] font-medium text-ink hover:border-ink transition-colors cursor-pointer"
                   >
                     {isPlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                    {isPlaying ? 'Pause' : 'Animate'}
+                    {isPlaying ? bi('Pause', 'Premor') : bi('Animate', 'Animiraj')}
                   </button>
 
                   <button
@@ -688,7 +690,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                       ) : (
                         <Film className="h-3.5 w-3.5" />
                       )}
-                      {isRecordingVideo ? 'Recording...' : 'Video (.webm)'}
+                      {isRecordingVideo ? bi('Recording...', 'Snemanje...') : 'Video (.webm)'}
                     </motion.button>
                   )}
 
@@ -703,7 +705,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                     ) : (
                       <Copy className="h-3.5 w-3.5" />
                     )}
-                    {copiedImage ? 'Copied' : 'Copy'}
+                    {copiedImage ? bi('Copied', 'Kopirano') : bi('Copy', 'Kopiraj')}
                   </button>
 
                   {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
@@ -714,7 +716,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                       className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[8px] border border-rule bg-subtle/60 text-xs font-medium text-ink hover:border-ink transition-colors cursor-pointer disabled:opacity-40"
                     >
                       <Share2 className="h-3.5 w-3.5" />
-                      Share
+                      {bi('Share', 'Deli')}
                     </button>
                   )}
                 </div>
@@ -731,11 +733,11 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
             <div className="p-2 border-b border-rule bg-subtle/40 grid grid-cols-5 gap-1">
               {(
                 [
-                  ['presets', 'Presets'],
-                  ['route', 'Route'],
-                  ['photos', 'Photos'],
-                  ['style', 'Style'],
-                  ['data', 'Data'],
+                  ['presets', bi('Presets', 'Predloge')],
+                  ['route', bi('Route', 'Pot')],
+                  ['photos', bi('Photos', 'Slike')],
+                  ['style', bi('Style', 'Slog')],
+                  ['data', bi('Data', 'Podatki')],
                 ] as const
               ).map(([tabId, label]) => {
                 const isActive = activeTab === tabId
@@ -770,9 +772,14 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                 <>
                   <div className="space-y-2.5">
                     <div>
-                      <p className="text-xs font-bold text-ink">Ready-made presets</p>
+                      <p className="text-xs font-bold text-ink">
+                        {bi('Ready-made presets', 'Pripravljene predloge')}
+                      </p>
                       <p className="text-xs text-muted mt-0.5">
-                        Pick a template, then customize route, photos, or data in the other tabs.
+                        {bi(
+                          'Pick a template, then customize route, photos, or data in the other tabs.',
+                          'Izberite predlogo, nato v ostalih zavihkih prilagodite pot, fotografije ali podatke.',
+                        )}
                       </p>
                     </div>
 
@@ -812,7 +819,9 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                   </div>
 
                   <div className="space-y-2.5 pt-4 border-t border-rule">
-                    <p className="text-xs font-bold text-ink">Canvas format</p>
+                    <p className="text-xs font-bold text-ink">
+                      {bi('Canvas format', 'Format kartice')}
+                    </p>
                     <div className="grid grid-cols-4 gap-1.5 metric-num text-[11px]">
                       {ASPECT_PRESETS.map((ap) => (
                         <button
@@ -847,7 +856,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                         }
                         className="h-4 w-4 accent-[var(--accent)] cursor-pointer"
                       />
-                      Show GPS route trace
+                      {bi('Show GPS route trace', 'Prikaži GPS sled poti')}
                     </label>
                     <button
                       type="button"
@@ -862,14 +871,14 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                       }
                       className="metric-num text-[11px] text-accent hover:underline cursor-pointer"
                     >
-                      Center &amp; Reset
+                      {bi('Center & Reset', 'Centriraj in ponastavi')}
                     </button>
                   </div>
 
                   <div className="space-y-4 pt-4 border-t border-rule">
                     <div className="space-y-1.5">
                       <div className="flex justify-between text-xs">
-                        <span className="text-muted">Route size</span>
+                        <span className="text-muted">{bi('Route size', 'Velikost poti')}</span>
                         <span className="metric-num font-semibold">
                           {Math.round(config.routeScale * 100)}%
                         </span>
@@ -1135,7 +1144,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-ink text-surface text-xs font-semibold cursor-pointer disabled:opacity-40"
                       >
                         <ImagePlus className="h-3.5 w-3.5" />
-                        Add photos
+                        {bi('Add photos', 'Dodaj slike')}
                       </button>
                       <input
                         ref={fileInputRef}
@@ -1156,7 +1165,10 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                         onClick={() => fileInputRef.current?.click()}
                         className="w-full py-6 rounded-[10px] border border-dashed border-rule-strong text-center text-xs text-muted hover:border-ink hover:text-ink transition-colors cursor-pointer"
                       >
-                        Upload 1–4 photos for backdrop, inset frame, or collage
+                        {bi(
+                          'Upload 1–4 photos for backdrop, inset frame, or collage',
+                          'Naložite 1–4 fotografije za ozadje, okvir ali kolaž',
+                        )}
                       </button>
                     ) : (
                       <div className="grid grid-cols-2 gap-2">
@@ -1406,7 +1418,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                   <div className="space-y-3">
                     <div className="space-y-1">
                       <label htmlFor="share-title" className="text-xs font-semibold text-ink block">
-                        Headline title
+                        {bi('Headline title', 'Naslov')}
                       </label>
                       <input
                         id="share-title"
@@ -1425,7 +1437,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                         htmlFor="share-subtitle"
                         className="text-xs font-semibold text-ink block"
                       >
-                        Subtitle line
+                        {bi('Subtitle line', 'Podnaslov')}
                       </label>
                       <input
                         id="share-subtitle"
@@ -1434,7 +1446,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                         onChange={(e) =>
                           setConfig((prev) => ({ ...prev, customSubtitle: e.target.value }))
                         }
-                        placeholder="Leave blank to hide"
+                        placeholder={bi('Leave blank to hide', 'Pustite prazno za skritje')}
                         className="w-full px-3 py-2 rounded-[8px] text-xs font-mono bg-subtle border border-rule text-ink focus:outline-none focus:border-ink"
                       />
                     </div>
@@ -1444,7 +1456,7 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                         htmlFor="share-caption"
                         className="text-xs font-semibold text-ink block"
                       >
-                        Custom note
+                        {bi('Custom note', 'Opomba')}
                       </label>
                       <textarea
                         id="share-caption"
@@ -1453,14 +1465,17 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
                         onChange={(e) =>
                           setConfig((prev) => ({ ...prev, customCaption: e.target.value }))
                         }
-                        placeholder="Optional reflection or race block note..."
+                        placeholder={bi(
+                          'Optional reflection or race block note...',
+                          'Poljubna beležka ali komentar treninga...',
+                        )}
                         className="w-full px-3 py-2 rounded-[8px] text-sm bg-subtle border border-rule text-ink focus:outline-none focus:border-ink resize-none"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-2 pt-4 border-t border-rule">
-                    <p className="text-xs font-bold text-ink">Metrics</p>
+                    <p className="text-xs font-bold text-ink">{bi('Metrics', 'Metrike')}</p>
                     <div className="grid grid-cols-2 gap-1.5 text-xs">
                       {METRIC_TOGGLES.map(({ key, label }) => (
                         <label
@@ -1512,13 +1527,15 @@ export function ActivityShareModal({ activity, onClose }: ActivityShareModalProp
 
                   <div className="space-y-2 pt-1">
                     <div className="flex items-baseline justify-between">
-                      <p className="text-xs font-bold text-ink">Formatted caption</p>
+                      <p className="text-xs font-bold text-ink">
+                        {bi('Formatted caption', 'Pripravljen opis')}
+                      </p>
                       <button
                         type="button"
                         onClick={() => void handleCopyCaption()}
                         className="metric-num text-[11px] text-accent hover:underline cursor-pointer"
                       >
-                        {copiedText ? 'Copied' : 'Copy text'}
+                        {copiedText ? bi('Copied', 'Kopirano') : bi('Copy text', 'Kopiraj besedilo')}
                       </button>
                     </div>
                     <pre className="p-3 rounded-[9px] bg-subtle/60 border border-rule font-mono text-[11px] text-muted whitespace-pre-wrap leading-relaxed">

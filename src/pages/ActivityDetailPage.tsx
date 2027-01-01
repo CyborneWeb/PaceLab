@@ -34,15 +34,16 @@ import {
 } from '../data/mockRuns'
 import { buildGpxXml } from '../services/mapArtEngine'
 import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
 
 const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 
 const ZONE_ROWS = [
-  { key: 'z1' as const, label: 'Z1', name: 'Active Recovery', barClass: 'bg-slate-400', dotClass: 'bg-slate-400' },
-  { key: 'z2' as const, label: 'Z2', name: 'Aerobic Endurance', barClass: 'bg-emerald-500', dotClass: 'bg-emerald-500' },
-  { key: 'z3' as const, label: 'Z3', name: 'Aerobic Tempo', barClass: 'bg-amber-500', dotClass: 'bg-amber-500' },
-  { key: 'z4' as const, label: 'Z4', name: 'Lactate Threshold', barClass: 'bg-accent', dotClass: 'bg-accent' },
-  { key: 'z5' as const, label: 'Z5', name: 'VO2 Max Speed', barClass: 'bg-rose-600', dotClass: 'bg-rose-600' },
+  { key: 'z1' as const, label: 'Z1', nameEn: 'Active Recovery', nameSl: 'Aktivna regeneracija', barClass: 'bg-slate-400', dotClass: 'bg-slate-400' },
+  { key: 'z2' as const, label: 'Z2', nameEn: 'Aerobic Endurance', nameSl: 'Aerobna vzdržljivost', barClass: 'bg-emerald-500', dotClass: 'bg-emerald-500' },
+  { key: 'z3' as const, label: 'Z3', nameEn: 'Aerobic Tempo', nameSl: 'Aerobni tempo', barClass: 'bg-amber-500', dotClass: 'bg-amber-500' },
+  { key: 'z4' as const, label: 'Z4', nameEn: 'Lactate Threshold', nameSl: 'Laktatni prag', barClass: 'bg-accent', dotClass: 'bg-accent' },
+  { key: 'z5' as const, label: 'Z5', nameEn: 'VO2 Max Speed', nameSl: 'VO2 Max hitrost', barClass: 'bg-rose-600', dotClass: 'bg-rose-600' },
 ]
 
 function ActivityGpsMap({ gpsPath }: { gpsPath: Array<[number, number]> }) {
@@ -113,7 +114,17 @@ function ActivityGpsMap({ gpsPath }: { gpsPath: Array<[number, number]> }) {
   )
 }
 
-function ElevationChart({ profile, distanceKm }: { profile: number[]; distanceKm: number }) {
+function ElevationChart({
+  profile,
+  distanceKm,
+  title,
+  endLabel,
+}: {
+  profile: number[]
+  distanceKm: number
+  title: string
+  endLabel: string
+}) {
   const { linePoints, areaPoints, minElev, maxElev } = useMemo(() => {
     const safe = profile.length >= 2 ? profile : [0, 0]
     const minVal = Math.min(...safe)
@@ -139,7 +150,7 @@ function ElevationChart({ profile, distanceKm }: { profile: number[]; distanceKm
   return (
     <div className="space-y-3">
       <div className="flex items-baseline justify-between text-xs">
-        <span className="font-semibold text-ink">Elevation Profile</span>
+        <span className="font-semibold text-ink">{title}</span>
         <span className="metric-num text-faint">
           {minElev} m &ndash; {maxElev} m
         </span>
@@ -193,7 +204,7 @@ function ElevationChart({ profile, distanceKm }: { profile: number[]; distanceKm
       <div className="flex justify-between metric-num text-[10px] text-faint">
         <span>0.0 km</span>
         {distanceKm > 0 && <span>{(distanceKm / 2).toFixed(1)} km</span>}
-        <span>{distanceKm > 0 ? `${distanceKm.toFixed(1)} km` : 'End'}</span>
+        <span>{distanceKm > 0 ? `${distanceKm.toFixed(1)} km` : endLabel}</span>
       </div>
     </div>
   )
@@ -202,6 +213,7 @@ function ElevationChart({ profile, distanceKm }: { profile: number[]; distanceKm
 export function ActivityDetailPage() {
   const { activityId } = useParams<{ activityId: string }>()
   const { activities, dataSource, loadActivityDetail } = useAuth()
+  const { bi, workoutTypeLabel } = useLanguage()
   const [isLoadingDetail, setIsLoadingDetail] = useState(false)
   const [detailNotice, setDetailNotice] = useState<string | null>(null)
   const [shareOpen, setShareOpen] = useState(false)
@@ -256,16 +268,21 @@ export function ActivityDetailPage() {
   if (!activity) {
     return (
       <PageShell className="max-w-3xl mx-auto px-5 py-20 space-y-5">
-        <h1 className="text-3xl font-bold tracking-[-0.03em]">Activity not found</h1>
+        <h1 className="text-3xl font-bold tracking-[-0.03em]">
+          {bi('Activity not found', 'Aktivnost ni bila najdena')}
+        </h1>
         <p className="text-sm text-muted leading-relaxed">
-          This session is not in the currently loaded activity log.
+          {bi(
+            'This session is not in the currently loaded activity log.',
+            'Ta trening ni v trenutno naloženem dnevniku aktivnosti.',
+          )}
         </p>
         <Link
           to="/dashboard"
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Performance
+          {bi('Back to Performance', 'Nazaj na analitiko')}
         </Link>
       </PageShell>
     )
@@ -309,35 +326,37 @@ export function ActivityDetailPage() {
   }
 
   const specs: Array<{ label: string; value: string }> = [
-    { label: 'Sport classification', value: `${activity.sportLabel} (${activity.sportType})` },
-    { label: 'Session type', value: activity.type },
+    { label: bi('Sport classification', 'Vrsta športa'), value: `${activity.sportLabel} (${activity.sportType})` },
+    { label: bi('Session type', 'Tip treninga'), value: workoutTypeLabel(activity.type) },
     {
-      label: 'Ledger scope',
-      value: activity.isRun ? 'Run KPIs + Multi-sport Zones' : 'Multi-sport Zones only',
+      label: bi('Ledger scope', 'Vključitev v statistiko'),
+      value: activity.isRun
+        ? bi('Run KPIs + Multi-sport Zones', 'Tekaški KPI + večšportne cone')
+        : bi('Multi-sport Zones only', 'Samo večšportne cone'),
     },
     ...(activity.elapsedTimeSec && activity.elapsedTimeSec !== activity.movingTimeSec
-      ? [{ label: 'Elapsed time', value: formatDuration(activity.elapsedTimeSec) }]
+      ? [{ label: bi('Elapsed time', 'Skupni čas'), value: formatDuration(activity.elapsedTimeSec) }]
       : []),
     ...(activity.cadenceSpm > 0
       ? [
           {
-            label: 'Average cadence',
+            label: bi('Average cadence', 'Povprečna kadenca'),
             value: `${activity.cadenceSpm} ${activity.isRun ? 'spm' : 'rpm'}`,
           },
         ]
       : []),
     ...(activity.isRun && activity.aerobicEfficiency > 0
-      ? [{ label: 'Aerobic efficiency', value: activity.aerobicEfficiency.toFixed(2) }]
+      ? [{ label: bi('Aerobic efficiency', 'Aerobna učinkovitost'), value: activity.aerobicEfficiency.toFixed(2) }]
       : []),
     ...(activity.averageWatts
-      ? [{ label: 'Average power', value: `${activity.averageWatts} W` }]
+      ? [{ label: bi('Average power', 'Povprečna moč'), value: `${activity.averageWatts} W` }]
       : []),
-    ...(activity.calories ? [{ label: 'Energy output', value: `${activity.calories} kcal` }] : []),
+    ...(activity.calories ? [{ label: bi('Energy output', 'Porabljena energija'), value: `${activity.calories} kcal` }] : []),
     ...(activity.sufferScore
-      ? [{ label: 'Relative effort', value: String(activity.sufferScore) }]
+      ? [{ label: bi('Relative effort', 'Relativni napor'), value: String(activity.sufferScore) }]
       : []),
-    ...(activity.gearName ? [{ label: 'Equipment', value: activity.gearName }] : []),
-    ...(activity.deviceName ? [{ label: 'Recording device', value: activity.deviceName }] : []),
+    ...(activity.gearName ? [{ label: bi('Equipment', 'Oprema'), value: activity.gearName }] : []),
+    ...(activity.deviceName ? [{ label: bi('Recording device', 'Naprava'), value: activity.deviceName }] : []),
   ]
 
   return (
@@ -349,7 +368,7 @@ export function ActivityDetailPage() {
           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-rule bg-elevated text-muted hover:text-ink transition-colors font-medium"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Back to Performance
+          {bi('Back to Performance', 'Nazaj na analitiko')}
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -360,7 +379,7 @@ export function ActivityDetailPage() {
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[9px] bg-accent hover:bg-accent-hover text-white font-semibold transition-colors cursor-pointer"
           >
             <Share2 className="h-3.5 w-3.5" />
-            Share Studio
+            {bi('Share Studio', 'Studio za deljenje')}
           </motion.button>
 
           {activity.gpsPath && activity.gpsPath.length >= 2 && (
@@ -371,7 +390,7 @@ export function ActivityDetailPage() {
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[9px] border border-rule bg-elevated text-ink hover:border-ink transition-colors font-medium cursor-pointer"
             >
               <Download className="h-3.5 w-3.5" />
-              Export GPX
+              {bi('Export GPX', 'Izvozi GPX')}
             </motion.button>
           )}
 
@@ -391,30 +410,30 @@ export function ActivityDetailPage() {
             {prevActivity ? (
               <Link
                 to={`/activity/${prevActivity.id}`}
-                title={`Newer: ${prevActivity.name}`}
+                title={`${bi('Newer', 'Novejša')}: ${prevActivity.name}`}
                 className="inline-flex items-center gap-1 px-2.5 py-2 text-muted hover:text-ink hover:bg-subtle transition-colors"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
-                Newer
+                {bi('Newer', 'Novejša')}
               </Link>
             ) : (
               <span className="inline-flex items-center gap-1 px-2.5 py-2 text-faint opacity-45">
                 <ChevronLeft className="h-3.5 w-3.5" />
-                Newer
+                {bi('Newer', 'Novejša')}
               </span>
             )}
             {nextActivity ? (
               <Link
                 to={`/activity/${nextActivity.id}`}
-                title={`Older: ${nextActivity.name}`}
+                title={`${bi('Older', 'Starejša')}: ${nextActivity.name}`}
                 className="inline-flex items-center gap-1 px-2.5 py-2 text-muted hover:text-ink hover:bg-subtle transition-colors"
               >
-                Older
+                {bi('Older', 'Starejša')}
                 <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             ) : (
               <span className="inline-flex items-center gap-1 px-2.5 py-2 text-faint opacity-45">
-                Older
+                {bi('Older', 'Starejša')}
                 <ChevronRight className="h-3.5 w-3.5" />
               </span>
             )}
@@ -449,7 +468,7 @@ export function ActivityDetailPage() {
             {isLoadingDetail && (
               <span className="inline-flex items-center gap-1.5 text-accent ml-auto">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Loading Strava splits...
+                {bi('Loading Strava splits...', 'Nalagam vmesne čase Strava...')}
               </span>
             )}
           </div>
@@ -469,10 +488,10 @@ export function ActivityDetailPage() {
           <div className="app-inset p-4">
             <p className="inline-flex items-center gap-1.5 text-xs text-faint">
               <Route className="h-3.5 w-3.5" />
-              Distance
+              {bi('Distance', 'Razdalja')}
             </p>
             <p className="mt-1.5 metric-num text-2xl font-semibold">
-              {activity.distanceKm > 0 ? activity.distanceKm.toFixed(2) : 'Indoor'}
+              {activity.distanceKm > 0 ? activity.distanceKm.toFixed(2) : bi('Indoor', 'Notranji')}
               {activity.distanceKm > 0 && (
                 <span className="text-xs font-normal text-faint ml-1">km</span>
               )}
@@ -482,7 +501,7 @@ export function ActivityDetailPage() {
           <div className="app-inset p-4">
             <p className="inline-flex items-center gap-1.5 text-xs text-faint">
               <Clock className="h-3.5 w-3.5" />
-              Moving time
+              {bi('Moving time', 'Čas gibanja')}
             </p>
             <p className="mt-1.5 metric-num text-2xl font-semibold">
               {formatDuration(activity.movingTimeSec)}
@@ -492,7 +511,11 @@ export function ActivityDetailPage() {
           <div className="app-inset p-4">
             <p className="inline-flex items-center gap-1.5 text-xs text-faint">
               <Gauge className="h-3.5 w-3.5" />
-              {activity.isRun ? 'Average pace' : activity.sportCategory === 'Swim' ? 'Swim pace' : 'Average speed'}
+              {activity.isRun
+                ? bi('Average pace', 'Povprečni tempo')
+                : activity.sportCategory === 'Swim'
+                  ? bi('Swim pace', 'Plavalni tempo')
+                  : bi('Average speed', 'Povprečna hitrost')}
             </p>
             <p className="mt-1.5 metric-num text-2xl font-semibold">
               {formatActivityPrimaryMetric(activity).split(' ')[0]}
@@ -505,7 +528,7 @@ export function ActivityDetailPage() {
           <div className="app-inset p-4">
             <p className="inline-flex items-center gap-1.5 text-xs text-faint">
               <HeartPulse className="h-3.5 w-3.5 text-accent" />
-              Heart rate
+              {bi('Heart rate', 'Srčni utrip')}
             </p>
             <p className="mt-1.5 metric-num text-2xl font-semibold text-accent">
               {activity.avgHr}
@@ -516,7 +539,7 @@ export function ActivityDetailPage() {
           <div className="app-inset p-4">
             <p className="inline-flex items-center gap-1.5 text-xs text-faint">
               <Mountain className="h-3.5 w-3.5 text-emerald-500" />
-              Elevation gain
+              {bi('Elevation gain', 'Višinska razlika')}
             </p>
             <p className="mt-1.5 metric-num text-2xl font-semibold">
               {activity.elevationGainM}
@@ -533,17 +556,17 @@ export function ActivityDetailPage() {
             <h2 className="inline-flex items-center gap-2 text-base font-bold">
               <Map className="h-4 w-4 text-accent" />
               {activity.gpsPath && activity.gpsPath.length >= 2
-                ? 'Recorded GPS Route'
+                ? bi('Recorded GPS Route', 'Zabeležena GPS pot')
                 : activity.distanceKm > 0
-                  ? 'Route Trace'
-                  : 'Indoor Session'}
+                  ? bi('Route Trace', 'Sled poti')
+                  : bi('Indoor Session', 'Trening v zaprtem prostoru')}
             </h2>
             <span className="metric-num text-xs text-faint">
               {activity.gpsPath && activity.gpsPath.length >= 2
-                ? `${activity.gpsPath.length} GPS points`
+                ? `${activity.gpsPath.length} ${bi('GPS points', 'GPS točk')}`
                 : dataSource === 'mock'
-                  ? 'Sample trace'
-                  : 'No GPS stream'}
+                  ? bi('Sample trace', 'Vzorčna sled')
+                  : bi('No GPS stream', 'Brez GPS sledi')}
             </span>
           </div>
 
@@ -584,10 +607,14 @@ export function ActivityDetailPage() {
             </div>
           ) : (
             <div className="app-inset p-8 space-y-2">
-              <p className="text-base font-semibold">Stationary / indoor training log</p>
+              <p className="text-base font-semibold">
+                {bi('Stationary / indoor training log', 'Trening v zaprtem prostoru')}
+              </p>
               <p className="text-sm text-muted max-w-md">
-                This {activity.sportLabel.toLowerCase()} session has no GPS trace. Its duration and
-                heart-rate distribution are included in your multi-sport zone load.
+                {bi(
+                  `This ${activity.sportLabel.toLowerCase()} session has no GPS trace. Its duration and heart-rate distribution are included in your multi-sport zone load.`,
+                  'Ta trening nima GPS sledi. Njegovo trajanje in porazdelitev srčnega utripa sta vključena v vašo večšportno obremenitev con.',
+                )}
               </p>
             </div>
           )}
@@ -595,13 +622,18 @@ export function ActivityDetailPage() {
 
         <div className="lg:col-span-5 app-card p-5 flex flex-col justify-between gap-6">
           {hasElevationVariance && (
-            <ElevationChart profile={activity.elevationProfile} distanceKm={activity.distanceKm} />
+            <ElevationChart
+              profile={activity.elevationProfile}
+              distanceKm={activity.distanceKm}
+              title={bi('Elevation Profile', 'Višinski profil')}
+              endLabel={bi('End', 'Konec')}
+            />
           )}
 
           <div className="space-y-3">
             <h2 className="inline-flex items-center gap-2 text-base font-bold">
               <ListChecks className="h-4 w-4 text-muted" />
-              Session Details
+              {bi('Session Details', 'Podrobnosti treninga')}
             </h2>
             <dl className="divide-y divide-rule border-t border-rule text-sm">
               {specs.map((row) => (
@@ -623,18 +655,18 @@ export function ActivityDetailPage() {
           <div>
             <h2 className="inline-flex items-center gap-2 text-lg font-bold">
               <HeartPulse className="h-4 w-4 text-accent" />
-              Heart-Rate Zone Distribution
+              {bi('Heart-Rate Zone Distribution', 'Porazdelitev con srčnega utripa')}
             </h2>
             <p className="text-xs text-muted mt-0.5">
-              {lowIntensityPct}% low intensity (Z1–Z2) &middot; {highIntensityPct}% moderate–high
-              (Z3–Z5)
+              {lowIntensityPct}% {bi('low intensity (Z1–Z2)', 'nizka intenzivnost (Z1–Z2)')} &middot;{' '}
+              {highIntensityPct}% {bi('moderate–high (Z3–Z5)', 'zmerna–visoka (Z3–Z5)')}
             </p>
           </div>
           <Link
             to="/zones"
             className="inline-flex items-center gap-1 metric-num text-xs text-accent hover:underline"
           >
-            Calibrate zones
+            {bi('Calibrate zones', 'Umeri cone')}
             <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
         </div>
@@ -643,6 +675,7 @@ export function ActivityDetailPage() {
           {ZONE_ROWS.map((z, idx) => {
             const mins = activity.zones[z.key]
             const pct = (mins / totalZoneMins) * 100
+            const zoneName = bi(z.nameEn, z.nameSl)
             return (
               <motion.div
                 key={z.key}
@@ -650,7 +683,7 @@ export function ActivityDetailPage() {
                 animate={{ width: `${pct}%` }}
                 transition={{ duration: 0.5, delay: idx * 0.06, ease: EASE_OUT_EXPO }}
                 className={z.barClass}
-                title={`${z.label} ${z.name}: ${mins} min`}
+                title={`${z.label} ${zoneName}: ${mins} min`}
               />
             )
           })}
@@ -669,7 +702,7 @@ export function ActivityDetailPage() {
                   </span>
                   <span className="text-faint">{pct}%</span>
                 </div>
-                <p className="text-[11px] text-muted truncate">{z.name}</p>
+                <p className="text-[11px] text-muted truncate">{bi(z.nameEn, z.nameSl)}</p>
                 <p className="metric-num text-lg font-semibold">{mins} min</p>
               </div>
             )
@@ -684,29 +717,31 @@ export function ActivityDetailPage() {
             <div>
               <h2 className="inline-flex items-center gap-2 text-lg font-bold">
                 <Timer className="h-4 w-4 text-muted" />
-                Kilometer Splits
+                {bi('Kilometer Splits', 'Kilometrski vmesni časi')}
               </h2>
               <p className="text-xs text-muted mt-0.5">
                 {activity.hasOfficialSplits
-                  ? 'Official metric splits from Strava.'
+                  ? bi('Official metric splits from Strava.', 'Uradni metrični vmesni časi s Strave.')
                   : dataSource === 'strava'
-                    ? 'Summary split estimate.'
-                    : 'Sample kilometer splits.'}{' '}
-                Fastest split highlighted ({formatPace(fastestSplit)} /km).
+                    ? bi('Summary split estimate.', 'Ocena povzetka vmesnih časov.')
+                    : bi('Sample kilometer splits.', 'Vzorčni kilometrski vmesni časi.')}{' '}
+                {bi('Fastest split highlighted', 'Najhitrejši kilometer označen')} ({formatPace(fastestSplit)} /km).
               </p>
             </div>
-            <span className="metric-num text-xs text-faint">{activity.splits.length} splits</span>
+            <span className="metric-num text-xs text-faint">
+              {activity.splits.length} {bi('splits', 'vmesnih časov')}
+            </span>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-rule bg-subtle/50 font-mono text-[11px] text-faint">
                 <tr>
-                  <th className="py-3 pl-5 pr-4 font-medium w-20">Split</th>
-                  <th className="px-4 py-3 font-medium">Relative speed</th>
-                  <th className="px-4 py-3 font-medium text-right w-28">Pace</th>
-                  <th className="px-4 py-3 font-medium text-right w-24">Avg HR</th>
-                  <th className="pl-4 pr-5 py-3 font-medium text-right w-24">Elev &Delta;</th>
+                  <th className="py-3 pl-5 pr-4 font-medium w-20">{bi('Split', 'Km')}</th>
+                  <th className="px-4 py-3 font-medium">{bi('Relative speed', 'Relativna hitrost')}</th>
+                  <th className="px-4 py-3 font-medium text-right w-28">{bi('Pace', 'Tempo')}</th>
+                  <th className="px-4 py-3 font-medium text-right w-24">{bi('Avg HR', 'Povp. utrip')}</th>
+                  <th className="pl-4 pr-5 py-3 font-medium text-right w-24">{bi('Elev Δ', 'Višina Δ')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-rule metric-num text-xs">

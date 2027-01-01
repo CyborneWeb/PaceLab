@@ -1,4 +1,5 @@
 import { formatDuration, formatPace } from '../data/mockRuns'
+import { translateSportCategory, type Language } from '../context/LanguageContext'
 import type { RecapSummary } from './recapEngine'
 import { sampleActivityRoutePoints } from './shareCardRenderer'
 
@@ -74,7 +75,9 @@ export function renderRecapPosterToCanvas(
   athleteName: string,
   themeId: RecapThemeId,
   format: RecapExportFormat,
+  lang: Language = 'en',
 ) {
+  const sl = lang === 'sl'
   const W = 1080
   const H = format === 'story' ? 1920 : 1350
   canvas.width = W
@@ -102,7 +105,9 @@ export function renderRecapPosterToCanvas(
   ctx.fillStyle = t.muted
   ctx.font = '500 22px "JetBrains Mono", monospace'
   ctx.textBaseline = 'top'
-  ctx.fillText(`PACELAB RECAP // ${recap.period.label.toUpperCase()}`, pad, y)
+  const periodLabel = sl ? recap.period.labelSl : recap.period.label
+  const periodHeadline = sl ? recap.period.headlineSl : recap.period.headline
+  ctx.fillText(`PACELAB ${sl ? 'PREGLED' : 'RECAP'} // ${periodLabel.toUpperCase()}`, pad, y)
 
   ctx.textAlign = 'right'
   ctx.fillStyle = t.fg
@@ -126,7 +131,7 @@ export function renderRecapPosterToCanvas(
   y += 38
   ctx.fillStyle = t.fg
   ctx.font = `700 ${isStory ? 84 : 68}px "Instrument Sans", sans-serif`
-  ctx.fillText(recap.period.headline, pad, y)
+  ctx.fillText(periodHeadline, pad, y)
 
   y += isStory ? 112 : 88
 
@@ -136,39 +141,51 @@ export function renderRecapPosterToCanvas(
   const tileH = isStory ? 138 : 114
   const heroTiles = [
     {
-      label: 'TOTAL DISTANCE (ALL)',
+      label: sl ? 'SKUPNA RAZDALJA (VSE)' : 'TOTAL DISTANCE (ALL)',
       value: `${recap.totalDistanceKm.toFixed(1)} km`,
-      sub: `${recap.totalSessions} activities · ${recap.sportBreakdown.length} sports`,
+      sub: sl
+        ? `${recap.totalSessions} aktivnosti · ${recap.sportBreakdown.length} športov`
+        : `${recap.totalSessions} activities · ${recap.sportBreakdown.length} sports`,
       accent: true,
     },
     {
-      label: 'RUNNING DISTANCE',
+      label: sl ? 'TEKAŠKA RAZDALJA' : 'RUNNING DISTANCE',
       value: `${recap.runDistanceKm.toFixed(1)} km`,
-      sub: `${recap.runSessions} runs · ${recap.marathonEquivalents}× marathon`,
+      sub: sl
+        ? `${recap.runSessions} tekov · ${recap.marathonEquivalents}× maraton`
+        : `${recap.runSessions} runs · ${recap.marathonEquivalents}× marathon`,
       accent: false,
     },
     {
-      label: 'TOTAL ACTIVE TIME',
+      label: sl ? 'AKTIVNI ČAS' : 'TOTAL ACTIVE TIME',
       value: formatDuration(recap.totalMovingSec),
-      sub: `${recap.longestStreakWeeks} active training weeks`,
+      sub: sl
+        ? `${recap.longestStreakWeeks} aktivnih tednov`
+        : `${recap.longestStreakWeeks} active training weeks`,
       accent: false,
     },
     {
-      label: 'WEIGHTED RUN PACE',
+      label: sl ? 'TEKAŠKI TEMPO' : 'WEIGHTED RUN PACE',
       value: recap.weightedRunPaceSec > 0 ? `${formatPace(recap.weightedRunPaceSec)} /km` : '--',
-      sub: recap.fastestRun ? `Best: ${formatPace(recap.fastestRun.avgPaceSecPerKm)} /km` : 'No runs',
+      sub: recap.fastestRun
+        ? `${sl ? 'Najhitrejši' : 'Best'}: ${formatPace(recap.fastestRun.avgPaceSecPerKm)} /km`
+        : sl
+          ? 'Brez tekov'
+          : 'No runs',
       accent: false,
     },
     {
-      label: 'ELEVATION GAINED',
+      label: sl ? 'PREMAGANI VZPON' : 'ELEVATION GAINED',
       value: `+${recap.totalElevationM.toLocaleString()} m`,
       sub: `${recap.everestRatio}× Mt. Everest`,
       accent: false,
     },
     {
-      label: 'AEROBIC Z1–Z2',
+      label: sl ? 'AEROBNO Z1–Z2' : 'AEROBIC Z1–Z2',
       value: `${recap.aerobicPct}%`,
-      sub: `Avg ${recap.avgHrAll} bpm · Peak ${recap.peakHrAll} bpm`,
+      sub: sl
+        ? `Povp. ${recap.avgHrAll} bpm · Maks. ${recap.peakHrAll} bpm`
+        : `Avg ${recap.avgHrAll} bpm · Peak ${recap.peakHrAll} bpm`,
       accent: false,
     },
   ]
@@ -213,7 +230,7 @@ export function renderRecapPosterToCanvas(
 
   ctx.fillStyle = t.muted
   ctx.font = '500 18px "JetBrains Mono", monospace'
-  ctx.fillText('SIGNATURE ROUTE', pad + 24, y + 22)
+  ctx.fillText(sl ? 'KLJUČNA POT' : 'SIGNATURE ROUTE', pad + 24, y + 22)
 
   if (recap.signatureActivity) {
     const pts = sampleActivityRoutePoints(recap.signatureActivity, 200)
@@ -262,10 +279,10 @@ export function renderRecapPosterToCanvas(
 
   ctx.fillStyle = t.muted
   ctx.font = '500 18px "JetBrains Mono", monospace'
-  ctx.fillText('ATHLETE ARCHETYPE', rx + 24, y + 22)
+  ctx.fillText(sl ? 'PROFIL ŠPORTNIKA' : 'ATHLETE ARCHETYPE', rx + 24, y + 22)
 
   ctx.fillStyle = t.secondary
-  ctx.font = `700 ${isStory ? 38 : 32}px "Instrument Sans", sans-serif`
+  ctx.font = `700 ${isStory ? 36 : 30}px "Instrument Sans", sans-serif`
   ctx.fillText(recap.archetype.title, rx + 24, y + 58)
 
   ctx.fillStyle = t.muted
@@ -278,7 +295,7 @@ export function renderRecapPosterToCanvas(
     const sy = sportTopY + i * (isStory ? 66 : 34)
     ctx.fillStyle = t.fg
     ctx.font = '600 19px "JetBrains Mono", monospace'
-    ctx.fillText(sp.category.toUpperCase(), rx + 24, sy)
+    ctx.fillText(translateSportCategory(sp.category, lang).toUpperCase(), rx + 24, sy)
     ctx.textAlign = 'right'
     ctx.fillStyle = t.muted
     ctx.fillText(`${sp.sessions}× · ${sp.pctTime}%`, rx + rightW - 24, sy)
@@ -299,10 +316,10 @@ export function renderRecapPosterToCanvas(
   // Zone Balance Bar
   ctx.fillStyle = t.muted
   ctx.font = '500 19px "JetBrains Mono", monospace'
-  ctx.fillText('MULTI-SPORT HEART-RATE ZONES (Z1–Z5)', pad, y)
+  ctx.fillText(sl ? 'VEČŠPORTNE CONE SRČNEGA UTRIPA (Z1–Z5)' : 'MULTI-SPORT HEART-RATE ZONES (Z1–Z5)', pad, y)
   ctx.textAlign = 'right'
   ctx.fillStyle = t.secondary
-  ctx.fillText(`${recap.aerobicPct}% AEROBIC Z1–Z2`, W - pad, y)
+  ctx.fillText(`${recap.aerobicPct}% ${sl ? 'AEROBNO' : 'AEROBIC'} Z1–Z2`, W - pad, y)
   ctx.textAlign = 'left'
 
   y += 34
@@ -333,32 +350,32 @@ export function renderRecapPosterToCanvas(
     y += 72
     ctx.fillStyle = t.muted
     ctx.font = '500 19px "JetBrains Mono", monospace'
-    ctx.fillText('STANDOUT HIGHLIGHTS', pad, y)
+    ctx.fillText(sl ? 'IZSTOPAJOČI DOSEŽKI' : 'STANDOUT HIGHLIGHTS', pad, y)
     y += 36
 
     const highlights = [
       recap.longestRun
         ? {
-            k: 'LONGEST RUN',
+            k: sl ? 'NAJDALJŠI TEK' : 'LONGEST RUN',
             v: `${recap.longestRun.distanceKm.toFixed(1)} km — ${recap.longestRun.name}`,
           }
         : null,
       recap.fastestRun
         ? {
-            k: 'FASTEST RUN',
+            k: sl ? 'NAJHITREJŠI TEK' : 'FASTEST RUN',
             v: `${formatPace(recap.fastestRun.avgPaceSecPerKm)} /km — ${recap.fastestRun.name}`,
           }
         : null,
       recap.mostActiveDay
         ? {
-            k: 'FAVORITE DAY',
-            v: `${recap.mostActiveDay.label} (${recap.mostActiveDay.sessions} sessions · ${recap.mostActiveDay.minutes} min)`,
+            k: sl ? 'NAJAKTIVNEJŠI DAN' : 'FAVORITE DAY',
+            v: `${recap.mostActiveDay.label} (${recap.mostActiveDay.sessions} ${sl ? 'treningov' : 'sessions'} · ${recap.mostActiveDay.minutes} min)`,
           }
         : null,
       recap.peakWeekKm > 0
         ? {
-            k: 'PEAK RUN WEEK',
-            v: `${recap.peakWeekKm.toFixed(1)} km in a single week`,
+            k: sl ? 'NAJMOČNEJŠI TEDEN' : 'PEAK RUN WEEK',
+            v: `${recap.peakWeekKm.toFixed(1)} km ${sl ? 'v enem tednu' : 'in a single week'}`,
           }
         : null,
     ].filter((item): item is { k: string; v: string } => Boolean(item))

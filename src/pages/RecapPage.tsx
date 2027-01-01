@@ -44,24 +44,15 @@ import {
   type RecapThemeId,
 } from '../services/recapCardRenderer'
 import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
 
 type RecapViewMode = 'story' | 'report'
-
-const SLIDE_TITLES = [
-  'Overview',
-  'Distance & Climb',
-  'Multi-Sport Mix',
-  'Speed & Records',
-  'Zones & Archetype',
-  'Weekly Rhythm',
-  'Signature Route',
-  'Share Summary',
-]
 
 const AUTO_ADVANCE_MS = 6000
 
 export function RecapPage() {
   const { activities, athlete, isConnected } = useAuth()
+  const { lang, bi, sportCategoryLabel } = useLanguage()
   const [periodId, setPeriodId] = useState<RecapPeriodId>('1Y')
   const [viewMode, setViewMode] = useState<RecapViewMode>('story')
   const [themeId, setThemeId] = useState<RecapThemeId>('carbon')
@@ -74,17 +65,34 @@ export function RecapPage() {
 
   const exportCanvasRef = useRef<HTMLCanvasElement | null>(null)
 
-  const athleteName = athlete
-    ? `${athlete.firstname} ${athlete.lastname}`.trim()
-    : 'PaceLab Athlete'
-
-  const recap = useMemo(
-    () => generateRecapSummary(activities, periodId),
-    [activities, periodId],
+  const slideTitles = useMemo(
+    () => [
+      bi('Overview', 'Pregled'),
+      bi('Distance & Climb', 'Razdalja in vzpon'),
+      bi('Multi-Sport Mix', 'Športna mešanica'),
+      bi('Speed & Records', 'Hitrost in dosežki'),
+      bi('Zones & Archetype', 'Cone in profil'),
+      bi('Weekly Rhythm', 'Tedenski ritem'),
+      bi('Signature Route', 'Ključna pot'),
+      bi('Share Summary', 'Deli povzetek'),
+    ],
+    [bi],
   )
 
+  const athleteName = athlete
+    ? `${athlete.firstname} ${athlete.lastname}`.trim()
+    : bi('PaceLab Athlete', 'PaceLab športnik')
+
+  const recap = useMemo(
+    () => generateRecapSummary(activities, periodId, lang),
+    [activities, periodId, lang],
+  )
+
+  const periodHeadline = lang === 'sl' ? recap.period.headlineSl : recap.period.headline
+  const periodLabel = lang === 'sl' ? recap.period.labelSl : recap.period.label
+
   const theme = RECAP_THEMES[themeId]
-  const totalSlides = SLIDE_TITLES.length
+  const totalSlides = slideTitles.length
 
   const goToSlide = useCallback(
     (nextIdx: number) => {
@@ -146,19 +154,19 @@ export function RecapPage() {
       if (document.fonts?.ready) {
         await document.fonts.ready
       }
-      renderRecapPosterToCanvas(canvas, recap, athleteName, themeId, format)
+      renderRecapPosterToCanvas(canvas, recap, athleteName, themeId, format, lang)
       return new Promise((resolve, reject) => {
         canvas.toBlob(
           (blob) => {
             if (blob) resolve(blob)
-            else reject(new Error('Could not encode recap PNG.'))
+            else reject(new Error(bi('Could not encode recap PNG.', 'Napaka pri ustvarjanju slike PNG.')))
           },
           'image/png',
           1,
         )
       })
     },
-    [recap, athleteName, themeId],
+    [recap, athleteName, themeId, lang, bi],
   )
 
   const handleDownloadPoster = async (format: RecapExportFormat) => {
@@ -195,12 +203,12 @@ export function RecapPage() {
 
   const handleCopyText = async () => {
     try {
-      await navigator.clipboard.writeText(buildRecapShareText(recap, athleteName))
+      await navigator.clipboard.writeText(buildRecapShareText(recap, athleteName, lang))
       setCopiedText(true)
-      setStatusMessage('Text recap copied')
+      setStatusMessage(bi('Text recap copied', 'Besedilo pregleda kopirano'))
       setTimeout(() => setCopiedText(false), 2000)
     } catch {
-      setStatusMessage('Could not copy text recap')
+      setStatusMessage(bi('Could not copy text recap', 'Kopiranje besedila ni uspelo'))
     }
   }
 
@@ -210,11 +218,11 @@ export function RecapPage() {
       const file = new File([blob], `pacelab-recap-${periodId.toLowerCase()}.png`, {
         type: 'image/png',
       })
-      const text = buildRecapShareText(recap, athleteName)
+      const text = buildRecapShareText(recap, athleteName, lang)
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ title: `PaceLab ${recap.period.headline}`, text, files: [file] })
+        await navigator.share({ title: `PaceLab ${periodHeadline}`, text, files: [file] })
       } else if (navigator.share) {
-        await navigator.share({ title: `PaceLab ${recap.period.headline}`, text })
+        await navigator.share({ title: `PaceLab ${periodHeadline}`, text })
       } else {
         await handleDownloadPoster('story')
       }
@@ -242,7 +250,7 @@ export function RecapPage() {
                 {athleteName}
               </p>
               <h2 className="text-4xl sm:text-5xl font-bold tracking-[-0.04em] leading-[0.98]">
-                {recap.period.headline}
+                {periodHeadline}
               </h2>
               <p className="metric-num text-xs" style={{ color: theme.muted }}>
                 {recap.dateRangeLabel}
@@ -255,14 +263,15 @@ export function RecapPage() {
                 style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
               >
                 <p className="metric-num text-[10px] uppercase tracking-[0.12em]" style={{ color: theme.muted }}>
-                  Total Sessions Logged
+                  {bi('Total Sessions Logged', 'Skupaj zabeleženih treningov')}
                 </p>
                 <p className="metric-num text-5xl font-bold leading-none" style={{ color: theme.accent }}>
                   <AnimatedNumber value={recap.totalSessions} />
                 </p>
                 <p className="text-xs pt-1" style={{ color: theme.muted }}>
-                  {recap.runSessions} runs &middot; {recap.crossSessions} cross-training across{' '}
-                  {recap.sportBreakdown.length} sports
+                  {recap.runSessions} {bi('runs', 'tekov')} &middot; {recap.crossSessions}{' '}
+                  {bi('cross-training across', 'drugih treningov v')} {recap.sportBreakdown.length}{' '}
+                  {bi('sports', 'športih')}
                 </p>
               </div>
 
@@ -272,7 +281,7 @@ export function RecapPage() {
                   style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                 >
                   <p className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
-                    Total Dist (All)
+                    {bi('Total Dist (All)', 'Skupna razdalja')}
                   </p>
                   <p className="metric-num text-2xl font-bold">
                     {recap.totalDistanceKm.toFixed(1)}
@@ -287,7 +296,7 @@ export function RecapPage() {
                   style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                 >
                   <p className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
-                    Active Time
+                    {bi('Active Time', 'Aktivni čas')}
                   </p>
                   <p className="metric-num text-2xl font-bold">
                     {formatDuration(recap.totalMovingSec)}
@@ -304,9 +313,11 @@ export function RecapPage() {
           <div className="h-full flex flex-col justify-between">
             <div className="space-y-1">
               <p className="metric-num text-[11px] uppercase tracking-[0.14em]" style={{ color: theme.muted }}>
-                02 / Volume &amp; Vertical
+                02 / {bi('Volume & Vertical', 'Razdalja in vzpon')}
               </p>
-              <h2 className="text-3xl font-bold tracking-[-0.03em]">Ground Covered</h2>
+              <h2 className="text-3xl font-bold tracking-[-0.03em]">
+                {bi('Ground Covered', 'Premagane razdalje')}
+              </h2>
             </div>
 
             <div className="space-y-3.5">
@@ -315,7 +326,7 @@ export function RecapPage() {
                 style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
               >
                 <p className="metric-num text-[10px] uppercase tracking-[0.12em]" style={{ color: theme.muted }}>
-                  Total Distance (All Activities)
+                  {bi('Total Distance (All Activities)', 'Skupna razdalja (vse aktivnosti)')}
                 </p>
                 <p className="metric-num text-5xl font-bold leading-none" style={{ color: theme.accent }}>
                   {recap.totalDistanceKm.toFixed(1)}
@@ -324,7 +335,8 @@ export function RecapPage() {
                   </span>
                 </p>
                 <p className="text-xs pt-1" style={{ color: theme.secondary }}>
-                  Across {recap.totalSessions} activities &middot; {recap.sportBreakdown.length} sports
+                  {bi('Across', 'Skupaj v')} {recap.totalSessions} {bi('activities', 'aktivnostih')} &middot;{' '}
+                  {recap.sportBreakdown.length} {bi('sports', 'športov')}
                 </p>
               </div>
 
@@ -334,13 +346,13 @@ export function RecapPage() {
                   style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                 >
                   <p className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
-                    Running Only
+                    {bi('Running Only', 'Samo tek')}
                   </p>
                   <p className="metric-num text-2xl font-bold">
                     {recap.runDistanceKm.toFixed(1)} <span className="text-xs font-normal">km</span>
                   </p>
                   <p className="metric-num text-[10px]" style={{ color: theme.muted }}>
-                    {recap.marathonEquivalents}× marathon
+                    {recap.marathonEquivalents}× {bi('marathon', 'maraton')}
                   </p>
                 </div>
 
@@ -349,7 +361,7 @@ export function RecapPage() {
                   style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                 >
                   <p className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
-                    Elevation Gain
+                    {bi('Elevation Gain', 'Vzpon')}
                   </p>
                   <p className="metric-num text-2xl font-bold">
                     +{recap.totalElevationM.toLocaleString()} <span className="text-xs font-normal">m</span>
@@ -369,13 +381,21 @@ export function RecapPage() {
           <div className="h-full flex flex-col justify-between">
             <div className="space-y-1">
               <p className="metric-num text-[11px] uppercase tracking-[0.14em]" style={{ color: theme.muted }}>
-                03 / Multi-Sport Split
+                03 / {bi('Multi-Sport Split', 'Delež športov')}
               </p>
               <h2 className="text-3xl font-bold tracking-[-0.03em]">
-                {recap.topSport ? `${recap.topSport.category} led the way` : 'Your Sport Mix'}
+                {recap.topSport
+                  ? bi(
+                      `${recap.topSport.category} led the way`,
+                      `${sportCategoryLabel(recap.topSport.category)} na prvem mestu`,
+                    )
+                  : bi('Your Sport Mix', 'Vaša mešanica športov')}
               </h2>
               <p className="text-xs" style={{ color: theme.muted }}>
-                Share of total training time across every sport synced from Strava
+                {bi(
+                  'Share of total training time across every sport synced from Strava',
+                  'Delež skupnega časa treninga po vseh športih s Strave',
+                )}
               </p>
             </div>
 
@@ -389,7 +409,7 @@ export function RecapPage() {
                   <div className="flex items-center justify-between text-xs">
                     <span className="inline-flex items-center gap-2 font-semibold">
                       <SportIcon category={row.category} className="h-3.5 w-3.5" />
-                      {row.category}
+                      {sportCategoryLabel(row.category)}
                     </span>
                     <span className="metric-num" style={{ color: theme.muted }}>
                       {row.sessions}× &middot; {row.minutes} min &middot;{' '}
@@ -419,9 +439,11 @@ export function RecapPage() {
           <div className="h-full flex flex-col justify-between">
             <div className="space-y-1">
               <p className="metric-num text-[11px] uppercase tracking-[0.14em]" style={{ color: theme.muted }}>
-                04 / Standout Sessions
+                04 / {bi('Standout Sessions', 'Izstopajoči treningi')}
               </p>
-              <h2 className="text-3xl font-bold tracking-[-0.03em]">Peak Performances</h2>
+              <h2 className="text-3xl font-bold tracking-[-0.03em]">
+                {bi('Peak Performances', 'Vrhunci obdobja')}
+              </h2>
             </div>
 
             <div className="space-y-3">
@@ -431,7 +453,7 @@ export function RecapPage() {
               >
                 <div>
                   <p className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
-                    Weighted Avg Run Pace
+                    {bi('Weighted Avg Run Pace', 'Povprečni tekaški tempo')}
                   </p>
                   <p className="metric-num text-3xl font-bold mt-0.5" style={{ color: theme.accent }}>
                     {recap.weightedRunPaceSec > 0 ? formatPace(recap.weightedRunPaceSec) : '--'}
@@ -451,7 +473,7 @@ export function RecapPage() {
                 >
                   <div className="flex items-center justify-between">
                     <span className="metric-num text-[10px] uppercase" style={{ color: theme.secondary }}>
-                      Fastest Run
+                      {bi('Fastest Run', 'Najhitrejši tek')}
                     </span>
                     <ArrowUpRight className="h-3.5 w-3.5" style={{ color: theme.muted }} />
                   </div>
@@ -471,7 +493,7 @@ export function RecapPage() {
                 >
                   <div className="flex items-center justify-between">
                     <span className="metric-num text-[10px] uppercase" style={{ color: theme.accent }}>
-                      Longest Run
+                      {bi('Longest Run', 'Najdaljši tek')}
                     </span>
                     <ArrowUpRight className="h-3.5 w-3.5" style={{ color: theme.muted }} />
                   </div>
@@ -491,13 +513,13 @@ export function RecapPage() {
                 >
                   <div className="flex items-center justify-between">
                     <span className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
-                      Biggest Climb ({recap.biggestClimb.sportLabel})
+                      {bi('Biggest Climb', 'Največji vzpon')} ({recap.biggestClimb.sportLabel})
                     </span>
                     <ArrowUpRight className="h-3.5 w-3.5" style={{ color: theme.muted }} />
                   </div>
                   <p className="font-semibold text-sm mt-1 truncate">{recap.biggestClimb.name}</p>
                   <p className="metric-num text-xs mt-0.5" style={{ color: theme.muted }}>
-                    +{recap.biggestClimb.elevationGainM} m elevation &middot;{' '}
+                    +{recap.biggestClimb.elevationGainM} m {bi('elevation', 'vzpona')} &middot;{' '}
                     {recap.biggestClimb.date}
                   </p>
                 </Link>
@@ -512,7 +534,7 @@ export function RecapPage() {
           <div className="h-full flex flex-col justify-between">
             <div className="space-y-1">
               <p className="metric-num text-[11px] uppercase tracking-[0.14em]" style={{ color: theme.muted }}>
-                05 / Engine Identity
+                05 / {bi('Engine Identity', 'Profil športnika')}
               </p>
               <h2 className="text-3xl font-bold tracking-[-0.03em]" style={{ color: theme.secondary }}>
                 {recap.archetype.title}
@@ -532,7 +554,7 @@ export function RecapPage() {
 
               <div className="space-y-2">
                 <div className="flex justify-between metric-num text-xs">
-                  <span style={{ color: theme.muted }}>Z1–Z2 Aerobic</span>
+                  <span style={{ color: theme.muted }}>{bi('Z1–Z2 Aerobic', 'Z1–Z2 Aerobno')}</span>
                   <span style={{ color: theme.secondary }}>{recap.aerobicPct}%</span>
                 </div>
                 <div className="h-3 rounded-full overflow-hidden flex" style={{ backgroundColor: theme.rule }}>
@@ -560,7 +582,7 @@ export function RecapPage() {
                   style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                 >
                   <p className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
-                    Avg HR (All)
+                    {bi('Avg HR (All)', 'Povp. utrip')}
                   </p>
                   <p className="metric-num text-2xl font-bold mt-0.5">{recap.avgHrAll} bpm</p>
                 </div>
@@ -569,7 +591,7 @@ export function RecapPage() {
                   style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                 >
                   <p className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
-                    Peak HR Reached
+                    {bi('Peak HR Reached', 'Najvišji utrip')}
                   </p>
                   <p className="metric-num text-2xl font-bold mt-0.5" style={{ color: theme.accent }}>
                     {recap.peakHrAll} bpm
@@ -586,17 +608,20 @@ export function RecapPage() {
           <div className="h-full flex flex-col justify-between">
             <div className="space-y-1">
               <p className="metric-num text-[11px] uppercase tracking-[0.14em]" style={{ color: theme.muted }}>
-                06 / Training Rhythm
+                06 / {bi('Training Rhythm', 'Ritem treninga')}
               </p>
               <h2 className="text-3xl font-bold tracking-[-0.03em]">
                 {recap.mostActiveDay
-                  ? `${recap.mostActiveDay.label}s were your prime day`
-                  : 'Your Training Rhythm'}
+                  ? bi(
+                      `${recap.mostActiveDay.label}s were your prime day`,
+                      `${recap.mostActiveDay.label} je bil vaš najaktivnejši dan`,
+                    )
+                  : bi('Your Training Rhythm', 'Vaš ritem treninga')}
               </h2>
               {recap.mostActiveDay && (
                 <p className="text-xs" style={{ color: theme.muted }}>
-                  {recap.mostActiveDay.sessions} sessions &middot; {recap.mostActiveDay.minutes} active
-                  minutes logged on {recap.mostActiveDay.label}s
+                  {recap.mostActiveDay.sessions} {bi('sessions', 'treningov')} &middot;{' '}
+                  {recap.mostActiveDay.minutes} {bi('active minutes', 'aktivnih minut')}
                 </p>
               )}
             </div>
@@ -639,7 +664,7 @@ export function RecapPage() {
                   style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                 >
                   <p className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
-                    Active Weeks
+                    {bi('Active Weeks', 'Aktivni tedni')}
                   </p>
                   <p className="metric-num text-2xl font-bold mt-0.5">{recap.longestStreakWeeks}</p>
                 </div>
@@ -648,7 +673,7 @@ export function RecapPage() {
                   style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                 >
                   <p className="metric-num text-[10px] uppercase" style={{ color: theme.muted }}>
-                    Peak Run Week
+                    {bi('Peak Run Week', 'Najmočnejši teden')}
                   </p>
                   <p className="metric-num text-2xl font-bold mt-0.5" style={{ color: theme.accent }}>
                     {recap.peakWeekKm.toFixed(1)} km
@@ -665,10 +690,10 @@ export function RecapPage() {
           <div className="h-full flex flex-col justify-between">
             <div className="space-y-1">
               <p className="metric-num text-[11px] uppercase tracking-[0.14em]" style={{ color: theme.muted }}>
-                07 / Signature Trace
+                07 / {bi('Signature Trace', 'Ključna pot')}
               </p>
               <h2 className="text-3xl font-bold tracking-[-0.03em] truncate">
-                {recap.signatureActivity?.name ?? 'Your Best Route'}
+                {recap.signatureActivity?.name ?? bi('Your Best Route', 'Vaša najboljša pot')}
               </h2>
               {recap.signatureActivity && (
                 <p className="metric-num text-xs" style={{ color: theme.muted }}>
@@ -723,7 +748,9 @@ export function RecapPage() {
                     className="p-3 rounded-[10px] border"
                     style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                   >
-                    <p className="metric-num text-[10px]" style={{ color: theme.muted }}>DIST</p>
+                    <p className="metric-num text-[10px]" style={{ color: theme.muted }}>
+                      {bi('DIST', 'RAZD.')}
+                    </p>
                     <p className="metric-num text-base font-bold mt-0.5">
                       {recap.signatureActivity.distanceKm.toFixed(1)}k
                     </p>
@@ -732,7 +759,9 @@ export function RecapPage() {
                     className="p-3 rounded-[10px] border"
                     style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                   >
-                    <p className="metric-num text-[10px]" style={{ color: theme.muted }}>TIME</p>
+                    <p className="metric-num text-[10px]" style={{ color: theme.muted }}>
+                      {bi('TIME', 'ČAS')}
+                    </p>
                     <p className="metric-num text-base font-bold mt-0.5">
                       {formatDuration(recap.signatureActivity.movingTimeSec)}
                     </p>
@@ -741,7 +770,9 @@ export function RecapPage() {
                     className="p-3 rounded-[10px] border"
                     style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                   >
-                    <p className="metric-num text-[10px]" style={{ color: theme.muted }}>ELEV</p>
+                    <p className="metric-num text-[10px]" style={{ color: theme.muted }}>
+                      {bi('ELEV', 'VZPON')}
+                    </p>
                     <p className="metric-num text-base font-bold mt-0.5">
                       +{recap.signatureActivity.elevationGainM}m
                     </p>
@@ -759,7 +790,7 @@ export function RecapPage() {
           <div className="h-full flex flex-col justify-between">
             <div className="space-y-1">
               <p className="metric-num text-[11px] uppercase tracking-[0.14em]" style={{ color: theme.accent }}>
-                PaceLab {recap.period.headline}
+                PaceLab {periodHeadline}
               </p>
               <h2 className="text-3xl font-bold tracking-[-0.03em]">{athleteName}</h2>
               <p className="metric-num text-xs" style={{ color: theme.muted }}>
@@ -773,7 +804,9 @@ export function RecapPage() {
                   className="p-3 rounded-[10px] border"
                   style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                 >
-                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>ALL-SPORT DIST</p>
+                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>
+                    {bi('ALL-SPORT DIST', 'SKUPNA RAZD.')}
+                  </p>
                   <p className="metric-num text-xl font-bold mt-0.5" style={{ color: theme.accent }}>
                     {recap.totalDistanceKm.toFixed(1)} km
                   </p>
@@ -782,7 +815,9 @@ export function RecapPage() {
                   className="p-3 rounded-[10px] border"
                   style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                 >
-                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>RUN VOLUME</p>
+                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>
+                    {bi('RUN VOLUME', 'TEK')}
+                  </p>
                   <p className="metric-num text-xl font-bold mt-0.5">
                     {recap.runDistanceKm.toFixed(1)} km
                   </p>
@@ -791,7 +826,9 @@ export function RecapPage() {
                   className="p-3 rounded-[10px] border"
                   style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                 >
-                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>ACTIVE TIME</p>
+                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>
+                    {bi('ACTIVE TIME', 'AKTIVNI ČAS')}
+                  </p>
                   <p className="metric-num text-xl font-bold mt-0.5">
                     {formatDuration(recap.totalMovingSec)}
                   </p>
@@ -800,7 +837,9 @@ export function RecapPage() {
                   className="p-3 rounded-[10px] border"
                   style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                 >
-                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>RUN PACE</p>
+                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>
+                    {bi('RUN PACE', 'TEKAŠKI TEMPO')}
+                  </p>
                   <p className="metric-num text-xl font-bold mt-0.5">
                     {recap.weightedRunPaceSec > 0 ? formatPace(recap.weightedRunPaceSec) : '--'}
                   </p>
@@ -809,7 +848,9 @@ export function RecapPage() {
                   className="p-3 rounded-[10px] border"
                   style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                 >
-                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>SESSIONS</p>
+                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>
+                    {bi('SESSIONS', 'TRENINGI')}
+                  </p>
                   <p className="metric-num text-xl font-bold mt-0.5">
                     {recap.totalSessions}
                   </p>
@@ -818,7 +859,9 @@ export function RecapPage() {
                   className="p-3 rounded-[10px] border"
                   style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
                 >
-                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>AEROBIC Z1–Z2</p>
+                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>
+                    {bi('AEROBIC Z1–Z2', 'AEROBNO Z1–Z2')}
+                  </p>
                   <p className="metric-num text-xl font-bold mt-0.5" style={{ color: theme.secondary }}>
                     {recap.aerobicPct}%
                   </p>
@@ -830,7 +873,9 @@ export function RecapPage() {
                 style={{ backgroundColor: theme.panel, borderColor: theme.rule }}
               >
                 <div>
-                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>ARCHETYPE</p>
+                  <p className="metric-num text-[10px]" style={{ color: theme.muted }}>
+                    {bi('ARCHETYPE', 'PROFIL')}
+                  </p>
                   <p className="font-bold text-base" style={{ color: theme.secondary }}>
                     {recap.archetype.title}
                   </p>
@@ -846,7 +891,7 @@ export function RecapPage() {
                   style={{ backgroundColor: theme.accent, color: theme.id === 'vermilion' ? '#111211' : '#FFFFFF' }}
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Story PNG
+                  {bi('Story PNG', 'Zgodba PNG')}
                 </button>
                 <button
                   type="button"
@@ -855,7 +900,7 @@ export function RecapPage() {
                   style={{ borderColor: theme.rule, backgroundColor: theme.panel, color: theme.fg }}
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Post PNG
+                  {bi('Post PNG', 'Objava PNG')}
                 </button>
               </div>
             </div>
@@ -873,20 +918,30 @@ export function RecapPage() {
       <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="space-y-1">
           <p className="metric-num text-[11px] text-faint">
-            {isConnected ? `Generated from ${athleteName}'s Strava archive` : 'Generated from sample multi-sport log'}
+            {isConnected
+              ? bi(
+                  `Generated from ${athleteName}'s Strava archive`,
+                  `Ustvarjeno iz arhiva Strava (${athleteName})`,
+                )
+              : bi('Generated from sample multi-sport log', 'Ustvarjeno iz vzorčnega večšportnega dnevnika')}
           </p>
           <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.035em]">
-            Training Recap
+            {bi('Training Recap', 'Športni pregled')}
           </h1>
           <p className="text-sm text-muted max-w-2xl">
-            Concrete, shareable recaps of your running performance and multi-sport training load—view
-            as an animated story deck or export a 1080px summary poster.
+            {bi(
+              'Concrete, shareable recaps of your running performance and multi-sport training load—view as an animated story deck or export a 1080px summary poster.',
+              'Konkretni povzetki vaših tekaških dosežkov in večšportnih treningov — oglejte si jih kot animirano zgodbo ali izvozite 1080px plakat za deljenje.',
+            )}
           </p>
         </div>
 
         <div className="flex flex-col sm:items-end gap-2">
           <SlidingTabs
-            options={RECAP_PERIODS.map((p) => ({ id: p.id, label: p.label }))}
+            options={RECAP_PERIODS.map((p) => ({
+              id: p.id,
+              label: lang === 'sl' ? p.labelSl : p.label,
+            }))}
             value={periodId}
             onChange={(next) => {
               setPeriodId(next)
@@ -899,8 +954,8 @@ export function RecapPage() {
 
           <SlidingTabs
             options={[
-              { id: 'story' as const, label: 'Story Deck', icon: <Play className="h-3 w-3" /> },
-              { id: 'report' as const, label: 'Full Report', icon: <Layers className="h-3 w-3" /> },
+              { id: 'story' as const, label: bi('Story Deck', 'Zgodba'), icon: <Play className="h-3 w-3" /> },
+              { id: 'report' as const, label: bi('Full Report', 'Celotno poročilo'), icon: <Layers className="h-3 w-3" /> },
             ]}
             value={viewMode}
             onChange={setViewMode}
@@ -915,17 +970,21 @@ export function RecapPage() {
       {recap.totalSessions === 0 ? (
         <div className="app-card p-10 text-center space-y-3">
           <Calendar className="h-8 w-8 text-faint mx-auto" />
-          <h2 className="text-lg font-bold">No activities logged in {recap.period.label}</h2>
+          <h2 className="text-lg font-bold">
+            {bi(`No activities logged in ${periodLabel}`, `V obdobju ${periodLabel} ni zabeleženih aktivnosti`)}
+          </h2>
           <p className="text-sm text-muted max-w-md mx-auto">
-            Switch to a wider timeframe like <strong>90 Days</strong>, <strong>Past Year</strong>,
-            or <strong>All Synced</strong> to generate your full recap.
+            {bi(
+              'Switch to a wider timeframe like 90 Days, Past Year, or All Synced to generate your full recap.',
+              'Preklopite na daljše obdobje (90 dni, Zadnje leto ali Vsi podatki), da ustvarite celoten pregled.',
+            )}
           </p>
           <button
             type="button"
             onClick={() => setPeriodId('1Y')}
             className="mt-2 px-4 py-2 rounded-[9px] bg-accent text-white text-xs font-semibold cursor-pointer"
           >
-            View Past Year Recap
+            {bi('View Past Year Recap', 'Prikaži pregled za zadnje leto')}
           </button>
         </div>
       ) : viewMode === 'story' ? (
@@ -943,7 +1002,7 @@ export function RecapPage() {
             >
               {/* Segmented Progress Bars */}
               <div className="px-4 pt-4 pb-2 flex gap-1.5 z-20">
-                {SLIDE_TITLES.map((title, idx) => (
+                {slideTitles.map((title, idx) => (
                   <button
                     key={title}
                     type="button"
@@ -1031,10 +1090,10 @@ export function RecapPage() {
                   className="inline-flex items-center gap-1 font-medium disabled:opacity-30 cursor-pointer"
                 >
                   <ChevronLeft className="h-4 w-4" />
-                  Prev
+                  {bi('Prev', 'Nazaj')}
                 </button>
                 <span className="metric-num text-[11px]" style={{ color: theme.muted }}>
-                  {SLIDE_TITLES[slideIndex]}
+                  {slideTitles[slideIndex]}
                 </span>
                 <button
                   type="button"
@@ -1042,7 +1101,7 @@ export function RecapPage() {
                   disabled={slideIndex === totalSlides - 1}
                   className="inline-flex items-center gap-1 font-medium disabled:opacity-30 cursor-pointer"
                 >
-                  Next
+                  {bi('Next', 'Naprej')}
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
@@ -1054,13 +1113,13 @@ export function RecapPage() {
             {/* Chapter Jump List */}
             <div className="app-card p-5 space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold">Recap Chapters</h2>
+                <h2 className="text-sm font-bold">{bi('Recap Chapters', 'Poglavja pregleda')}</h2>
                 <span className="metric-num text-[11px] text-faint">
-                  Use &larr; / &rarr; keys or Space
+                  {bi('Use ← / → keys or Space', 'Tipki ← / → ali Preslednica')}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-1.5">
-                {SLIDE_TITLES.map((title, idx) => {
+                {slideTitles.map((title, idx) => {
                   const active = idx === slideIndex
                   return (
                     <button
@@ -1085,7 +1144,7 @@ export function RecapPage() {
 
             {/* Theme Palette Selector */}
             <div className="app-card p-5 space-y-3">
-              <h2 className="text-sm font-bold">Recap Theme</h2>
+              <h2 className="text-sm font-bold">{bi('Recap Theme', 'Tema pregleda')}</h2>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {(Object.keys(RECAP_THEMES) as RecapThemeId[]).map((id) => {
                   const t = RECAP_THEMES[id]
@@ -1119,10 +1178,12 @@ export function RecapPage() {
             {/* Share & Export Card */}
             <div className="app-card p-5 space-y-4">
               <div>
-                <h2 className="text-sm font-bold">Export &amp; Share Recap</h2>
+                <h2 className="text-sm font-bold">{bi('Export & Share Recap', 'Izvozi in deli pregled')}</h2>
                 <p className="text-xs text-muted mt-0.5">
-                  Download a crisp 1080px poster with your real stats, sport split, archetype, and
-                  signature route trace.
+                  {bi(
+                    'Download a crisp 1080px poster with your real stats, sport split, archetype, and signature route trace.',
+                    'Prenesite oster 1080px plakat z vašimi podatki, deležem športov, profilom športnika in ključno GPS potjo.',
+                  )}
                 </p>
               </div>
 
@@ -1135,7 +1196,7 @@ export function RecapPage() {
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[9px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Story PNG (9:16)
+                  {bi('Story PNG (9:16)', 'Zgodba PNG (9:16)')}
                 </motion.button>
 
                 <motion.button
@@ -1146,7 +1207,7 @@ export function RecapPage() {
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[9px] bg-ink text-surface text-xs font-semibold cursor-pointer"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Post PNG (4:5)
+                  {bi('Post PNG (4:5)', 'Objava PNG (4:5)')}
                 </motion.button>
 
                 <button
@@ -1155,7 +1216,7 @@ export function RecapPage() {
                   className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-[9px] border border-rule bg-subtle text-xs font-medium text-ink hover:border-ink cursor-pointer"
                 >
                   {copiedImage ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copiedImage ? 'Copied' : 'Copy Image'}
+                  {copiedImage ? bi('Copied', 'Kopirano') : bi('Copy Image', 'Kopiraj sliko')}
                 </button>
 
                 <button
@@ -1164,7 +1225,7 @@ export function RecapPage() {
                   className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-[9px] border border-rule bg-subtle text-xs font-medium text-ink hover:border-ink cursor-pointer"
                 >
                   {copiedText ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-                  {copiedText ? 'Copied Text' : 'Copy Text'}
+                  {copiedText ? bi('Copied Text', 'Kopirano') : bi('Copy Text', 'Kopiraj besedilo')}
                 </button>
 
                 {typeof navigator !== 'undefined' && typeof navigator.share === 'function' && (
@@ -1174,7 +1235,7 @@ export function RecapPage() {
                     className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-[9px] border border-rule bg-subtle text-xs font-medium text-ink hover:border-ink cursor-pointer"
                   >
                     <Share2 className="h-3.5 w-3.5" />
-                    Share
+                    {bi('Share', 'Deli')}
                   </button>
                 )}
               </div>
@@ -1192,7 +1253,7 @@ export function RecapPage() {
           <div className="app-card p-5 flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="metric-num text-xs text-accent font-medium">
-                {recap.period.headline} &middot; {recap.dateRangeLabel}
+                {periodHeadline} &middot; {recap.dateRangeLabel}
               </p>
               <h2 className="text-xl font-bold mt-0.5">
                 {athleteName} — <span className="text-emerald-600 dark:text-emerald-400">{recap.archetype.title}</span>
@@ -1207,7 +1268,7 @@ export function RecapPage() {
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5" />
-                Story PNG
+                {bi('Story PNG', 'Zgodba PNG')}
               </button>
               <button
                 type="button"
@@ -1215,7 +1276,7 @@ export function RecapPage() {
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] bg-ink text-surface text-xs font-semibold cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5" />
-                Post PNG
+                {bi('Post PNG', 'Objava PNG')}
               </button>
               <button
                 type="button"
@@ -1223,7 +1284,7 @@ export function RecapPage() {
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[8px] border border-rule bg-subtle text-xs font-medium cursor-pointer"
               >
                 {copiedText ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-                {copiedText ? 'Copied' : 'Copy Text'}
+                {copiedText ? bi('Copied', 'Kopirano') : bi('Copy Text', 'Kopiraj')}
               </button>
             </div>
           </div>
@@ -1233,33 +1294,35 @@ export function RecapPage() {
             <div className="app-card p-5 space-y-1.5">
               <p className="inline-flex items-center gap-1.5 text-xs text-faint">
                 <Route className="h-3.5 w-3.5 text-accent" />
-                Total distance (all activities)
+                {bi('Total distance (all activities)', 'Skupna razdalja (vse aktivnosti)')}
               </p>
               <p className="metric-num text-3xl font-bold text-accent">
                 {recap.totalDistanceKm.toFixed(1)} <span className="text-xs text-faint">km</span>
               </p>
               <p className="text-xs text-muted">
-                {recap.totalSessions} sessions across {recap.sportBreakdown.length} sports
+                {recap.totalSessions} {bi('sessions across', 'treningov v')} {recap.sportBreakdown.length}{' '}
+                {bi('sports', 'športih')}
               </p>
             </div>
 
             <div className="app-card p-5 space-y-1.5">
               <p className="inline-flex items-center gap-1.5 text-xs text-faint">
                 <Footprints className="h-3.5 w-3.5 text-accent" />
-                Running distance
+                {bi('Running distance', 'Tekaška razdalja')}
               </p>
               <p className="metric-num text-3xl font-bold">
                 {recap.runDistanceKm.toFixed(1)} <span className="text-xs text-faint">km</span>
               </p>
               <p className="text-xs text-muted">
-                {recap.runSessions} runs &middot; {recap.marathonEquivalents}× marathon
+                {recap.runSessions} {bi('runs', 'tekov')} &middot; {recap.marathonEquivalents}×{' '}
+                {bi('marathon', 'maraton')}
               </p>
             </div>
 
             <div className="app-card p-5 space-y-1.5">
               <p className="inline-flex items-center gap-1.5 text-xs text-faint">
                 <Gauge className="h-3.5 w-3.5 text-muted" />
-                Weighted run pace
+                {bi('Weighted run pace', 'Povprečni tekaški tempo')}
               </p>
               <p className="metric-num text-3xl font-bold">
                 {recap.weightedRunPaceSec > 0 ? formatPace(recap.weightedRunPaceSec) : '--'}{' '}
@@ -1267,28 +1330,28 @@ export function RecapPage() {
               </p>
               <p className="text-xs text-muted">
                 {recap.fastestRun
-                  ? `Fastest: ${formatPace(recap.fastestRun.avgPaceSecPerKm)} /km`
-                  : 'Runs only'}
+                  ? `${bi('Fastest', 'Najhitrejši')}: ${formatPace(recap.fastestRun.avgPaceSecPerKm)} /km`
+                  : bi('Runs only', 'Samo teki')}
               </p>
             </div>
 
             <div className="app-card p-5 space-y-1.5">
               <p className="inline-flex items-center gap-1.5 text-xs text-faint">
                 <Flame className="h-3.5 w-3.5 text-amber-500" />
-                Active time (all sports)
+                {bi('Active time (all sports)', 'Aktivni čas (vsi športi)')}
               </p>
               <p className="metric-num text-3xl font-bold">
                 {formatDuration(recap.totalMovingSec)}
               </p>
               <p className="text-xs text-muted">
-                {recap.longestStreakWeeks} active weeks logged
+                {recap.longestStreakWeeks} {bi('active weeks logged', 'aktivnih tednov')}
               </p>
             </div>
 
             <div className="app-card p-5 space-y-1.5">
               <p className="inline-flex items-center gap-1.5 text-xs text-faint">
                 <Mountain className="h-3.5 w-3.5 text-emerald-500" />
-                Total elevation
+                {bi('Total elevation', 'Skupni vzpon')}
               </p>
               <p className="metric-num text-3xl font-bold">
                 +{recap.totalElevationM.toLocaleString()} <span className="text-xs text-faint">m</span>
@@ -1299,13 +1362,13 @@ export function RecapPage() {
             <div className="app-card p-5 space-y-1.5">
               <p className="inline-flex items-center gap-1.5 text-xs text-faint">
                 <HeartPulse className="h-3.5 w-3.5 text-rose-500" />
-                Aerobic balance
+                {bi('Aerobic balance', 'Aerobno ravnovesje')}
               </p>
               <p className="metric-num text-3xl font-bold text-emerald-600 dark:text-emerald-400">
                 {recap.aerobicPct}%
               </p>
               <p className="text-xs text-muted">
-                Avg {recap.avgHrAll} bpm &middot; Peak {recap.peakHrAll} bpm
+                {bi('Avg', 'Povp.')} {recap.avgHrAll} bpm &middot; {bi('Peak', 'Maks.')} {recap.peakHrAll} bpm
               </p>
             </div>
           </div>
@@ -1313,17 +1376,19 @@ export function RecapPage() {
           {/* Multi-Sport Mix + Day of Week Rhythm */}
           <div className="grid lg:grid-cols-12 gap-5">
             <div className="lg:col-span-6 app-card p-6 space-y-4">
-              <h3 className="text-base font-bold">Multi-Sport Breakdown</h3>
+              <h3 className="text-base font-bold">
+                {bi('Multi-Sport Breakdown', 'Razdelitev po športih')}
+              </h3>
               <div className="space-y-3">
                 {recap.sportBreakdown.map((sp, i) => (
                   <div key={sp.category} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="inline-flex items-center gap-2 font-semibold">
                         <SportIcon category={sp.category} className="h-3.5 w-3.5 text-accent" />
-                        {sp.category}
+                        {sportCategoryLabel(sp.category)}
                       </span>
                       <span className="metric-num text-muted">
-                        {sp.sessions} sessions &middot; {sp.minutes}m{' '}
+                        {sp.sessions} {bi('sessions', 'treningov')} &middot; {sp.minutes}m{' '}
                         {sp.distanceKm > 0 ? `· ${sp.distanceKm} km` : ''} ({sp.pctTime}%)
                       </span>
                     </div>
@@ -1340,10 +1405,12 @@ export function RecapPage() {
 
             <div className="lg:col-span-6 app-card p-6 space-y-4">
               <div className="flex items-baseline justify-between">
-                <h3 className="text-base font-bold">Day-of-Week Rhythm</h3>
+                <h3 className="text-base font-bold">
+                  {bi('Day-of-Week Rhythm', 'Ritem po dnevih v tednu')}
+                </h3>
                 {recap.mostActiveDay && (
                   <span className="metric-num text-xs text-accent font-medium">
-                    Peak: {recap.mostActiveDay.label}
+                    {bi('Peak', 'Vrh')}: {recap.mostActiveDay.label}
                   </span>
                 )}
               </div>
@@ -1373,7 +1440,7 @@ export function RecapPage() {
             {recap.fastestRun && (
               <Link to={`/activity/${recap.fastestRun.id}`} className="app-card p-5 space-y-1.5 hover:border-accent transition-colors">
                 <p className="metric-num text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
-                  FASTEST RUN
+                  {bi('FASTEST RUN', 'NAJHITREJŠI TEK')}
                 </p>
                 <p className="font-bold text-base truncate">{recap.fastestRun.name}</p>
                 <p className="metric-num text-sm font-semibold text-accent">
@@ -1387,7 +1454,9 @@ export function RecapPage() {
 
             {recap.longestRun && (
               <Link to={`/activity/${recap.longestRun.id}`} className="app-card p-5 space-y-1.5 hover:border-accent transition-colors">
-                <p className="metric-num text-[11px] text-accent font-semibold">LONGEST RUN</p>
+                <p className="metric-num text-[11px] text-accent font-semibold">
+                  {bi('LONGEST RUN', 'NAJDALJŠI TEK')}
+                </p>
                 <p className="font-bold text-base truncate">{recap.longestRun.name}</p>
                 <p className="metric-num text-sm font-semibold">
                   {recap.longestRun.distanceKm.toFixed(1)} km
@@ -1401,7 +1470,7 @@ export function RecapPage() {
             {recap.biggestClimb && recap.biggestClimb.elevationGainM > 0 && (
               <Link to={`/activity/${recap.biggestClimb.id}`} className="app-card p-5 space-y-1.5 hover:border-accent transition-colors">
                 <p className="metric-num text-[11px] text-muted font-semibold">
-                  BIGGEST CLIMB ({recap.biggestClimb.sportLabel.toUpperCase()})
+                  {bi('BIGGEST CLIMB', 'NAJVEČJI VZPON')} ({recap.biggestClimb.sportLabel.toUpperCase()})
                 </p>
                 <p className="font-bold text-base truncate">{recap.biggestClimb.name}</p>
                 <p className="metric-num text-sm font-semibold">

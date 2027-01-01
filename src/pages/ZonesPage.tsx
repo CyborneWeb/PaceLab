@@ -17,11 +17,13 @@ import {
 import { formatPace, type SportCategory } from '../data/mockRuns'
 import { estimateZonesFromHr } from '../services/stravaService'
 import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
 
 interface ZoneSpec {
   id: 'z1' | 'z2' | 'z3' | 'z4' | 'z5'
   label: string
   name: string
+  nameSl: string
   hrPctMin: number
   hrPctMax: number
   paceMultiplierMin: number
@@ -29,6 +31,7 @@ interface ZoneSpec {
   barClass: string
   badgeClass: string
   purpose: string
+  purposeSl: string
 }
 
 const ZONE_SPECS: ZoneSpec[] = [
@@ -36,6 +39,7 @@ const ZONE_SPECS: ZoneSpec[] = [
     id: 'z1',
     label: 'Z1',
     name: 'Active Recovery',
+    nameSl: 'Aktivna regeneracija',
     hrPctMin: 0.55,
     hrPctMax: 0.65,
     paceMultiplierMin: 1.28,
@@ -43,11 +47,13 @@ const ZONE_SPECS: ZoneSpec[] = [
     barClass: 'bg-slate-400',
     badgeClass: 'bg-slate-500/12 text-slate-600 dark:text-slate-300',
     purpose: 'Warmups, cooldowns, recovery spins, hikes, and flushing fatigue.',
+    purposeSl: 'Ogrevanje, ohlajanje, lahke regeneracijske vožnje, pohodi in odpravljanje utrujenosti.',
   },
   {
     id: 'z2',
     label: 'Z2',
     name: 'Aerobic Endurance',
+    nameSl: 'Aerobna vzdržljivost',
     hrPctMin: 0.65,
     hrPctMax: 0.77,
     paceMultiplierMin: 1.14,
@@ -55,11 +61,13 @@ const ZONE_SPECS: ZoneSpec[] = [
     barClass: 'bg-emerald-500',
     badgeClass: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400',
     purpose: 'Builds mitochondrial density and aerobic base across runs and cross-training.',
+    purposeSl: 'Gradi mitohondrijsko gostoto in aerobno bazo pri teku ter drugih športih.',
   },
   {
     id: 'z3',
     label: 'Z3',
     name: 'Aerobic Tempo',
+    nameSl: 'Aerobni tempo',
     hrPctMin: 0.77,
     hrPctMax: 0.85,
     paceMultiplierMin: 1.05,
@@ -67,11 +75,13 @@ const ZONE_SPECS: ZoneSpec[] = [
     barClass: 'bg-amber-500',
     badgeClass: 'bg-amber-500/12 text-amber-700 dark:text-amber-400',
     purpose: 'Marathon-pace stamina, steady climbs, and sustained muscular durability.',
+    purposeSl: 'Maratonska vzdržljivost, enakomerni vzponi in mišična odpornost.',
   },
   {
     id: 'z4',
     label: 'Z4',
     name: 'Lactate Threshold',
+    nameSl: 'Laktatni prag',
     hrPctMin: 0.85,
     hrPctMax: 0.92,
     paceMultiplierMin: 0.97,
@@ -79,11 +89,13 @@ const ZONE_SPECS: ZoneSpec[] = [
     barClass: 'bg-accent',
     badgeClass: 'bg-accent/12 text-accent',
     purpose: 'Raises sustainable cruise pace and lactate clearance ceiling.',
+    purposeSl: 'Dviga vzdržljivi tekmovalni tempo in zgornjo mejo presnove laktata.',
   },
   {
     id: 'z5',
     label: 'Z5',
     name: 'VO2 Max Speed',
+    nameSl: 'VO2 Max hitrost',
     hrPctMin: 0.92,
     hrPctMax: 1.0,
     paceMultiplierMin: 0.86,
@@ -91,6 +103,7 @@ const ZONE_SPECS: ZoneSpec[] = [
     barClass: 'bg-rose-600',
     badgeClass: 'bg-rose-500/12 text-rose-600 dark:text-rose-400',
     purpose: 'Maximal aerobic power intervals and neuromuscular turnover.',
+    purposeSl: 'Intervali maksimalne aerobne moči in živčno-mišična hitrost.',
   },
 ]
 
@@ -116,6 +129,7 @@ const TIME_WINDOWS: Array<{ id: ZoneTimeWindow; label: string; days: number | nu
 
 export function ZonesPage() {
   const { activities, dataSource } = useAuth()
+  const { bi, sportCategoryLabel } = useLanguage()
   const [maxHr, setMaxHr] = useState(192)
   const [thresholdPaceSec, setThresholdPaceSec] = useState(250)
   const [sportScope, setSportScope] = useState<SportScope>('All')
@@ -143,16 +157,32 @@ export function ZonesPage() {
     () => [
       {
         id: 'All' as const,
-        label: `All (${timeFilteredActivities.length})`,
+        label: `${bi('All', 'Vse')} (${timeFilteredActivities.length})`,
         icon: <Activity className="h-3 w-3" />,
       },
       ...availableSports.map(({ category, count }) => ({
         id: category,
-        label: `${category} (${count})`,
+        label: `${sportCategoryLabel(category)} (${count})`,
         icon: <SportIcon category={category} className="h-3 w-3" />,
       })),
     ],
-    [timeFilteredActivities.length, availableSports],
+    [timeFilteredActivities.length, availableSports, bi, sportCategoryLabel],
+  )
+
+  const timeWindowOptions = useMemo(
+    () =>
+      TIME_WINDOWS.map((w) => ({
+        id: w.id,
+        label:
+          w.id === '30D'
+            ? bi('30D', '30D')
+            : w.id === '90D'
+              ? bi('90D', '90D')
+              : w.id === '1Y'
+                ? bi('1Y', '1L')
+                : bi('All', 'Vse'),
+      })),
+    [bi],
   )
 
   const scopedActivities = useMemo(() => {
@@ -214,22 +244,25 @@ export function ZonesPage() {
         <div className="space-y-1">
           <p className="metric-num text-[11px] text-faint">
             {dataSource === 'strava'
-              ? 'Live multi-sport Strava load'
-              : 'Multi-sport zone preview'}{' '}
-            &middot; HR all sports &middot; Pace runs only
+              ? bi('Live multi-sport Strava load', 'Večšportna obremenitev Strava v živo')
+              : bi('Multi-sport zone preview', 'Večšportni predogled con')}{' '}
+            &middot; {bi('HR all sports', 'Utrip za vse športe')} &middot;{' '}
+            {bi('Pace runs only', 'Tempo samo za teke')}
           </p>
           <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.035em]">
-            Heart Rate &amp; Pace Zones
+            {bi('Heart Rate & Pace Zones', 'Cone srčnega utripa in tempa')}
           </h1>
           <p className="text-sm text-muted max-w-2xl">
-            Every sport from Strava counts into your total Z1–Z5 heart-rate load while pace bands
-            stay calibrated for running.
+            {bi(
+              'Every sport from Strava counts into your total Z1–Z5 heart-rate load while pace bands stay calibrated for running.',
+              'Vsak šport s Strave se upošteva v skupni Z1–Z5 obremenitvi srčnega utripa, pasovi tempa pa ostanejo umerjeni za tek.',
+            )}
           </p>
         </div>
 
         <div className="flex flex-col sm:items-end gap-2">
           <SlidingTabs
-            options={TIME_WINDOWS.map((w) => ({ id: w.id, label: w.label }))}
+            options={timeWindowOptions}
             value={timeWindow}
             onChange={setTimeWindow}
             layoutGroupId="zones-time-window"
@@ -253,9 +286,11 @@ export function ZonesPage() {
           <div className="flex items-center justify-between">
             <h2 className="inline-flex items-center gap-2 text-lg font-bold tracking-[-0.02em]">
               <SlidersHorizontal className="h-4 w-4 text-accent" />
-              Physiology Calibration
+              {bi('Physiology Calibration', 'Fiziološka kalibracija')}
             </h2>
-            <span className="metric-num text-[11px] text-faint">Live recalculation</span>
+            <span className="metric-num text-[11px] text-faint">
+              {bi('Live recalculation', 'Sprotni izračun')}
+            </span>
           </div>
 
           <div className="grid sm:grid-cols-2 gap-4">
@@ -266,7 +301,7 @@ export function ZonesPage() {
                   className="inline-flex items-center gap-1.5 text-xs text-muted font-medium"
                 >
                   <HeartPulse className="h-3.5 w-3.5 text-accent" />
-                  Max Heart Rate
+                  {bi('Max Heart Rate', 'Maks. srčni utrip')}
                 </label>
                 <span className="metric-num text-2xl font-semibold">
                   {maxHr}
@@ -295,7 +330,7 @@ export function ZonesPage() {
                   className="inline-flex items-center gap-1.5 text-xs text-muted font-medium"
                 >
                   <Gauge className="h-3.5 w-3.5 text-muted" />
-                  Run Threshold Pace
+                  {bi('Run Threshold Pace', 'Tekaški pragovni tempo')}
                 </label>
                 <span className="metric-num text-2xl font-semibold">
                   {formatPace(thresholdPaceSec)}
@@ -320,10 +355,12 @@ export function ZonesPage() {
 
           <div className="pt-4 border-t border-rule space-y-3">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-ink">Zone Load by Sport</span>
+              <span className="font-semibold text-ink">
+                {bi('Zone Load by Sport', 'Obremenitev con po športih')}
+              </span>
               <span className="metric-num text-faint">
                 {scopedActivities.length}{' '}
-                {scopedActivities.length === 1 ? 'activity' : 'activities'}
+                {bi(scopedActivities.length === 1 ? 'activity' : 'activities', 'aktivnosti')}
               </span>
             </div>
 
@@ -334,7 +371,7 @@ export function ZonesPage() {
                   animate={{ width: `${share.pct}%` }}
                   transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
                   className={SPORT_SWATCHES[share.category]}
-                  title={`${share.category}: ${share.minutes}m (${share.pct}%)`}
+                  title={`${sportCategoryLabel(share.category)}: ${share.minutes}m (${share.pct}%)`}
                 />
               ))}
             </div>
@@ -343,7 +380,7 @@ export function ZonesPage() {
               {zoneAnalytics.sportShares.map((share) => (
                 <span key={share.category} className="inline-flex items-center gap-1.5">
                   <span className={`h-2 w-2 rounded-full ${SPORT_SWATCHES[share.category]}`} />
-                  <span className="font-medium text-ink">{share.category}</span>
+                  <span className="font-medium text-ink">{sportCategoryLabel(share.category)}</span>
                   <span className="text-faint">
                     {share.minutes}m ({share.pct}%)
                   </span>
@@ -359,10 +396,10 @@ export function ZonesPage() {
             <div className="flex items-center justify-between">
               <h2 className="inline-flex items-center gap-2 text-lg font-bold tracking-[-0.02em]">
                 <Flame className="h-4 w-4 text-accent" />
-                Intensity Balance
+                {bi('Intensity Balance', 'Ravnovesje intenzivnosti')}
               </h2>
               <span className="metric-num text-xs text-faint">
-                <AnimatedNumber value={zoneAnalytics.allMins} /> min total
+                <AnimatedNumber value={zoneAnalytics.allMins} /> {bi('min total', 'min skupaj')}
               </span>
             </div>
 
@@ -376,7 +413,7 @@ export function ZonesPage() {
                     animate={{ width: `${pct}%` }}
                     transition={{ duration: 0.45, ease: EASE_OUT_EXPO }}
                     className={zone.barClass}
-                    title={`${zone.label} ${zone.name}: ${mins} min`}
+                    title={`${zone.label} ${bi(zone.name, zone.nameSl)}: ${mins} min`}
                   />
                 )
               })}
@@ -384,13 +421,13 @@ export function ZonesPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="app-inset p-4">
-                <p className="text-xs text-muted">Low Intensity (Z1–Z2)</p>
+                <p className="text-xs text-muted">{bi('Low Intensity (Z1–Z2)', 'Nizka intenzivnost (Z1–Z2)')}</p>
                 <p className="mt-1.5 metric-num text-3xl font-semibold text-emerald-600 dark:text-emerald-400">
                   <AnimatedNumber value={zoneAnalytics.easyPct} />%
                 </p>
               </div>
               <div className="app-inset p-4">
-                <p className="text-xs text-muted">Mod–High (Z3–Z5)</p>
+                <p className="text-xs text-muted">{bi('Mod–High (Z3–Z5)', 'Zmerna–visoka (Z3–Z5)')}</p>
                 <p className="mt-1.5 metric-num text-3xl font-semibold text-accent">
                   <AnimatedNumber value={zoneAnalytics.hardPct} />%
                 </p>
@@ -399,8 +436,10 @@ export function ZonesPage() {
           </div>
 
           <p className="text-xs text-muted leading-relaxed">
-            Polarized endurance target: ~75–80% Z1–Z2 aerobic volume. Low-impact cycling, swimming,
-            and hiking build aerobic capacity without adding running impact load.
+            {bi(
+              'Polarized endurance target: ~75–80% Z1–Z2 aerobic volume. Low-impact cycling, swimming, and hiking build aerobic capacity without adding running impact load.',
+              'Polariziran vzdržljivostni cilj: ~75–80 % aerobnega volumna v Z1–Z2. Kolesarjenje, plavanje in pohodništvo krepijo aerobno zmogljivost brez dodatnih udarcev na sklepe.',
+            )}
           </p>
         </div>
       </section>
@@ -408,10 +447,10 @@ export function ZonesPage() {
       {/* 5-Zone Breakdown Card */}
       <section className="app-card overflow-hidden">
         <div className="hidden md:grid md:grid-cols-12 gap-4 px-6 py-3 border-b border-rule bg-subtle/50 font-mono text-[11px] text-faint">
-          <span className="col-span-4">Zone &amp; Physiology</span>
-          <span className="col-span-2">HR (All Sports)</span>
-          <span className="col-span-2">Run Target Pace</span>
-          <span className="col-span-4">Logged Volume</span>
+          <span className="col-span-4">{bi('Zone & Physiology', 'Cona in fiziologija')}</span>
+          <span className="col-span-2">{bi('HR (All Sports)', 'Utrip (vsi športi)')}</span>
+          <span className="col-span-2">{bi('Run Target Pace', 'Tekaški tempo')}</span>
+          <span className="col-span-4">{bi('Logged Volume', 'Zabeležen volumen')}</span>
         </div>
 
         <div className="divide-y divide-rule">
@@ -434,13 +473,15 @@ export function ZonesPage() {
                     {zone.label}
                   </span>
                   <div>
-                    <h3 className="font-semibold text-sm text-ink">{zone.name}</h3>
-                    <p className="text-xs text-muted mt-0.5 leading-relaxed">{zone.purpose}</p>
+                    <h3 className="font-semibold text-sm text-ink">{bi(zone.name, zone.nameSl)}</h3>
+                    <p className="text-xs text-muted mt-0.5 leading-relaxed">
+                      {bi(zone.purpose, zone.purposeSl)}
+                    </p>
                   </div>
                 </div>
 
                 <div className="md:col-span-2">
-                  <p className="md:hidden text-xs text-faint">HR (all sports)</p>
+                  <p className="md:hidden text-xs text-faint">{bi('HR (all sports)', 'Utrip (vsi športi)')}</p>
                   <p className="metric-num text-sm font-semibold">
                     {minHr}–{maxZoneHr}{' '}
                     <span className="text-xs font-normal text-faint">bpm</span>
@@ -448,7 +489,7 @@ export function ZonesPage() {
                 </div>
 
                 <div className="md:col-span-2">
-                  <p className="md:hidden text-xs text-faint">Run target pace</p>
+                  <p className="md:hidden text-xs text-faint">{bi('Run target pace', 'Tekaški tempo')}</p>
                   <p className="metric-num text-sm font-semibold">
                     {formatPace(fastPace)}–{formatPace(slowPace)}
                   </p>
@@ -459,7 +500,7 @@ export function ZonesPage() {
                     <span className="font-semibold text-ink">{mins} min</span>
                     <span className="text-faint">
                       {sportScope === 'All' && crossMins > 0
-                        ? `${runMins}m Run · ${crossMins}m Cross`
+                        ? `${runMins}m ${bi('Run', 'Tek')} · ${crossMins}m ${bi('Cross', 'Ostalo')}`
                         : `${sharePct}%`}
                     </span>
                   </div>

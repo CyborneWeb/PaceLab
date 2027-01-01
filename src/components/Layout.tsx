@@ -17,19 +17,13 @@ import {
   X,
 } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
+import { useLanguage } from '../context/LanguageContext'
 import { useAuth } from '../context/AuthContext'
 import { EASE_OUT_EXPO, SPRING_SNAPPY } from './MotionPrimitives'
 
-const navItems = [
-  { to: '/dashboard', label: 'Performance', icon: BarChart3 },
-  { to: '/best-efforts', label: 'Best Efforts', icon: Timer },
-  { to: '/zones', label: 'Zones', icon: HeartPulse },
-  { to: '/map-art', label: 'Route Art', icon: Map },
-  { to: '/recap', label: 'Recap', icon: Trophy },
-]
-
 export function Layout() {
   const { theme, toggleTheme } = useTheme()
+  const { lang, setLang, bi } = useLanguage()
   const location = useLocation()
   const {
     isConfigured,
@@ -43,7 +37,15 @@ export function Layout() {
   } = useAuth()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
-  const athleteName = athlete ? `${athlete.firstname} ${athlete.lastname}`.trim() : 'Athlete'
+  const navItems = [
+    { to: '/dashboard', label: bi('Performance', 'Analitika'), icon: BarChart3 },
+    { to: '/best-efforts', label: bi('Best Efforts', 'Rekordi'), icon: Timer },
+    { to: '/zones', label: bi('Zones', 'Cone'), icon: HeartPulse },
+    { to: '/map-art', label: bi('Route Art', 'Risanje poti'), icon: Map },
+    { to: '/recap', label: bi('Recap', 'Pregled'), icon: Trophy },
+  ]
+
+  const athleteName = athlete ? `${athlete.firstname} ${athlete.lastname}`.trim() : bi('Athlete', 'Športnik')
 
   return (
     <div className="min-h-screen flex flex-col bg-surface text-ink">
@@ -70,7 +72,7 @@ export function Layout() {
                         isConnected ? 'bg-emerald-500' : 'bg-accent'
                       }`}
                     />
-                    {isConnected ? 'Live' : 'Sample'}
+                    {isConnected ? bi('Live', 'V živo') : bi('Sample', 'Vzorec')}
                   </span>
                 </div>
               </Link>
@@ -113,11 +115,43 @@ export function Layout() {
 
             {/* Right Actions */}
             <div className="flex items-center gap-2">
+              {/* EN / SL Language Switcher */}
+              <div
+                role="group"
+                aria-label={bi('Language selector', 'Izbira jezika')}
+                className="inline-flex items-center p-0.5 h-9 rounded-[9px] border border-rule bg-elevated metric-num text-[11px] font-semibold"
+              >
+                <button
+                  type="button"
+                  onClick={() => setLang('en')}
+                  aria-pressed={lang === 'en'}
+                  className={`px-2 h-full rounded-[7px] transition-colors cursor-pointer ${
+                    lang === 'en' ? 'bg-ink text-surface' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  EN
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLang('sl')}
+                  aria-pressed={lang === 'sl'}
+                  className={`px-2 h-full rounded-[7px] transition-colors cursor-pointer ${
+                    lang === 'sl' ? 'bg-ink text-surface' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  SL
+                </button>
+              </div>
+
               <motion.button
                 whileTap={{ scale: 0.94 }}
                 type="button"
                 onClick={toggleTheme}
-                aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+                aria-label={
+                  theme === 'dark'
+                    ? bi('Switch to light mode', 'Preklopi na svetli način')
+                    : bi('Switch to dark mode', 'Preklopi na temni način')
+                }
                 className="h-9 w-9 rounded-[9px] border border-rule bg-elevated flex items-center justify-center text-muted hover:text-ink hover:border-rule-strong transition-colors cursor-pointer"
               >
                 <AnimatePresence mode="wait" initial={false}>
@@ -148,8 +182,8 @@ export function Layout() {
                     type="button"
                     onClick={() => void refreshRuns()}
                     disabled={isLoadingRuns}
-                    title="Sync Strava activities"
-                    aria-label="Sync Strava activities"
+                    title={bi('Sync Strava activities', 'Sinhroniziraj aktivnosti Strava')}
+                    aria-label={bi('Sync Strava activities', 'Sinhroniziraj aktivnosti Strava')}
                     className="h-9 w-9 rounded-[9px] border border-rule bg-elevated flex items-center justify-center text-muted hover:text-ink hover:border-rule-strong transition-colors cursor-pointer disabled:opacity-40"
                   >
                     <RefreshCw className={`h-3.5 w-3.5 ${isLoadingRuns ? 'animate-spin' : ''}`} />
@@ -158,8 +192,8 @@ export function Layout() {
                     whileTap={{ scale: 0.94 }}
                     type="button"
                     onClick={() => void disconnectStrava()}
-                    title="Disconnect Strava"
-                    aria-label="Disconnect Strava"
+                    title={bi('Disconnect Strava', 'Odklopi Stravo')}
+                    aria-label={bi('Disconnect Strava', 'Odklopi Stravo')}
                     className="h-9 w-9 rounded-[9px] border border-rule bg-elevated flex items-center justify-center text-muted hover:text-accent hover:border-accent/40 transition-colors cursor-pointer"
                   >
                     <LogOut className="h-3.5 w-3.5" />
@@ -174,7 +208,7 @@ export function Layout() {
                   className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-[9px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-40"
                 >
                   <Link2 className="h-3.5 w-3.5" strokeWidth={2} />
-                  Connect Strava
+                  {bi('Connect Strava', 'Poveži Stravo')}
                 </motion.button>
               )}
 
@@ -226,7 +260,7 @@ export function Layout() {
                           onClick={() => void refreshRuns()}
                           className="text-ink underline cursor-pointer"
                         >
-                          {isLoadingRuns ? 'Syncing' : 'Sync'}
+                          {isLoadingRuns ? bi('Syncing', 'Sinhroniziram') : bi('Sync', 'Osveži')}
                         </button>
                         <button
                           type="button"
@@ -236,7 +270,7 @@ export function Layout() {
                           }}
                           className="text-accent underline cursor-pointer"
                         >
-                          Disconnect
+                          {bi('Disconnect', 'Odklopi')}
                         </button>
                       </div>
                     </div>
@@ -250,7 +284,7 @@ export function Layout() {
                       disabled={!isConfigured}
                       className="w-full py-2.5 rounded-[9px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer disabled:opacity-40"
                     >
-                      Connect Strava
+                      {bi('Connect Strava', 'Poveži Stravo')}
                     </button>
                   )}
                 </div>
@@ -263,7 +297,7 @@ export function Layout() {
       {syncError && (
         <div className="border-b border-accent/30 bg-accent/10">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 text-xs font-mono text-accent">
-            Sync error: {syncError}
+            {bi('Sync error', 'Napaka sinhronizacije')}: {syncError}
           </div>
         </div>
       )}
@@ -278,35 +312,39 @@ export function Layout() {
             <div className="flex items-center gap-2.5">
               <span className="font-semibold text-sm tracking-[-0.02em]">PaceLab</span>
               <span className="metric-num text-faint">
-                &copy; {new Date().getFullYear()} &middot; Independent Strava API v3 App
+                &copy; {new Date().getFullYear()} &middot;{' '}
+                {bi('Independent Strava API v3 App', 'Neodvisna aplikacija za Strava API v3')}
               </span>
             </div>
             <p className="text-muted">
-              Not affiliated with or endorsed by Strava, Inc. Read-only activity authorization.
+              {bi(
+                'Not affiliated with or endorsed by Strava, Inc. Read-only activity authorization.',
+                'Ni povezana s Strava, Inc. niti z njene strani potrjena. Izključno bralni dostop do aktivnosti.',
+              )}
             </p>
           </div>
 
           <nav aria-label="Footer" className="flex flex-wrap gap-5 text-muted font-medium">
             <Link to="/dashboard" className="hover:text-ink transition-colors">
-              Performance
+              {bi('Performance', 'Analitika')}
             </Link>
             <Link to="/best-efforts" className="hover:text-ink transition-colors">
-              Best Efforts
+              {bi('Best Efforts', 'Rekordi')}
             </Link>
             <Link to="/zones" className="hover:text-ink transition-colors">
-              Zones
+              {bi('Zones', 'Cone')}
             </Link>
             <Link to="/map-art" className="hover:text-ink transition-colors">
-              Route Art
+              {bi('Route Art', 'Risanje poti')}
             </Link>
             <Link to="/recap" className="hover:text-ink transition-colors">
-              Recap
+              {bi('Recap', 'Pregled')}
             </Link>
             <Link to="/privacy" className="hover:text-ink transition-colors">
-              Privacy
+              {bi('Privacy', 'Zasebnost')}
             </Link>
             <Link to="/terms" className="hover:text-ink transition-colors">
-              Terms
+              {bi('Terms', 'Pogoji')}
             </Link>
           </nav>
         </div>

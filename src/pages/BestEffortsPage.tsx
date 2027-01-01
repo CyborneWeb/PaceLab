@@ -33,38 +33,35 @@ import {
   type EffortTimeframeId,
 } from '../services/bestEffortsEngine'
 import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
 
 type CategoryFilter = 'All' | EffortCategory
 type PaceUnit = 'km' | 'mi'
-
-const CATEGORY_OPTIONS: Array<{ id: CategoryFilter; label: string }> = [
-  { id: 'All', label: 'All (14)' },
-  { id: 'Speed', label: 'Speed' },
-  { id: 'Road', label: 'Road' },
-  { id: 'Endurance', label: 'Endurance' },
-]
 
 const UNIT_OPTIONS: Array<{ id: PaceUnit; label: string }> = [
   { id: 'km', label: '/km' },
   { id: 'mi', label: '/mi' },
 ]
 
-function sourceBadgeMeta(source: EffortSource): { label: string; className: string } {
+function sourceBadgeMeta(
+  source: EffortSource,
+  bi: (en: string, sl: string) => string,
+): { label: string; className: string } {
   switch (source) {
     case 'strava-pr':
       return {
-        label: 'Strava PR',
+        label: bi('Strava PR', 'Strava PR'),
         className: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-400',
       }
     case 'splits':
       return {
-        label: 'Splits',
+        label: bi('Splits', 'Vmesni časi'),
         className: 'bg-accent/12 text-accent',
       }
     case 'run-avg':
     default:
       return {
-        label: 'Run Avg',
+        label: bi('Run Avg', 'Povp. teka'),
         className: 'bg-subtle text-muted',
       }
   }
@@ -86,6 +83,40 @@ export function BestEffortsPage() {
     scanProgress,
     scanStravaBestEfforts,
   } = useAuth()
+  const { bi, distanceLabel } = useLanguage()
+
+  const categoryOptions: Array<{ id: CategoryFilter; label: string }> = useMemo(
+    () => [
+      { id: 'All', label: bi('All (14)', 'Vse (14)') },
+      { id: 'Speed', label: bi('Speed', 'Hitrost') },
+      { id: 'Road', label: bi('Road', 'Cesta') },
+      { id: 'Endurance', label: bi('Endurance', 'Vzdržljivost') },
+    ],
+    [bi],
+  )
+
+  const timeframeOptions = useMemo(
+    () =>
+      EFFORT_TIMEFRAMES.map((t) => ({
+        id: t.id,
+        label:
+          t.id === 'ALL'
+            ? bi('All Synced', 'Vsi podatki')
+            : t.id === '1Y'
+              ? bi('Past Year', 'Zadnje leto')
+              : t.id === '90D'
+                ? bi('90 Days', '90 dni')
+                : bi('30 Days', '30 dni'),
+      })),
+    [bi],
+  )
+
+  const categoryLabel = (cat: EffortCategory) =>
+    cat === 'Speed'
+      ? bi('Speed', 'Hitrost')
+      : cat === 'Road'
+        ? bi('Road', 'Cesta')
+        : bi('Endurance', 'Vzdržljivost')
 
   const [timeframeId, setTimeframeId] = useState<EffortTimeframeId>('ALL')
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('All')
@@ -128,14 +159,25 @@ export function BestEffortsPage() {
     const res = await scanStravaBestEfforts(scanCandidates)
     if (res.stoppedByRateLimit) {
       setScanNotice(
-        `Scanned ${res.scanned} runs before Strava's 15-minute API rate limit paused the batch. Results are cached locally.`,
+        bi(
+          `Scanned ${res.scanned} runs before Strava's 15-minute API rate limit paused the batch. Results are cached locally.`,
+          `Pregledanih ${res.scanned} tekov, preden je 15-minutna omejitev API-ja Strava začasno ustavila pregled. Rezultati so shranjeni lokalno.`,
+        ),
       )
     } else if (res.scanned > 0) {
       setScanNotice(
-        `Verified official Strava GPS best efforts & splits across ${res.scanned} top candidate runs.`,
+        bi(
+          `Verified official Strava GPS best efforts & splits across ${res.scanned} top candidate runs.`,
+          `Preverjeni uradni Strava GPS rekordi in vmesni časi za ${res.scanned} najboljših tekov.`,
+        ),
       )
     } else {
-      setScanNotice('All candidate runs are already scanned and cached.')
+      setScanNotice(
+        bi(
+          'All candidate runs are already scanned and cached.',
+          'Vsi ključni teki so že pregledani in shranjeni v predpomnilniku.',
+        ),
+      )
     }
   }
 
@@ -250,33 +292,39 @@ export function BestEffortsPage() {
             <span>
               {dataSource === 'strava'
                 ? isLoadingRuns
-                  ? 'Syncing Strava runs...'
-                  : `${report.analyzedRunCount} Strava runs analyzed`
-                : `${report.analyzedRunCount} sample runs analyzed`}
+                  ? bi('Syncing Strava runs...', 'Sinhroniziram teke s Strave...')
+                  : `${report.analyzedRunCount} ${bi('Strava runs analyzed', 'analiziranih tekov Strava')}`
+                : `${report.analyzedRunCount} ${bi('sample runs analyzed', 'analiziranih vzorčnih tekov')}`}
             </span>
             <span>&middot;</span>
             <span className="text-accent font-medium">
-              {report.unlockedCount} / {report.totalDistanceCount} distances unlocked
+              {report.unlockedCount} / {report.totalDistanceCount}{' '}
+              {bi('distances unlocked', 'odklenjenih razdalj')}
             </span>
             {isConnected && report.scannedOfficialCount > 0 && (
               <>
                 <span>&middot;</span>
                 <span className="text-emerald-600 dark:text-emerald-400">
-                  {report.scannedOfficialCount} official GPS PR runs cached
+                  {report.scannedOfficialCount}{' '}
+                  {bi('official GPS PR runs cached', 'uradnih GPS tekov v predpomnilniku')}
                 </span>
               </>
             )}
           </div>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.035em]">Best Efforts</h1>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.035em]">
+            {bi('Best Efforts', 'Osebni rekordi')}
+          </h1>
           <p className="text-sm text-muted max-w-2xl">
-            All-time fastest times across standard track, road, and marathon distances—analyzed from
-            your runs, contiguous km splits, and official Strava GPS best efforts.
+            {bi(
+              'All-time fastest times across standard track, road, and marathon distances—analyzed from your runs, contiguous km splits, and official Strava GPS best efforts.',
+              'Najhitrejši časi na klasičnih atletskih, cestnih in maratonskih razdaljah — izračunani iz vaših tekov, zaporednih kilometrskih vmesnih časov in uradnih Strava GPS rekordov.',
+            )}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <SlidingTabs
-            options={EFFORT_TIMEFRAMES.map((t) => ({ id: t.id, label: t.label }))}
+            options={timeframeOptions}
             value={timeframeId}
             onChange={setTimeframeId}
             layoutGroupId="best-efforts-timeframe"
@@ -302,17 +350,21 @@ export function BestEffortsPage() {
             </span>
             <div className="space-y-0.5">
               <h2 className="text-sm font-bold">
-                Upgrade to Official Strava GPS Best Efforts ({scanCandidates.length} top runs ready)
+                {bi(
+                  `Upgrade to Official Strava GPS Best Efforts (${scanCandidates.length} top runs ready)`,
+                  `Nadgradi z uradnimi Strava GPS rekordi (${scanCandidates.length} ključnih tekov pripravljenih)`,
+                )}
               </h2>
               <p className="text-xs text-muted leading-relaxed">
-                Strava&apos;s summary feed only includes full-run averages. Run a one-click deep scan
-                of your fastest &amp; longest runs to pull exact GPS-measured 400m, 1/2 mile, 1K,
-                1 Mile, 5K, 10K, Half &amp; Marathon PRs (cached locally so it only fetches once).
+                {bi(
+                  "Strava's summary feed only includes full-run averages. Run a one-click deep scan of your fastest & longest runs to pull exact GPS-measured 400m, 1/2 mile, 1K, 1 Mile, 5K, 10K, Half & Marathon PRs (cached locally so it only fetches once).",
+                  'Osnovni seznam Strave vsebuje le povprečja celotnih tekov. Z enim klikom preglejte svoje najhitrejše in najdaljše teke za natančne GPS rekorde na 400 m, 1/2 milje, 1 km, 1 miljo, 5 km, 10 km, polmaraton in maraton (shranjeno lokalno).',
+                )}
               </p>
               {scanProgress && (
                 <div className="pt-2 space-y-1 max-w-md">
                   <div className="flex justify-between metric-num text-[11px] text-accent">
-                    <span>Scanning Strava details...</span>
+                    <span>{bi('Scanning Strava details...', 'Pregledovanje podrobnosti Strava...')}</span>
                     <span>
                       {scanProgress.completed} / {scanProgress.total}
                     </span>
@@ -345,8 +397,8 @@ export function BestEffortsPage() {
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isScanningEfforts ? 'animate-spin' : ''}`} />
             {isScanningEfforts
-              ? `Scanning ${scanProgress?.completed ?? 0}/${scanProgress?.total ?? 0}`
-              : 'Deep Scan Strava PRs'}
+              ? `${bi('Scanning', 'Pregled')} ${scanProgress?.completed ?? 0}/${scanProgress?.total ?? 0}`
+              : bi('Deep Scan Strava PRs', 'Natančni pregled Strava PR')}
           </motion.button>
         </section>
       )}
@@ -359,10 +411,10 @@ export function BestEffortsPage() {
       )}
 
       {/* 4-Card PR Headline Strip */}
-      <section aria-label="Best efforts summary" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <section aria-label={bi('Best efforts summary', 'Povzetek rekordov')} className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="app-card p-5 space-y-2">
           <div className="flex items-center justify-between text-xs text-faint">
-            <span>Distances unlocked</span>
+            <span>{bi('Distances unlocked', 'Odklenjene razdalje')}</span>
             <Award className="h-4 w-4 text-accent" strokeWidth={1.8} />
           </div>
           <p className="metric-num text-3xl sm:text-4xl font-semibold tracking-[-0.03em] leading-none">
@@ -372,7 +424,7 @@ export function BestEffortsPage() {
             </span>
           </p>
           <p className="metric-num text-xs text-muted">
-            Longest run: {report.longestRunKm.toFixed(1)} km
+            {bi('Longest run', 'Najdaljši tek')}: {report.longestRunKm.toFixed(1)} km
           </p>
         </div>
 
@@ -382,7 +434,7 @@ export function BestEffortsPage() {
           className="app-card p-5 space-y-2 text-left hover:border-accent transition-colors cursor-pointer"
         >
           <div className="flex items-center justify-between text-xs text-faint">
-            <span>Best 5K</span>
+            <span>{bi('Best 5K', 'Najboljših 5 km')}</span>
             <Timer className="h-4 w-4 text-accent" strokeWidth={1.8} />
           </div>
           <p className="metric-num text-3xl sm:text-4xl font-semibold tracking-[-0.03em] leading-none text-accent">
@@ -391,7 +443,7 @@ export function BestEffortsPage() {
           <p className="metric-num text-xs text-muted truncate">
             {headlineCards.fiveK?.best
               ? `${formatUnitPace(headlineCards.fiveK.best.paceSecPerKm)} · ${headlineCards.fiveK.best.activity.date}`
-              : 'No 5K run logged'}
+              : bi('No 5K run logged', 'Ni zabeleženega 5 km teka')}
           </p>
         </button>
 
@@ -401,7 +453,7 @@ export function BestEffortsPage() {
           className="app-card p-5 space-y-2 text-left hover:border-accent transition-colors cursor-pointer"
         >
           <div className="flex items-center justify-between text-xs text-faint">
-            <span>Best 10K</span>
+            <span>{bi('Best 10K', 'Najboljših 10 km')}</span>
             <Gauge className="h-4 w-4 text-muted" strokeWidth={1.8} />
           </div>
           <p className="metric-num text-3xl sm:text-4xl font-semibold tracking-[-0.03em] leading-none">
@@ -410,7 +462,7 @@ export function BestEffortsPage() {
           <p className="metric-num text-xs text-muted truncate">
             {headlineCards.tenK?.best
               ? `${formatUnitPace(headlineCards.tenK.best.paceSecPerKm)} · ${headlineCards.tenK.best.activity.date}`
-              : 'No 10K run logged'}
+              : bi('No 10K run logged', 'Ni zabeleženega 10 km teka')}
           </p>
         </button>
 
@@ -422,7 +474,13 @@ export function BestEffortsPage() {
           className="app-card p-5 space-y-2 text-left hover:border-accent transition-colors cursor-pointer"
         >
           <div className="flex items-center justify-between text-xs text-faint">
-            <span>Best {headlineCards.enduranceHighlight?.spec.label ?? 'Half Marathon'}</span>
+            <span>
+              {bi('Best', 'Rekord')}{' '}
+              {distanceLabel(
+                headlineCards.enduranceHighlight?.spec.id ?? 'half-marathon',
+                headlineCards.enduranceHighlight?.spec.label ?? 'Half Marathon',
+              )}
+            </span>
             <Flame className="h-4 w-4 text-emerald-500" strokeWidth={1.8} />
           </div>
           <p className="metric-num text-3xl sm:text-4xl font-semibold tracking-[-0.03em] leading-none">
@@ -434,8 +492,8 @@ export function BestEffortsPage() {
             {headlineCards.enduranceHighlight?.best
               ? `${formatUnitPace(headlineCards.enduranceHighlight.best.paceSecPerKm)} · ${headlineCards.enduranceHighlight.best.activity.date}`
               : headlineCards.enduranceHighlight?.predictedTimeSec
-                ? `Est. ${formatEffortTime(headlineCards.enduranceHighlight.predictedTimeSec)}`
-                : 'No endurance run yet'}
+                ? `${bi('Est.', 'Ocena')} ${formatEffortTime(headlineCards.enduranceHighlight.predictedTimeSec)}`
+                : bi('No endurance run yet', 'Še brez dolgega teka')}
           </p>
         </button>
       </section>
@@ -446,13 +504,18 @@ export function BestEffortsPage() {
         <div className="lg:col-span-7 app-card overflow-hidden">
           <div className="p-5 border-b border-rule flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold tracking-[-0.02em]">All Standard Distances</h2>
+              <h2 className="text-lg font-bold tracking-[-0.02em]">
+                {bi('All Standard Distances', 'Vse standardne razdalje')}
+              </h2>
               <p className="text-xs text-muted mt-0.5">
-                Select any distance to inspect your Top 3 all-time runs and Riegel pace benchmark.
+                {bi(
+                  'Select any distance to inspect your Top 3 all-time runs and Riegel pace benchmark.',
+                  'Izberite razdaljo za ogled vaših 3 najhitrejših tekov in Riegelove ocene tempa.',
+                )}
               </p>
             </div>
             <SlidingTabs
-              options={CATEGORY_OPTIONS}
+              options={categoryOptions}
               value={categoryFilter}
               onChange={setCategoryFilter}
               layoutGroupId="best-efforts-category"
@@ -463,7 +526,8 @@ export function BestEffortsPage() {
           <div className="divide-y divide-rule">
             {visibleResults.map((row) => {
               const isSelected = selectedResult.spec.id === row.spec.id
-              const badge = row.best ? sourceBadgeMeta(row.best.source) : null
+              const badge = row.best ? sourceBadgeMeta(row.best.source, bi) : null
+              const locName = distanceLabel(row.spec.id, row.spec.label)
 
               return (
                 <div
@@ -491,7 +555,7 @@ export function BestEffortsPage() {
                           isSelected ? 'text-accent' : row.best ? 'text-ink' : 'text-muted'
                         }`}
                       >
-                        {row.spec.label}
+                        {locName}
                       </span>
                     </div>
                     <p className="metric-num text-[11px] text-faint mt-0.5">
@@ -522,10 +586,12 @@ export function BestEffortsPage() {
                       </>
                     ) : (
                       <>
-                        <span className="metric-num text-sm font-medium text-faint">Not logged</span>
+                        <span className="metric-num text-sm font-medium text-faint">
+                          {bi('Not logged', 'Ni zabeleženo')}
+                        </span>
                         {row.predictedTimeSec && (
                           <p className="metric-num text-[11px] text-muted mt-0.5">
-                            Est. {formatEffortTime(row.predictedTimeSec)}
+                            {bi('Est.', 'Ocena')} {formatEffortTime(row.predictedTimeSec)}
                           </p>
                         )}
                       </>
@@ -543,14 +609,14 @@ export function BestEffortsPage() {
                           <p className="metric-num text-[11px] text-faint mt-0.5">
                             {row.best.activity.date}
                             {row.qualifyingRunCount > 1
-                              ? ` · ${row.qualifyingRunCount} runs`
+                              ? ` · ${row.qualifyingRunCount} ${bi('runs', 'tekov')}`
                               : ''}
                           </p>
                         </div>
                         <Link
                           to={`/activity/${row.best.activity.id}`}
                           onClick={(e) => e.stopPropagation()}
-                          aria-label={`Open ${row.best.activity.name}`}
+                          aria-label={`${bi('Open', 'Odpri')} ${row.best.activity.name}`}
                           className="h-7 w-7 rounded-[7px] border border-rule bg-elevated hover:border-accent hover:text-accent flex items-center justify-center shrink-0 transition-colors"
                         >
                           <ArrowUpRight className="h-3.5 w-3.5" />
@@ -558,7 +624,7 @@ export function BestEffortsPage() {
                       </>
                     ) : (
                       <span className="metric-num text-[11px] text-faint">
-                        Run ≥ {(row.spec.distanceM / 1000).toFixed(1)}k
+                        {bi('Run', 'Tek')} ≥ {(row.spec.distanceM / 1000).toFixed(1)}k
                       </span>
                     )}
                   </div>
@@ -584,20 +650,21 @@ export function BestEffortsPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="metric-num text-[11px] text-accent uppercase tracking-[0.08em] font-medium">
-                      {selectedResult.spec.category} Benchmark &middot;{' '}
+                      {categoryLabel(selectedResult.spec.category)} &middot;{' '}
                       {formatDistanceSubtitle(selectedResult.spec.distanceM)}
                     </p>
                     <h2 className="text-2xl font-bold tracking-[-0.03em] mt-0.5">
-                      {selectedResult.spec.label} Best Efforts
+                      {distanceLabel(selectedResult.spec.id, selectedResult.spec.label)}{' '}
+                      {bi('Best Efforts', 'rekordi')}
                     </h2>
                   </div>
                   {selectedResult.best && (
                     <span
                       className={`metric-num text-[10px] px-2 py-1 rounded-md font-medium ${
-                        sourceBadgeMeta(selectedResult.best.source).className
+                        sourceBadgeMeta(selectedResult.best.source, bi).className
                       }`}
                     >
-                      {sourceBadgeMeta(selectedResult.best.source).label}
+                      {sourceBadgeMeta(selectedResult.best.source, bi).label}
                     </span>
                   )}
                 </div>
@@ -608,7 +675,7 @@ export function BestEffortsPage() {
                     <div className="app-inset p-4 flex items-center justify-between gap-3">
                       <div>
                         <p className="metric-num text-[10px] uppercase text-faint">
-                          All-Time Record
+                          {bi('All-Time Record', 'Osebni rekord')}
                         </p>
                         <p className="metric-num text-4xl font-bold text-accent leading-none mt-1">
                           {formatEffortTime(selectedResult.best.timeSec)}
@@ -622,7 +689,7 @@ export function BestEffortsPage() {
                         to={`/activity/${selectedResult.best.activity.id}`}
                         className="inline-flex items-center gap-1 px-3 py-2 rounded-[8px] border border-rule bg-elevated hover:border-accent hover:text-accent text-xs font-medium transition-colors shrink-0"
                       >
-                        Inspect Run
+                        {bi('Inspect Run', 'Podrobnosti')}
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </Link>
                     </div>
@@ -632,7 +699,10 @@ export function BestEffortsPage() {
                       <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-[9px] border border-rule bg-subtle/40 text-xs">
                         <span className="inline-flex items-center gap-1.5 text-muted">
                           <TrendingUp className="h-3.5 w-3.5 text-accent" />
-                          Riegel model (from {report.anchorSpecLabel})
+                          {bi(
+                            `Riegel model (from ${report.anchorSpecLabel})`,
+                            `Riegelov model (iz ${report.anchorSpecLabel})`,
+                          )}
                         </span>
                         <span className="metric-num font-semibold text-ink">
                           {formatEffortTime(selectedResult.predictedTimeSec)}
@@ -662,11 +732,17 @@ export function BestEffortsPage() {
                     <div className="space-y-2.5">
                       <div className="flex items-baseline justify-between text-xs text-faint">
                         <span className="font-medium text-muted">
-                          Top {Math.min(selectedResult.topAttempts.length, 3)} All-Time Attempts
+                          {bi(
+                            `Top ${Math.min(selectedResult.topAttempts.length, 3)} All-Time Attempts`,
+                            `Najboljši ${Math.min(selectedResult.topAttempts.length, 3)} rezultati`,
+                          )}
                         </span>
                         <span className="metric-num">
-                          {selectedResult.qualifyingRunCount} qualifying run
-                          {selectedResult.qualifyingRunCount === 1 ? '' : 's'}
+                          {selectedResult.qualifyingRunCount}{' '}
+                          {bi(
+                            selectedResult.qualifyingRunCount === 1 ? 'qualifying run' : 'qualifying runs',
+                            'ustreznih tekov',
+                          )}
                         </span>
                       </div>
 
@@ -733,14 +809,20 @@ export function BestEffortsPage() {
                     <div className="app-inset p-5 space-y-2 text-center">
                       <Clock className="h-6 w-6 text-faint mx-auto" />
                       <p className="text-sm font-semibold">
-                        No {selectedResult.spec.label} run logged yet
+                        {bi(
+                          `No ${selectedResult.spec.label} run logged yet`,
+                          `Razdalja ${distanceLabel(selectedResult.spec.id, selectedResult.spec.label)} še ni zabeležena`,
+                        )}
                       </p>
                       <p className="text-xs text-muted">
-                        Complete a run of at least{' '}
+                        {bi('Complete a run of at least ', 'Opravite tek dolg vsaj ')}
                         <strong className="text-ink">
                           {(selectedResult.spec.distanceM / 1000).toFixed(2)} km
                         </strong>{' '}
-                        to unlock this benchmark. Your longest run in this window is{' '}
+                        {bi(
+                          'to unlock this benchmark. Your longest run in this window is ',
+                          'za odklep tega rekorda. Vaš najdaljši tek v tem obdobju je ',
+                        )}
                         <strong className="text-ink">{report.longestRunKm.toFixed(1)} km</strong>.
                       </p>
                     </div>
@@ -748,7 +830,10 @@ export function BestEffortsPage() {
                     {selectedResult.predictedTimeSec && report.anchorSpecLabel && (
                       <div className="p-4 rounded-[10px] border border-rule bg-subtle/40 space-y-1.5">
                         <p className="metric-num text-[10px] uppercase text-faint">
-                          Projected Race Potential (from {report.anchorSpecLabel})
+                          {bi(
+                            `Projected Race Potential (from ${report.anchorSpecLabel})`,
+                            `Ocenjeni tekmovalni potencial (iz ${report.anchorSpecLabel})`,
+                          )}
                         </p>
                         <div className="flex items-baseline justify-between">
                           <span className="metric-num text-2xl font-bold text-ink">
@@ -759,8 +844,10 @@ export function BestEffortsPage() {
                           </span>
                         </div>
                         <p className="text-[11px] text-muted">
-                          Estimated via Peter Riegel&apos;s endurance curve assuming race-specific
-                          aerobic preparation.
+                          {bi(
+                            "Estimated via Peter Riegel's endurance curve assuming race-specific aerobic preparation.",
+                            'Ocenjeno po vzdržljivostni krivulji Petra Riegla ob predpostavki specifične priprave.',
+                          )}
                         </p>
                       </div>
                     )}
@@ -775,20 +862,23 @@ export function BestEffortsPage() {
             <div className="flex items-center justify-between gap-2">
               <div>
                 <h3 className="text-base font-bold tracking-[-0.02em]">
-                  Pace vs. Distance Curve
+                  {bi('Pace vs. Distance Curve', 'Krivulja tempa po razdaljah')}
                 </h3>
                 <p className="metric-num text-[11px] text-faint mt-0.5">
-                  Actual PR pace ({paceUnit === 'km' ? 'min/km' : 'min/mi'}) vs Riegel curve
+                  {bi(
+                    `Actual PR pace (${paceUnit === 'km' ? 'min/km' : 'min/mi'}) vs Riegel curve`,
+                    `Dejanski tempo PR (${paceUnit === 'km' ? 'min/km' : 'min/mi'}) glede na Riegelov model`,
+                  )}
                 </p>
               </div>
               <div className="flex items-center gap-3 metric-num text-[10px] text-muted">
                 <span className="inline-flex items-center gap-1">
                   <span className="h-2 w-2 rounded-full bg-accent" />
-                  Actual
+                  {bi('Actual', 'Dejansko')}
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <span className="h-0.5 w-3 border-t border-dashed border-ink/50" />
-                  Model
+                  {bi('Model', 'Model')}
                 </span>
               </div>
             </div>

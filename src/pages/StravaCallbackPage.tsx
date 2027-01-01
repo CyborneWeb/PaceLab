@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
 import { PageShell } from '../components/MotionPrimitives'
 
 export function StravaCallbackPage() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const { completeOAuthCallback, connectWithStrava } = useAuth()
+  const { bi } = useLanguage()
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading')
   const [errorMessage, setErrorMessage] = useState<string>('')
   const ranRef = useRef(false)
@@ -55,9 +57,14 @@ export function StravaCallbackPage() {
         {status === 'loading' && (
           <>
             <Loader2 className="h-8 w-8 text-accent animate-spin mx-auto" />
-            <h1 className="text-xl font-bold tracking-[-0.02em]">Connecting Strava Account</h1>
+            <h1 className="text-xl font-bold tracking-[-0.02em]">
+              {bi('Connecting Strava Account', 'Povezovanje računa Strava')}
+            </h1>
             <p className="text-sm text-muted">
-              Exchanging authorization token server-side and loading up to 1 year of activities.
+              {bi(
+                'Exchanging authorization token server-side and loading up to 1 year of activities.',
+                'Izmenjava avtorizacijskega žetona in nalaganje aktivnosti za zadnje leto.',
+              )}
             </p>
           </>
         )}
@@ -65,15 +72,21 @@ export function StravaCallbackPage() {
         {status === 'success' && (
           <>
             <CheckCircle2 className="h-8 w-8 text-emerald-500 mx-auto" />
-            <h1 className="text-xl font-bold tracking-[-0.02em]">Connected to Strava</h1>
-            <p className="text-sm text-muted">Redirecting to your PaceLab dashboard...</p>
+            <h1 className="text-xl font-bold tracking-[-0.02em]">
+              {bi('Connected to Strava', 'Povezano s Stravo')}
+            </h1>
+            <p className="text-sm text-muted">
+              {bi('Redirecting to your PaceLab dashboard...', 'Preusmerjam v PaceLab analitiko...')}
+            </p>
           </>
         )}
 
         {status === 'error' && (
           <>
             <AlertTriangle className="h-8 w-8 text-accent mx-auto" />
-            <h1 className="text-xl font-bold tracking-[-0.02em]">Authorization Incomplete</h1>
+            <h1 className="text-xl font-bold tracking-[-0.02em]">
+              {bi('Authorization Incomplete', 'Avtorizacija ni zaključena')}
+            </h1>
             <p className="text-sm text-muted leading-relaxed">{errorMessage}</p>
             <div className="pt-2 flex flex-wrap justify-center gap-2.5">
               <button
@@ -81,13 +94,13 @@ export function StravaCallbackPage() {
                 onClick={connectWithStrava}
                 className="px-4 py-2 rounded-[9px] bg-accent hover:bg-accent-hover text-white text-xs font-semibold cursor-pointer"
               >
-                Retry Login
+                {bi('Retry Login', 'Poskusi znova')}
               </button>
               <Link
                 to="/dashboard"
                 className="px-4 py-2 rounded-[9px] border border-rule bg-subtle text-xs font-semibold text-ink hover:border-ink"
               >
-                Back to Dashboard
+                {bi('Back to Dashboard', 'Nazaj na analitiko')}
               </Link>
             </div>
           </>

@@ -34,28 +34,15 @@ import {
 } from '../data/mockRuns'
 import { buildMonthlyVolumeSeries, buildWeeklyVolumeSeries } from '../services/stravaService'
 import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
 
 type RunWorkoutFilter = 'All' | Exclude<WorkoutType, 'Cross-Train'>
 type ChartRange = '8W' | '12W' | '1Y'
 
-const RUN_WORKOUT_OPTIONS: Array<{ id: RunWorkoutFilter; label: string }> = [
-  { id: 'All', label: 'All Runs' },
-  { id: 'Easy', label: 'Easy' },
-  { id: 'Tempo', label: 'Tempo' },
-  { id: 'Long', label: 'Long' },
-  { id: 'Intervals', label: 'Intervals' },
-  { id: 'Race', label: 'Race' },
-]
-
-const CHART_RANGE_OPTIONS: Array<{ id: ChartRange; label: string }> = [
-  { id: '8W', label: '8W' },
-  { id: '12W', label: '12W' },
-  { id: '1Y', label: '1Y' },
-]
-
 export function DashboardPage() {
   const navigate = useNavigate()
   const { activities, runs, weeklySeries, dataSource, isLoadingRuns } = useAuth()
+  const { bi, sportCategoryLabel, workoutTypeLabel } = useLanguage()
   const [runFilter, setRunFilter] = useState<RunWorkoutFilter>('All')
   const [chartRange, setChartRange] = useState<ChartRange>('8W')
   const [sportFeedFilter, setSportFeedFilter] = useState<'All' | SportCategory>('All')
@@ -65,6 +52,27 @@ export function DashboardPage() {
   )
   const [shareActivity, setShareActivity] = useState<ActivityItem | null>(null)
   const [hoveredWeek, setHoveredWeek] = useState<string | null>(null)
+
+  const runWorkoutOptions: Array<{ id: RunWorkoutFilter; label: string }> = useMemo(
+    () => [
+      { id: 'All', label: bi('All Runs', 'Vsi teki') },
+      { id: 'Easy', label: workoutTypeLabel('Easy') },
+      { id: 'Tempo', label: workoutTypeLabel('Tempo') },
+      { id: 'Long', label: workoutTypeLabel('Long') },
+      { id: 'Intervals', label: workoutTypeLabel('Intervals') },
+      { id: 'Race', label: workoutTypeLabel('Race') },
+    ],
+    [bi, workoutTypeLabel],
+  )
+
+  const chartRangeOptions: Array<{ id: ChartRange; label: string }> = useMemo(
+    () => [
+      { id: '8W', label: bi('8W', '8T') },
+      { id: '12W', label: bi('12W', '12T') },
+      { id: '1Y', label: bi('1Y', '1L') },
+    ],
+    [bi],
+  )
 
   const chartSeries = useMemo(() => {
     if (dataSource === 'mock' && chartRange === '8W') return weeklySeries
@@ -93,16 +101,16 @@ export function DashboardPage() {
     () => [
       {
         id: 'All' as const,
-        label: `All (${activities.length})`,
+        label: `${bi('All', 'Vse')} (${activities.length})`,
         icon: <Activity className="h-3 w-3" />,
       },
       ...availableSports.map(({ category, count }) => ({
         id: category,
-        label: `${category} (${count})`,
+        label: `${sportCategoryLabel(category)} (${count})`,
         icon: <SportIcon category={category} className="h-3 w-3" />,
       })),
     ],
-    [activities.length, availableSports],
+    [activities.length, availableSports, bi, sportCategoryLabel],
   )
 
   const filteredActivities = useMemo(() => {
@@ -203,21 +211,25 @@ export function DashboardPage() {
             <span>
               {dataSource === 'strava'
                 ? isLoadingRuns
-                  ? 'Syncing Strava archive...'
-                  : 'Strava live telemetry'
-                : 'Sample telemetry'}
+                  ? bi('Syncing Strava archive...', 'Sinhronizacija arhiva Strava...')
+                  : bi('Strava live telemetry', 'Telemetrija Strava v živo')
+                : bi('Sample telemetry', 'Vzorčna telemetrija')}
             </span>
             <span>&middot;</span>
-            <span className="text-accent font-medium">Run KPIs strictly run-only</span>
+            <span className="text-accent font-medium">
+              {bi('Run KPIs strictly run-only', 'Tekaški KPI izključno za teke')}
+            </span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.035em]">
-            Run Performance
+            {bi('Run Performance', 'Tekaška analitika')}
           </h1>
           <p className="text-sm text-muted max-w-2xl">
-            Mileage, pace, and efficiency filter to runs only; all {activities.length} multi-sport
-            sessions remain inspectable below and count toward{' '}
+            {bi(
+              `Mileage, pace, and efficiency filter to runs only; all ${activities.length} multi-sport sessions remain inspectable below and count toward `,
+              `Kilometrina, tempo in učinkovitost veljajo samo za teke; vseh ${activities.length} večšportnih aktivnosti je prikazanih spodaj in šteje v `,
+            )}
             <Link to="/zones" className="text-ink font-medium underline underline-offset-4 hover:text-accent">
-              Zone Load
+              {bi('Zone Load', 'Obremenitev con')}
             </Link>
             .
           </p>
@@ -229,10 +241,10 @@ export function DashboardPage() {
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[10px] border border-rule-strong bg-elevated hover:border-accent hover:text-accent text-xs font-semibold transition-colors"
           >
             <Trophy className="h-3.5 w-3.5 text-accent" />
-            Generate Recap
+            {bi('Generate Recap', 'Ustvari pregled')}
           </Link>
           <SlidingTabs
-            options={RUN_WORKOUT_OPTIONS}
+            options={runWorkoutOptions}
             value={runFilter}
             onChange={setRunFilter}
             layoutGroupId="dashboard-run-filter"
@@ -242,10 +254,10 @@ export function DashboardPage() {
       </header>
 
       {/* 4-Card Live Animated KPI Strip */}
-      <section aria-label="Running performance totals" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <section aria-label={bi('Running performance totals', 'Skupni tekaški podatki')} className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="app-card p-5 space-y-2">
           <div className="flex items-center justify-between text-xs text-faint">
-            <span>Running volume</span>
+            <span>{bi('Running volume', 'Tekaška razdalja')}</span>
             <Route className="h-4 w-4 text-accent" strokeWidth={1.8} />
           </div>
           <p className="metric-num text-3xl sm:text-4xl font-semibold tracking-[-0.03em] leading-none">
@@ -253,25 +265,28 @@ export function DashboardPage() {
             <span className="text-xs font-normal text-faint ml-1">km</span>
           </p>
           <p className="metric-num text-xs text-muted">
-            {filteredRuns.length} runs &middot; {allActivityTotals.totalDistanceKm.toFixed(1)} km all sports
+            {filteredRuns.length} {bi('runs', 'tekov')} &middot; {allActivityTotals.totalDistanceKm.toFixed(1)} km{' '}
+            {bi('all sports', 'vsi športi')}
           </p>
         </div>
 
         <div className="app-card p-5 space-y-2">
           <div className="flex items-center justify-between text-xs text-faint">
-            <span>Weighted run pace</span>
+            <span>{bi('Weighted run pace', 'Utežen tekaški tempo')}</span>
             <Gauge className="h-4 w-4 text-muted" strokeWidth={1.8} />
           </div>
           <p className="metric-num text-3xl sm:text-4xl font-semibold tracking-[-0.03em] leading-none">
             {formatPace(runTotals.weightedPace)}
             <span className="text-xs font-normal text-faint ml-1">/km</span>
           </p>
-          <p className="text-xs text-muted">Excludes rides, swim &amp; gym</p>
+          <p className="text-xs text-muted">
+            {bi('Excludes rides, swim & gym', 'Brez kolesa, plavanja in fitnesa')}
+          </p>
         </div>
 
         <div className="app-card p-5 space-y-2">
           <div className="flex items-center justify-between text-xs text-faint">
-            <span>Average run HR</span>
+            <span>{bi('Average run HR', 'Povp. tekaški utrip')}</span>
             <HeartPulse className="h-4 w-4 text-accent" strokeWidth={1.8} />
           </div>
           <p className="metric-num text-3xl sm:text-4xl font-semibold tracking-[-0.03em] leading-none text-accent">
@@ -279,7 +294,7 @@ export function DashboardPage() {
             <span className="text-xs font-normal text-faint ml-1">bpm</span>
           </p>
           <p className="metric-num text-xs text-muted">
-            Efficiency{' '}
+            {bi('Efficiency', 'Učinkovitost')}{' '}
             <span className="text-ink font-medium">
               {runTotals.avgEfficiency > 0 ? runTotals.avgEfficiency.toFixed(2) : '--'}
             </span>
@@ -288,7 +303,7 @@ export function DashboardPage() {
 
         <div className="app-card p-5 space-y-2">
           <div className="flex items-center justify-between text-xs text-faint">
-            <span>Run elevation gain</span>
+            <span>{bi('Run elevation gain', 'Tekaški vzpon')}</span>
             <Mountain className="h-4 w-4 text-emerald-500" strokeWidth={1.8} />
           </div>
           <p className="metric-num text-3xl sm:text-4xl font-semibold tracking-[-0.03em] leading-none">
@@ -296,7 +311,7 @@ export function DashboardPage() {
             <span className="text-xs font-normal text-faint ml-1">m</span>
           </p>
           <p className="metric-num text-xs text-muted">
-            +{crossTrainCount} cross-train in Zones
+            +{crossTrainCount} {bi('cross-train in Zones', 'drugih športov v Conah')}
           </p>
         </div>
       </section>
@@ -309,16 +324,18 @@ export function DashboardPage() {
             <div>
               <h2 className="text-lg font-bold tracking-[-0.02em]">
                 {chartRange === '1Y'
-                  ? '12-Month Running Mileage'
-                  : `${chartRange === '12W' ? '12' : '8'}-Week Running Mileage`}
+                  ? bi('12-Month Running Mileage', '12-mesečna tekaška kilometrina')
+                  : chartRange === '12W'
+                    ? bi('12-Week Running Mileage', '12-tedenska tekaška kilometrina')
+                    : bi('8-Week Running Mileage', '8-tedenska tekaška kilometrina')}
               </h2>
               <p className="metric-num text-xs text-faint mt-0.5">
-                Runs only &middot; Peak {maxWeeklyKm.toFixed(1)} km
+                {bi('Runs only', 'Samo teki')} &middot; {bi('Peak', 'Vrh')} {maxWeeklyKm.toFixed(1)} km
               </p>
             </div>
 
             <SlidingTabs
-              options={CHART_RANGE_OPTIONS}
+              options={chartRangeOptions}
               value={chartRange}
               onChange={(next) => {
                 setChartRange(next)
@@ -512,10 +529,10 @@ export function DashboardPage() {
                   <span className="font-semibold text-ink">{active.weekLabel}</span>
                   <div className="flex flex-wrap gap-5 text-muted">
                     <span>
-                      Dist <strong className="text-ink">{active.distanceKm} km</strong>
+                      {bi('Dist', 'Razdalja')} <strong className="text-ink">{active.distanceKm} km</strong>
                     </span>
                     <span>
-                      Pace <strong className="text-ink">{formatPace(active.avgPaceSec)} /km</strong>
+                      {bi('Pace', 'Tempo')} <strong className="text-ink">{formatPace(active.avgPaceSec)} /km</strong>
                     </span>
                     <span>
                       Z1–Z2{' '}
@@ -582,13 +599,13 @@ export function DashboardPage() {
                       className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] bg-accent hover:bg-accent-hover text-white text-xs font-medium transition-colors cursor-pointer"
                     >
                       <Share2 className="h-3 w-3" />
-                      Share
+                      {bi('Share', 'Deli')}
                     </motion.button>
                     <Link
                       to={`/activity/${selectedActivity.id}`}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-rule bg-subtle/60 hover:border-ink text-xs font-medium transition-colors"
                     >
-                      Open
+                      {bi('Open', 'Odpri')}
                       <ArrowUpRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>
@@ -600,7 +617,7 @@ export function DashboardPage() {
                       <div className="app-inset p-3">
                         <p className="inline-flex items-center gap-1 text-[11px] text-faint">
                           <Footprints className="h-3 w-3" />
-                          Cadence
+                          {bi('Cadence', 'Kadenca')}
                         </p>
                         <p className="mt-1 metric-num text-sm font-semibold">
                           {selectedActivity.cadenceSpm}{' '}
@@ -610,7 +627,7 @@ export function DashboardPage() {
                       <div className="app-inset p-3">
                         <p className="inline-flex items-center gap-1 text-[11px] text-faint">
                           <HeartPulse className="h-3 w-3 text-accent" />
-                          Max HR
+                          {bi('Max HR', 'Najvišji utrip')}
                         </p>
                         <p className="mt-1 metric-num text-sm font-semibold text-accent">
                           {selectedActivity.maxHr}{' '}
@@ -620,7 +637,7 @@ export function DashboardPage() {
                       <div className="app-inset p-3">
                         <p className="inline-flex items-center gap-1 text-[11px] text-faint">
                           <TrendingUp className="h-3 w-3 text-emerald-500" />
-                          Efficiency
+                          {bi('Efficiency', 'Učinkovitost')}
                         </p>
                         <p className="mt-1 metric-num text-sm font-semibold">
                           {selectedActivity.aerobicEfficiency.toFixed(2)}
@@ -630,9 +647,9 @@ export function DashboardPage() {
 
                     <div className="space-y-2.5">
                       <div className="flex items-baseline justify-between text-xs text-faint">
-                        <span>Opening km splits</span>
+                        <span>{bi('Opening km splits', 'Začetni km vmesni časi')}</span>
                         <span className="metric-num">
-                          Fastest {formatPace(fastestSplit)} /km
+                          {bi('Fastest', 'Najhitrejši')} {formatPace(fastestSplit)} /km
                         </span>
                       </div>
                       <div className="space-y-2">
@@ -690,7 +707,7 @@ export function DashboardPage() {
                       <div className="app-inset p-3">
                         <p className="inline-flex items-center gap-1 text-[11px] text-faint">
                           <Clock className="h-3 w-3" />
-                          Duration
+                          {bi('Duration', 'Trajanje')}
                         </p>
                         <p className="mt-1 metric-num text-sm font-semibold">
                           {formatDuration(selectedActivity.movingTimeSec)}
@@ -699,7 +716,7 @@ export function DashboardPage() {
                       <div className="app-inset p-3">
                         <p className="inline-flex items-center gap-1 text-[11px] text-faint">
                           <HeartPulse className="h-3 w-3 text-accent" />
-                          Avg HR
+                          {bi('Avg HR', 'Povp. utrip')}
                         </p>
                         <p className="mt-1 metric-num text-sm font-semibold text-accent">
                           {selectedActivity.avgHr} bpm
@@ -708,19 +725,19 @@ export function DashboardPage() {
                       <div className="app-inset p-3">
                         <p className="inline-flex items-center gap-1 text-[11px] text-faint">
                           <Route className="h-3 w-3" />
-                          Distance
+                          {bi('Distance', 'Razdalja')}
                         </p>
                         <p className="mt-1 metric-num text-sm font-semibold">
                           {selectedActivity.distanceKm > 0
                             ? `${selectedActivity.distanceKm.toFixed(1)} km`
-                            : 'Indoor'}
+                            : bi('Indoor', 'Notranji')}
                         </p>
                       </div>
                     </div>
 
                     <div className="space-y-2.5">
                       <div className="flex justify-between text-xs text-faint">
-                        <span>Heart-rate zone load added</span>
+                        <span>{bi('Heart-rate zone load added', 'Dodana obremenitev con utripa')}</span>
                         <span className="metric-num text-ink font-medium">
                           {selectedActivity.zones.z1 +
                             selectedActivity.zones.z2 +
@@ -733,11 +750,11 @@ export function DashboardPage() {
 
                       {(
                         [
-                          ['Z1 Recovery', selectedActivity.zones.z1, 'bg-slate-400'],
-                          ['Z2 Aerobic', selectedActivity.zones.z2, 'bg-emerald-500'],
-                          ['Z3 Tempo', selectedActivity.zones.z3, 'bg-amber-500'],
-                          ['Z4 Threshold', selectedActivity.zones.z4, 'bg-accent'],
-                          ['Z5 VO2 Max', selectedActivity.zones.z5, 'bg-rose-600'],
+                          [bi('Z1 Recovery', 'Z1 Regeneracija'), selectedActivity.zones.z1, 'bg-slate-400'],
+                          [bi('Z2 Aerobic', 'Z2 Aerobno'), selectedActivity.zones.z2, 'bg-emerald-500'],
+                          [bi('Z3 Tempo', 'Z3 Tempo'), selectedActivity.zones.z3, 'bg-amber-500'],
+                          [bi('Z4 Threshold', 'Z4 Prag'), selectedActivity.zones.z4, 'bg-accent'],
+                          [bi('Z5 VO2 Max', 'Z5 VO2 Max'), selectedActivity.zones.z5, 'bg-rose-600'],
                         ] as const
                       ).map(([label, mins, barColor], zIdx) => {
                         const totalMin = Math.max(
@@ -774,11 +791,11 @@ export function DashboardPage() {
                     </div>
 
                     <p className="text-xs text-muted leading-relaxed pt-2 border-t border-rule">
-                      Counted in{' '}
+                      {bi('Counted in ', 'Vključeno v ')}
                       <Link to="/zones" className="text-ink font-medium underline underline-offset-4 hover:text-accent">
-                        Zone Training
+                        {bi('Zone Training', 'Conah treninga')}
                       </Link>
-                      ; excluded from Running Performance totals above.
+                      {bi('; excluded from Running Performance totals above.', '; izključeno iz tekaških skupnih podatkov zgoraj.')}
                     </p>
                   </>
                 )}
@@ -794,7 +811,9 @@ export function DashboardPage() {
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
               <h2 className="text-lg font-bold tracking-[-0.02em]">
-                {dataSource === 'strava' ? 'All Strava Activities' : 'All Sample Activities'}
+                {dataSource === 'strava'
+                  ? bi('All Strava Activities', 'Vse aktivnosti Strava')
+                  : bi('All Sample Activities', 'Vse vzorčne aktivnosti')}
               </h2>
               <span className="metric-num text-[11px] px-2.5 py-0.5 rounded-full bg-subtle border border-rule text-ink font-medium">
                 {allActivityTotals.filteredDistanceKm.toFixed(1)} km &middot;{' '}
@@ -802,7 +821,10 @@ export function DashboardPage() {
               </span>
             </div>
             <p className="text-xs text-muted mt-0.5">
-              Click a row to inspect above, or open full telemetry &amp; share studio.
+              {bi(
+                'Click a row to inspect above, or open full telemetry & share studio.',
+                'Kliknite vrstico za predogled zgoraj ali odprite podrobno telemetrijo in studio za deljenje.',
+              )}
             </p>
           </div>
 
@@ -819,14 +841,14 @@ export function DashboardPage() {
           <table className="w-full text-left text-sm">
             <thead className="border-b border-rule bg-subtle/50 font-mono text-[11px] text-faint">
               <tr>
-                <th className="py-3 pl-5 pr-4 font-medium">Activity</th>
-                <th className="px-4 py-3 font-medium">Sport</th>
-                <th className="px-4 py-3 font-medium text-right">Distance</th>
-                <th className="px-4 py-3 font-medium text-right">Duration</th>
-                <th className="px-4 py-3 font-medium text-right">Pace / Speed</th>
-                <th className="px-4 py-3 font-medium text-right">Avg HR</th>
-                <th className="px-4 py-3 font-medium text-right">Scope</th>
-                <th className="pl-4 pr-5 py-3 font-medium text-right">Actions</th>
+                <th className="py-3 pl-5 pr-4 font-medium">{bi('Activity', 'Aktivnost')}</th>
+                <th className="px-4 py-3 font-medium">{bi('Sport', 'Šport')}</th>
+                <th className="px-4 py-3 font-medium text-right">{bi('Distance', 'Razdalja')}</th>
+                <th className="px-4 py-3 font-medium text-right">{bi('Duration', 'Trajanje')}</th>
+                <th className="px-4 py-3 font-medium text-right">{bi('Pace / Speed', 'Tempo / Hitrost')}</th>
+                <th className="px-4 py-3 font-medium text-right">{bi('Avg HR', 'Povp. utrip')}</th>
+                <th className="px-4 py-3 font-medium text-right">{bi('Scope', 'Obseg')}</th>
+                <th className="pl-4 pr-5 py-3 font-medium text-right">{bi('Actions', 'Dejanja')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-rule">
@@ -879,7 +901,7 @@ export function DashboardPage() {
                       )}
                     </td>
                     <td className="px-4 py-3.5 text-right metric-num text-[11px] text-faint">
-                      {act.isRun ? 'Run KPIs + Zones' : 'Zones only'}
+                      {act.isRun ? bi('Run KPIs + Zones', 'Tek + Cone') : bi('Zones only', 'Samo Cone')}
                     </td>
                     <td className="pl-4 pr-5 py-3.5 text-right">
                       <div className="inline-flex items-center gap-2">
@@ -891,8 +913,8 @@ export function DashboardPage() {
                             e.stopPropagation()
                             setShareActivity(act)
                           }}
-                          title="Customize and share"
-                          aria-label={`Share ${act.name}`}
+                          title={bi('Customize and share', 'Prilagodi in deli')}
+                          aria-label={`${bi('Share', 'Deli')} ${act.name}`}
                           className="p-1.5 rounded-[7px] border border-rule bg-elevated text-muted hover:text-accent hover:border-accent/40 transition-colors cursor-pointer"
                         >
                           <Share2 className="h-3.5 w-3.5" />
@@ -902,7 +924,7 @@ export function DashboardPage() {
                           onClick={(e) => e.stopPropagation()}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] border border-rule bg-elevated text-xs font-medium text-ink hover:border-ink transition-colors"
                         >
-                          Open
+                          {bi('Open', 'Odpri')}
                           <ArrowUpRight className="h-3 w-3" />
                         </Link>
                       </div>
@@ -917,14 +939,19 @@ export function DashboardPage() {
         {filteredActivities.length > 20 && (
           <div className="px-5 py-3.5 border-t border-rule flex items-center justify-between metric-num text-xs text-muted">
             <span>
-              Showing {visibleActivities.length} of {filteredActivities.length} activities
+              {bi(
+                `Showing ${visibleActivities.length} of ${filteredActivities.length} activities`,
+                `Prikazanih ${visibleActivities.length} od ${filteredActivities.length} aktivnosti`,
+              )}
             </span>
             <button
               type="button"
               onClick={() => setShowAllActivities((prev) => !prev)}
               className="text-accent hover:underline font-semibold cursor-pointer"
             >
-              {showAllActivities ? 'Show recent 20' : `Show all ${filteredActivities.length}`}
+              {showAllActivities
+                ? bi('Show recent 20', 'Prikaži zadnjih 20')
+                : bi(`Show all ${filteredActivities.length}`, `Prikaži vseh ${filteredActivities.length}`)}
             </button>
           </div>
         )}

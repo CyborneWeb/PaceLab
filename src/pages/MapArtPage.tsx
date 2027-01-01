@@ -31,12 +31,14 @@ import {
   type LatLngTuple,
   type MatchedRouteResult,
 } from '../services/mapArtEngine'
+import { useLanguage } from '../context/LanguageContext'
 
 type StudioMode = 'preset' | 'freehand'
 
 const OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 
 export function MapArtPage() {
+  const { bi } = useLanguage()
   const [mode, setMode] = useState<StudioMode>('preset')
   const [selectedCityName, setSelectedCityName] = useState<string>('Ljubljana')
   const [shapeCenter, setShapeCenter] = useState<LatLngTuple>(CITY_PRESETS[0].center)
@@ -322,12 +324,19 @@ export function MapArtPage() {
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-1">
           <p className="metric-num text-[11px] text-faint">
-            OpenStreetMap foot routing &middot; Watch-ready GPX 1.1 export
+            {bi(
+              'OpenStreetMap foot routing · Watch-ready GPX 1.1 export',
+              'OpenStreetMap peš poti · Izvoz GPX 1.1 za športne ure',
+            )}
           </p>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.035em]">Route Art Studio</h1>
+          <h1 className="text-3xl sm:text-4xl font-bold tracking-[-0.035em]">
+            {bi('Route Art Studio', 'Studio za risanje poti')}
+          </h1>
           <p className="text-sm text-muted max-w-2xl">
-            Drop a preset shape or draw freehand over any city street grid—PaceLab snaps it to the
-            closest runnable footpaths.
+            {bi(
+              'Drop a preset shape or draw freehand over any city street grid—PaceLab snaps it to the closest runnable footpaths.',
+              'Postavite izbrano obliko ali narišite prostoročno na katerikoli zemljevid mesta — PaceLab jo pripne na najbližje tekaške ulice in poti.',
+            )}
           </p>
         </div>
 
@@ -344,7 +353,9 @@ export function MapArtPage() {
             ) : (
               <Wand2 className="h-3.5 w-3.5" />
             )}
-            {isMatching ? 'Matching streets...' : 'Match to Roads'}
+            {isMatching
+              ? bi('Matching streets...', 'Usklajevanje z ulicami...')
+              : bi('Match to Roads', 'Pripni na ceste')}
           </motion.button>
 
           <motion.button
@@ -355,7 +366,7 @@ export function MapArtPage() {
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[10px] border border-rule-strong bg-elevated hover:border-ink text-xs font-semibold text-ink transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
           >
             <Download className="h-3.5 w-3.5 text-accent" />
-            Export GPX
+            {bi('Export GPX', 'Izvozi GPX')}
           </motion.button>
         </div>
       </header>
@@ -368,21 +379,21 @@ export function MapArtPage() {
           <div className="app-card p-5 space-y-3.5">
             <h2 className="inline-flex items-center gap-2 text-sm font-bold">
               <MapPin className="h-4 w-4 text-accent" />
-              Location
+              {bi('Location', 'Lokacija')}
             </h2>
             <form onSubmit={handleCitySearch} className="flex gap-1.5">
               <input
                 type="text"
                 value={cityQuery}
                 onChange={(e) => setCityQuery(e.target.value)}
-                placeholder="Search any city or area..."
+                placeholder={bi('Search any city or area...', 'Išči mesto ali območje...')}
                 className="flex-1 min-w-0 px-3 py-2 rounded-[8px] text-xs bg-subtle border border-rule text-ink placeholder:text-faint focus:outline-none focus:border-ink"
               />
               <button
                 type="submit"
                 disabled={searchingCity}
                 className="px-3 rounded-[8px] bg-ink text-surface hover:bg-accent transition-colors cursor-pointer"
-                aria-label="Search city"
+                aria-label={bi('Search city', 'Išči mesto')}
               >
                 {searchingCity ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -432,12 +443,12 @@ export function MapArtPage() {
             <div className="flex items-center justify-between gap-2">
               <h2 className="inline-flex items-center gap-2 text-sm font-bold">
                 <Shapes className="h-4 w-4 text-muted" />
-                Shape Input
+                {bi('Shape Input', 'Izbira oblike')}
               </h2>
               <SlidingTabs
                 options={[
-                  { id: 'preset' as const, label: 'Presets' },
-                  { id: 'freehand' as const, label: 'Draw' },
+                  { id: 'preset' as const, label: bi('Presets', 'Oblike') },
+                  { id: 'freehand' as const, label: bi('Draw', 'Riši') },
                 ]}
                 value={mode}
                 onChange={(next) => {
@@ -468,15 +479,24 @@ export function MapArtPage() {
                   ))}
                 </div>
                 <p className="text-xs text-muted">
-                  Click anywhere on the map to reposition, then press Match to Roads.
+                  {bi(
+                    'Click anywhere on the map to reposition, then press Match to Roads.',
+                    'Kliknite kjerkoli na zemljevidu za premik, nato pritisnite Pripni na ceste.',
+                  )}
                 </p>
               </>
             ) : (
               <div className="space-y-3">
                 <p className="text-xs text-muted leading-relaxed">
                   {isDrawingActive
-                    ? 'Click and drag directly across the map streets to draw your shape.'
-                    : 'Sketch captured. Press Match to Roads or redraw.'}
+                    ? bi(
+                        'Click and drag directly across the map streets to draw your shape.',
+                        'Kliknite in povlecite neposredno po ulicah zemljevida, da narišete obliko.',
+                      )
+                    : bi(
+                        'Sketch captured. Press Match to Roads or redraw.',
+                        'Skica je zajeta. Pritisnite Pripni na ceste ali narišite znova.',
+                      )}
                 </p>
                 <div className="flex gap-2">
                   <button
@@ -489,7 +509,7 @@ export function MapArtPage() {
                     }`}
                   >
                     <Pencil className="h-3.5 w-3.5" />
-                    {isDrawingActive ? 'Drawing...' : 'Redraw'}
+                    {isDrawingActive ? bi('Drawing...', 'Risanje...') : bi('Redraw', 'Nariši znova')}
                   </button>
                   <button
                     type="button"
@@ -499,8 +519,8 @@ export function MapArtPage() {
                       setIsDrawingActive(true)
                     }}
                     className="px-3 py-2 rounded-[8px] border border-rule bg-subtle text-muted hover:text-accent hover:border-accent/40 cursor-pointer"
-                    title="Clear sketch"
-                    aria-label="Clear sketch"
+                    title={bi('Clear sketch', 'Počisti skico')}
+                    aria-label={bi('Clear sketch', 'Počisti skico')}
                   >
                     <Eraser className="h-3.5 w-3.5" />
                   </button>
@@ -514,7 +534,7 @@ export function MapArtPage() {
             <div className="flex items-center justify-between">
               <h2 className="inline-flex items-center gap-2 text-sm font-bold">
                 <SlidersHorizontal className="h-4 w-4 text-muted" />
-                Fit &amp; Detail
+                {bi('Fit & Detail', 'Velikost in natančnost')}
               </h2>
               {mode === 'preset' && (
                 <button
@@ -523,7 +543,7 @@ export function MapArtPage() {
                   className="inline-flex items-center gap-1 metric-num text-[11px] text-accent hover:underline cursor-pointer"
                 >
                   <Crosshair className="h-3 w-3" />
-                  Center view
+                  {bi('Center view', 'Sredina pogleda')}
                 </button>
               )}
             </div>
@@ -532,7 +552,7 @@ export function MapArtPage() {
               <>
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-xs">
-                    <span className="text-muted">Radius</span>
+                    <span className="text-muted">{bi('Radius', 'Polmer')}</span>
                     <span className="metric-num font-semibold">{radiusKm.toFixed(1)} km</span>
                   </div>
                   <input
@@ -548,7 +568,7 @@ export function MapArtPage() {
 
                 <div className="space-y-1.5">
                   <div className="flex justify-between text-xs">
-                    <span className="text-muted">Rotation</span>
+                    <span className="text-muted">{bi('Rotation', 'Zasuk')}</span>
                     <span className="metric-num font-semibold">{rotationDeg}&deg;</span>
                   </div>
                   <input
@@ -566,7 +586,7 @@ export function MapArtPage() {
 
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs">
-                <span className="text-muted">Street anchors</span>
+                <span className="text-muted">{bi('Street anchors', 'Cestna sidra')}</span>
                 <span className="metric-num font-semibold">{waypointDensity} pts</span>
               </div>
               <input
@@ -590,7 +610,9 @@ export function MapArtPage() {
               ) : (
                 <Eye className="h-3.5 w-3.5" />
               )}
-              {showTargetOverlay ? 'Hide blueprint outline' : 'Show blueprint outline'}
+              {showTargetOverlay
+                ? bi('Hide blueprint outline', 'Skrij osnutek oblike')
+                : bi('Show blueprint outline', 'Prikaži osnutek oblike')}
             </button>
           </div>
         </aside>
@@ -601,7 +623,7 @@ export function MapArtPage() {
             <div className="app-card p-4">
               <p className="inline-flex items-center gap-1.5 text-xs text-faint">
                 <Target className="h-3.5 w-3.5 text-emerald-500" />
-                Shape match
+                {bi('Shape match', 'Ujemanje oblike')}
               </p>
               <p className="mt-1.5 metric-num text-2xl sm:text-3xl font-semibold text-emerald-600 dark:text-emerald-400">
                 {matchedRoute ? (
@@ -616,7 +638,7 @@ export function MapArtPage() {
             <div className="app-card p-4">
               <p className="inline-flex items-center gap-1.5 text-xs text-faint">
                 <Route className="h-3.5 w-3.5" />
-                Street distance
+                {bi('Street distance', 'Dolžina po ulicah')}
               </p>
               <p className="mt-1.5 metric-num text-2xl sm:text-3xl font-semibold">
                 {matchedRoute ? (
@@ -632,7 +654,7 @@ export function MapArtPage() {
             <div className="app-card p-4">
               <p className="inline-flex items-center gap-1.5 text-xs text-faint">
                 <Clock className="h-3.5 w-3.5 text-accent" />
-                Est. run time
+                {bi('Est. run time', 'Ocenjen čas teka')}
               </p>
               <p className="mt-1.5 metric-num text-2xl sm:text-3xl font-semibold text-accent">
                 {matchedRoute ? (
@@ -659,11 +681,11 @@ export function MapArtPage() {
             <div className="absolute bottom-3 left-3 z-[400] flex flex-wrap items-center gap-3.5 px-3.5 py-2 rounded-[9px] bg-elevated/95 backdrop-blur-sm border border-rule font-mono text-[11px]">
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-0.5 w-4 border-t-2 border-dashed border-blue-500" />
-                Blueprint
+                {bi('Blueprint', 'Osnutek')}
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="h-1 w-4 rounded-full bg-accent" />
-                Matched streets
+                {bi('Matched streets', 'Usklajene ulice')}
               </span>
               {matchedRoute && (
                 <span className="hidden sm:inline text-faint">{matchedRoute.routerUsed}</span>

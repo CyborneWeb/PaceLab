@@ -22,9 +22,11 @@ import {
 import { formatPace } from '../data/mockRuns'
 import { CITY_PRESETS, SHAPE_PRESETS } from '../services/mapArtEngine'
 import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
 
 export function LandingPage() {
   const { runs, activities, weeklySeries, isConnected, isConfigured, connectWithStrava } = useAuth()
+  const { bi } = useLanguage()
   const [traceKey, setTraceKey] = useState(0)
   const featuredRun = runs[0] ?? activities[0]
 
@@ -70,19 +72,25 @@ export function LandingPage() {
             className="space-y-5"
           >
             <p className="metric-num text-xs uppercase tracking-[0.12em] text-muted">
-              Running Telemetry &middot; Multi-Sport Zones &middot; Route Art
+              {bi(
+                'Running Telemetry · Multi-Sport Zones · Route Art',
+                'Tekaška telemetrija · Večšportne cone · GPS umetnost',
+              )}
             </p>
 
             <h1 className="text-4xl sm:text-6xl lg:text-[66px] font-bold tracking-[-0.045em] leading-[0.98] text-ink">
-              Measure the runs.
+              {bi('Measure the runs.', 'Izmeri vsak tek.')}
               <br />
-              Count <span className="text-accent">every</span> session.
+              {bi('Count ', 'Upoštevaj ')}
+              <span className="text-accent">{bi('every', 'vsak')}</span>
+              {bi(' session.', ' trening.')}
             </h1>
 
             <p className="text-base sm:text-lg text-muted max-w-xl leading-relaxed">
-              PaceLab connects to Strava to keep your running pace, splits, and weekly mileage
-              strictly run-only—while factoring cycling, swimming, hiking, and strength into your
-              five-zone heart-rate load.
+              {bi(
+                'PaceLab connects to Strava to keep your running pace, splits, and weekly mileage strictly run-only—while factoring cycling, swimming, hiking, and strength into your five-zone heart-rate load.',
+                'PaceLab se poveže s Stravo ter loči tekaški tempo, kilometre in rekorde izključno na teke — medtem ko kolesarjenje, plavanje, pohodništvo in moč vključi v pet-consko obremenitev srčnega utripa.',
+              )}
             </p>
           </motion.div>
 
@@ -100,7 +108,7 @@ export function LandingPage() {
                 onClick={connectWithStrava}
                 className="inline-flex items-center gap-2.5 px-5 py-3 rounded-[10px] bg-accent hover:bg-accent-hover text-white text-sm font-semibold transition-colors cursor-pointer"
               >
-                Connect with Strava
+                {bi('Connect with Strava', 'Poveži se s Stravo')}
                 <ArrowRight className="h-4 w-4" />
               </motion.button>
             ) : (
@@ -108,7 +116,7 @@ export function LandingPage() {
                 to="/dashboard"
                 className="inline-flex items-center gap-2.5 px-5 py-3 rounded-[10px] bg-accent hover:bg-accent-hover text-white text-sm font-semibold transition-colors"
               >
-                Open Performance Dashboard
+                {bi('Open Performance Dashboard', 'Odpri tekaško analitiko')}
                 <ArrowRight className="h-4 w-4" />
               </Link>
             )}
@@ -117,7 +125,9 @@ export function LandingPage() {
               to={isConnected ? '/map-art' : '/dashboard'}
               className="inline-flex items-center gap-2 px-5 py-3 rounded-[10px] border border-rule-strong bg-elevated hover:border-ink text-sm font-semibold text-ink transition-colors"
             >
-              {isConnected ? 'Launch Route Art Studio' : 'Explore Sample Data'}
+              {isConnected
+                ? bi('Launch Route Art Studio', 'Odpri studio za risanje poti')
+                : bi('Explore Sample Data', 'Razišči vzorčne podatke')}
               <ArrowUpRight className="h-4 w-4 text-muted" />
             </Link>
           </motion.div>
@@ -131,23 +141,23 @@ export function LandingPage() {
             <div className="space-y-0.5">
               <p className="inline-flex items-center gap-1.5 text-faint">
                 <Footprints className="h-3.5 w-3.5 text-accent" />
-                Run KPIs
+                {bi('Run KPIs', 'Tekaški KPI')}
               </p>
-              <p className="font-semibold text-ink">Runs only</p>
+              <p className="font-semibold text-ink">{bi('Runs only', 'Samo teki')}</p>
             </div>
             <div className="space-y-0.5">
               <p className="inline-flex items-center gap-1.5 text-faint">
                 <HeartPulse className="h-3.5 w-3.5 text-emerald-500" />
-                Zone Load
+                {bi('Zone Load', 'Obremenitev con')}
               </p>
-              <p className="font-semibold text-ink">All Strava sports</p>
+              <p className="font-semibold text-ink">{bi('All Strava sports', 'Vsi športi Strave')}</p>
             </div>
             <div className="space-y-0.5">
               <p className="inline-flex items-center gap-1.5 text-faint">
                 <ShieldCheck className="h-3.5 w-3.5 text-muted" />
                 OAuth 2.0
               </p>
-              <p className="font-semibold text-ink">Read-only access</p>
+              <p className="font-semibold text-ink">{bi('Read-only access', 'Samo bralni dostop')}</p>
             </div>
           </motion.div>
         </div>
@@ -164,15 +174,15 @@ export function LandingPage() {
             <div className="px-4 py-3 border-b border-rule flex items-center justify-between text-xs">
               <span className="inline-flex items-center gap-2 font-medium text-ink">
                 <SportIcon category={featuredRun.sportCategory} className="h-3.5 w-3.5 text-accent" />
-                {isConnected ? 'Latest Run' : 'Sample Trace'}
+                {isConnected ? bi('Latest Run', 'Zadnji tek') : bi('Sample Trace', 'Vzorčna sled')}
               </span>
               <div className="flex items-center gap-2.5">
                 <span className="metric-num text-[11px] text-faint">{featuredRun.date}</span>
                 <button
                   type="button"
                   onClick={() => setTraceKey((k) => k + 1)}
-                  title="Replay route trace animation"
-                  aria-label="Replay route trace animation"
+                  title={bi('Replay route trace animation', 'Ponovi animacijo poti')}
+                  aria-label={bi('Replay route trace animation', 'Ponovi animacijo poti')}
                   className="p-1 rounded-md text-faint hover:text-ink hover:bg-subtle transition-colors cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
@@ -275,21 +285,21 @@ export function LandingPage() {
             <div className="p-4 space-y-4">
               <div className="grid grid-cols-3 gap-2">
                 <div className="app-inset p-3">
-                  <p className="text-[11px] text-faint">Distance</p>
+                  <p className="text-[11px] text-faint">{bi('Distance', 'Razdalja')}</p>
                   <p className="mt-0.5 metric-num text-lg font-semibold text-ink">
                     {featuredRun.distanceKm}
                     <span className="text-[11px] text-faint font-normal ml-0.5">km</span>
                   </p>
                 </div>
                 <div className="app-inset p-3">
-                  <p className="text-[11px] text-faint">Avg Pace</p>
+                  <p className="text-[11px] text-faint">{bi('Avg Pace', 'Povp. tempo')}</p>
                   <p className="mt-0.5 metric-num text-lg font-semibold text-ink">
                     {formatPace(featuredRun.avgPaceSecPerKm)}
                     <span className="text-[11px] text-faint font-normal ml-0.5">/km</span>
                   </p>
                 </div>
                 <div className="app-inset p-3">
-                  <p className="text-[11px] text-faint">Avg HR</p>
+                  <p className="text-[11px] text-faint">{bi('Avg HR', 'Povp. utrip')}</p>
                   <p className="mt-0.5 metric-num text-lg font-semibold text-accent">
                     {featuredRun.avgHr}
                     <span className="text-[11px] text-faint font-normal ml-0.5">bpm</span>
@@ -299,9 +309,9 @@ export function LandingPage() {
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted">HR Zones (Z1–Z5)</span>
+                  <span className="text-muted">{bi('HR Zones (Z1–Z5)', 'Cone utripa (Z1–Z5)')}</span>
                   <span className="metric-num font-medium text-emerald-600 dark:text-emerald-400">
-                    {aerobicPct}% aerobic
+                    {aerobicPct}% {bi('aerobic', 'aerobno')}
                   </span>
                 </div>
                 <div className="h-2 w-full rounded-full overflow-hidden flex bg-subtle">
@@ -347,14 +357,19 @@ export function LandingPage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
             <p className="metric-num text-[11px] uppercase tracking-[0.12em] text-faint">
-              Three Workspaces
+              {bi('Three Workspaces', 'Trije delovni prostori')}
             </p>
             <h2 className="mt-1 text-2xl sm:text-3xl font-bold tracking-[-0.03em]">
-              Built around how endurance athletes actually train.
+              {bi(
+                'Built around how endurance athletes actually train.',
+                'Zasnovano tako, kot vzdržljivostni športniki dejansko trenirajo.',
+              )}
             </h2>
           </div>
           <span className="metric-num text-xs text-muted">
-            {isConnected ? 'Synced from Strava' : 'Interactive sample preview'}
+            {isConnected
+              ? bi('Synced from Strava', 'Sinhronizirano s Strave')
+              : bi('Interactive sample preview', 'Interaktivni vzorčni predogled')}
           </span>
         </div>
 
@@ -370,14 +385,18 @@ export function LandingPage() {
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 metric-num text-[11px] text-accent font-medium">
                     <BarChart3 className="h-3.5 w-3.5" />
-                    RUNS ONLY KPIs
+                    {bi('RUNS ONLY KPIs', 'SAMO TEKAŠKI KPI')}
                   </span>
                   <ArrowUpRight className="h-4 w-4 text-faint group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                 </div>
-                <h3 className="text-xl font-bold tracking-[-0.025em]">Performance Ledger</h3>
+                <h3 className="text-xl font-bold tracking-[-0.025em]">
+                  {bi('Performance Ledger', 'Tekaška analitika')}
+                </h3>
                 <p className="text-sm text-muted leading-relaxed">
-                  8-week, 12-week, and 1-year running mileage, weighted pace, and km splits—isolated
-                  from rides and gym sessions—plus an animated Share Studio.
+                  {bi(
+                    '8-week, 12-week, and 1-year running mileage, weighted pace, and km splits—isolated from rides and gym sessions—plus an animated Share Studio.',
+                    '8-tedenska, 12-tedenska in 1-letna tekaška kilometrina, utežen tempo in kilometrski vmesni časi — ločeno od kolesarjenja in fitnesa — skupaj z animiranim studiom za deljenje.',
+                  )}
                 </p>
               </div>
 
@@ -434,7 +453,9 @@ export function LandingPage() {
                 </div>
                 <div className="flex items-baseline justify-between text-xs metric-num">
                   <span className="font-semibold text-ink">{summary.totalRunKm} km</span>
-                  <span className="text-faint">{summary.runCount} runs tracked</span>
+                  <span className="text-faint">
+                    {summary.runCount} {bi('runs tracked', 'zabeleženih tekov')}
+                  </span>
                 </div>
               </div>
             </Link>
@@ -451,14 +472,18 @@ export function LandingPage() {
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 metric-num text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
                     <HeartPulse className="h-3.5 w-3.5" />
-                    ALL STRAVA SPORTS
+                    {bi('ALL STRAVA SPORTS', 'VSI ŠPORTI STRAVE')}
                   </span>
                   <ArrowUpRight className="h-4 w-4 text-faint group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                 </div>
-                <h3 className="text-xl font-bold tracking-[-0.025em]">Zone Calibration</h3>
+                <h3 className="text-xl font-bold tracking-[-0.025em]">
+                  {bi('Zone Calibration', 'Kalibracija con')}
+                </h3>
                 <p className="text-sm text-muted leading-relaxed">
-                  Every ride, swim, hike, and gym workout counts toward your Z1–Z5 aerobic load,
-                  while pace zones stay calibrated for running.
+                  {bi(
+                    'Every ride, swim, hike, and gym workout counts toward your Z1–Z5 aerobic load, while pace zones stay calibrated for running.',
+                    'Vsaka vožnja s kolesom, plavanje, pohod in fitnes šteje v vašo aerobno obremenitev Z1–Z5, medtem ko pasovi tempa ostanejo umerjeni za tek.',
+                  )}
                 </p>
               </div>
 
@@ -484,7 +509,9 @@ export function LandingPage() {
                   <span className="font-semibold text-emerald-600 dark:text-emerald-400">
                     {summary.lowIntensityPct}% Z1–Z2
                   </span>
-                  <span className="text-faint">{summary.activityCount} multi-sport logs</span>
+                  <span className="text-faint">
+                    {summary.activityCount} {bi('multi-sport logs', 'večšportnih vnosov')}
+                  </span>
                 </div>
               </div>
             </Link>
@@ -501,13 +528,18 @@ export function LandingPage() {
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 metric-num text-[11px] text-muted font-medium">
                     <Map className="h-3.5 w-3.5" />
-                    OSM FOOT ROUTER
+                    {bi('OSM FOOT ROUTER', 'OSM PEŠ POTI')}
                   </span>
                   <ArrowUpRight className="h-4 w-4 text-faint group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                 </div>
-                <h3 className="text-xl font-bold tracking-[-0.025em]">Route Art</h3>
+                <h3 className="text-xl font-bold tracking-[-0.025em]">
+                  {bi('Route Art', 'Risanje poti')}
+                </h3>
                 <p className="text-sm text-muted leading-relaxed">
-                  Drop a shape or sketch onto any city map—snap it to real streets and export GPX.
+                  {bi(
+                    'Drop a shape or sketch onto any city map—snap it to real streets and export GPX.',
+                    'Postavite obliko ali skico na zemljevid kateregakoli mesta — pripnite jo na prave ulice in izvozite GPX.',
+                  )}
                 </p>
               </div>
 
@@ -538,8 +570,12 @@ export function LandingPage() {
                   </svg>
                 </div>
                 <div className="flex items-baseline justify-between text-xs metric-num">
-                  <span className="font-semibold text-ink">{SHAPE_PRESETS.length} shapes</span>
-                  <span className="text-faint">{CITY_PRESETS.length}+ cities</span>
+                  <span className="font-semibold text-ink">
+                    {SHAPE_PRESETS.length} {bi('shapes', 'oblik')}
+                  </span>
+                  <span className="text-faint">
+                    {CITY_PRESETS.length}+ {bi('cities', 'mest')}
+                  </span>
                 </div>
               </div>
             </Link>
@@ -552,11 +588,13 @@ export function LandingPage() {
         <section className="app-card p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1.5 max-w-2xl">
             <h2 className="text-lg font-bold tracking-[-0.02em]">
-              Built cleanly on Strava API v3
+              {bi('Built cleanly on Strava API v3', 'Čista integracija s Strava API v3')}
             </h2>
             <p className="text-sm text-muted leading-relaxed">
-              OAuth client secrets stay strictly server-side, access tokens can be revoked in one
-              click from the navigation bar, and your activity data is never shared or resold.
+              {bi(
+                'OAuth client secrets stay strictly server-side, access tokens can be revoked in one click from the navigation bar, and your activity data is never shared or resold.',
+                'OAuth ključi ostajajo izključno na strežniku, žetone za dostop lahko prekličete z enim klikom v zgornji vrstici, vaši podatki o aktivnostih pa se nikoli ne delijo ali prodajajo.',
+              )}
             </p>
           </div>
           <div className="flex items-center gap-4 text-xs font-mono shrink-0">
@@ -564,13 +602,13 @@ export function LandingPage() {
               to="/privacy"
               className="px-3.5 py-2 rounded-[8px] border border-rule hover:border-ink text-ink transition-colors"
             >
-              Privacy Policy
+              {bi('Privacy Policy', 'Politika zasebnosti')}
             </Link>
             <Link
               to="/terms"
               className="px-3.5 py-2 rounded-[8px] border border-rule hover:border-ink text-ink transition-colors"
             >
-              Terms
+              {bi('Terms', 'Pogoji')}
             </Link>
           </div>
         </section>
