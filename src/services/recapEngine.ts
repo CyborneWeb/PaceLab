@@ -117,8 +117,8 @@ function deriveArchetype(params: {
 
   if (sportCount >= 3 && crossSharePct >= 28) {
     return {
-      title: sl ? 'Hibridni vzdržljivostnik' : 'Hybrid Endurance',
-      subtitle: sl ? 'Graditelj večšportne kondicije' : 'Multi-discipline engine builder',
+      title: sl ? 'Hibrid' : 'Hybrid',
+      subtitle: sl ? 'Večšportni profil' : 'Multi-sport endurance',
       reason: sl
         ? `${crossSharePct} % vašega časa treninga je predstavljala vadba v ${sportCount} različnih športih.`
         : `${crossSharePct}% of your training time came from cross-training across ${sportCount} sports.`,
@@ -126,8 +126,8 @@ function deriveArchetype(params: {
   }
   if (runElevationPerKm >= 16) {
     return {
-      title: sl ? 'Gorski plezalec' : 'Vertical Climber',
-      subtitle: sl ? 'Trail tekač, ki kljubuje gravitaciji' : 'Gravity-defying trail runner',
+      title: sl ? 'Plezalec' : 'Climber',
+      subtitle: sl ? 'Ljubitelj vzponov in traila' : 'Trail & vertical runner',
       reason: sl
         ? `V povprečju ste premagali ${Math.round(runElevationPerKm)} m vzpona na vsak kilometer teka.`
         : `Averaged ${Math.round(runElevationPerKm)} m of climbing per kilometer of running.`,
@@ -135,8 +135,8 @@ function deriveArchetype(params: {
   }
   if (aerobicPct >= 76) {
     return {
-      title: sl ? 'Aerobni stroj' : 'Aerobic Machine',
-      subtitle: sl ? 'Discipliniran graditelj cone 1–2' : 'Disciplined Zone 1–2 base builder',
+      title: sl ? 'Vzdržljivec' : 'Base Builder',
+      subtitle: sl ? 'Mojster aerobne cone Z1–Z2' : 'Disciplined Zone 1–2 engine',
       reason: sl
         ? `${aerobicPct} % vseh minut srčnega utripa ste preživeli v aerobni bazi Z1–Z2.`
         : `${aerobicPct}% of your heart-rate minutes stayed in the aerobic base zones.`,
@@ -144,8 +144,8 @@ function deriveArchetype(params: {
   }
   if (weightedRunPaceSec > 0 && weightedRunPaceSec <= 270) {
     return {
-      title: sl ? 'Lovec na tempo' : 'Threshold Chaser',
-      subtitle: sl ? 'Hiter cestni tekač' : 'High-tempo road performer',
+      title: sl ? 'Tempaš' : 'Pacesetter',
+      subtitle: sl ? 'Hiter cestni tekač' : 'High-tempo road runner',
       reason: sl
         ? `Ohranili ste oster povprečni tekaški tempo ${formatPace(weightedRunPaceSec)} /km.`
         : `Held a sharp ${formatPace(weightedRunPaceSec)} /km weighted running pace across the block.`,
@@ -153,16 +153,16 @@ function deriveArchetype(params: {
   }
   if (highIntensityPct >= 38) {
     return {
-      title: sl ? 'Lovec na intenzivnost' : 'Intensity Hunter',
-      subtitle: sl ? 'Specialist za prag in VO2 max' : 'Threshold & VO2 specialist',
+      title: sl ? 'Turbo' : 'Powerhouse',
+      subtitle: sl ? 'Specialist za prag in VO2' : 'Threshold & VO2 specialist',
       reason: sl
         ? `${highIntensityPct} % celotne obremenitve srčnega utripa je bilo v conah Z3–Z5.`
         : `${highIntensityPct}% of total heart-rate load was spent in Zones 3–5.`,
     }
   }
   return {
-    title: sl ? 'Zanesljivi metronom' : 'Steady Metronome',
-    subtitle: sl ? 'Dosleden napredek iz tedna v teden' : 'Consistent week-over-week performer',
+    title: sl ? 'Metronom' : 'Metronome',
+    subtitle: sl ? 'Zanesljiv in dosleden ritem' : 'Consistent week-to-week rhythm',
     reason: sl
       ? `Ohranili ste ritem z ${Math.max(longestStreakWeeks, 1)} aktivnimi tedni treninga.`
       : `Built momentum with ${Math.max(longestStreakWeeks, 1)} active training week${longestStreakWeeks === 1 ? '' : 's'} logged.`,
